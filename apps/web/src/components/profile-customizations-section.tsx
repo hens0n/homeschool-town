@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { UserSettingsDto } from "@/domain/settings";
+import { THEME_OPTIONS } from "@/domain/themes";
 import { updateProfileCustomizationsAction } from "@/server/profile-actions";
 
 export function ProfileCustomizationsSection({
@@ -11,6 +13,7 @@ export function ProfileCustomizationsSection({
   initialSettings: UserSettingsDto;
   isParent: boolean;
 }) {
+  const router = useRouter();
   const [fontSize, setFontSize] = useState(initialSettings.fontSize);
   const [colorTheme, setColorTheme] = useState(initialSettings.colorTheme);
   const [timeTracking, setTimeTracking] = useState(
@@ -40,6 +43,7 @@ export function ProfileCustomizationsSection({
       });
       if (result.ok) {
         setStatus("Customizations saved.");
+        router.refresh();
       } else {
         setStatus(result.error);
       }
@@ -88,11 +92,63 @@ export function ProfileCustomizationsSection({
               }
               className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
             >
-              <option value="default">Default Theme</option>
-              <option value="blue">Blue Theme</option>
-              <option value="yellow">Yellow Theme</option>
-              <option value="green">Green Theme</option>
+              {THEME_OPTIONS.map((theme) => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.label}
+                </option>
+              ))}
+              {!THEME_OPTIONS.some((theme) => theme.id === colorTheme) ? (
+                <option value={colorTheme}>{colorTheme}</option>
+              ) : null}
             </select>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-black/60 dark:text-white/60">
+            Theme Preview
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {THEME_OPTIONS.map((theme) => {
+              const selected = colorTheme === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => setColorTheme(theme.id)}
+                  aria-pressed={selected}
+                  className={`flex flex-col gap-1.5 rounded-md border p-2 text-left transition ${
+                    selected
+                      ? "border-foreground ring-1 ring-foreground"
+                      : "border-black/15 hover:border-black/35 dark:border-white/15 dark:hover:border-white/35"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-medium">{theme.label}</span>
+                    <span className="text-[10px] capitalize text-black/50 dark:text-white/50">
+                      {theme.colorScheme}
+                    </span>
+                  </span>
+                  <span
+                    className="flex items-center gap-1 rounded px-1.5 py-1"
+                    style={{ backgroundColor: theme.swatches.background }}
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full border border-black/10"
+                      style={{ backgroundColor: theme.swatches.surface }}
+                    />
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: theme.swatches.foreground }}
+                    />
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: theme.swatches.accent }}
+                    />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

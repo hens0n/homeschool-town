@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "theme_preference" text DEFAULT 'default' NOT NULL;

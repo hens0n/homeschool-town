@@ -1,4 +1,8 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import {
+  parseThemePreference,
+  type ThemePreference,
+} from "@/domain/themes";
 import { hashPassword, verifyPassword } from "@/auth/password";
 import { db } from "@/db/client";
 import {
@@ -23,6 +27,7 @@ export type SessionUser = {
   email: string;
   role: "parent" | "student";
   householdId: string;
+  themePreference: ThemePreference;
 };
 
 export type HouseholdStudent = {
@@ -59,6 +64,7 @@ export async function getSessionUser(
       email: users.email,
       role: users.role,
       householdId: users.householdId,
+      themePreference: users.themePreference,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -66,7 +72,10 @@ export async function getSessionUser(
 
   if (!row) return null;
   if (row.role !== "parent" && row.role !== "student") return null;
-  return row;
+  return {
+    ...row,
+    themePreference: parseThemePreference(row.themePreference),
+  };
 }
 
 export async function listHouseholdStudents(

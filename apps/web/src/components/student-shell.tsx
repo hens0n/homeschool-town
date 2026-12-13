@@ -43,6 +43,7 @@ export async function StudentShell({ active, children }: StudentShellProps) {
   return (
     <div
       data-theme={appearance.dataTheme}
+      data-theme-scheme={appearance.dataThemeScheme}
       data-font-size={appearance.dataFontSize}
       className={`min-h-screen bg-background text-foreground ${appearance.className}`.trim()}
     >

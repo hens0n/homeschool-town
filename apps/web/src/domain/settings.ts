@@ -1,5 +1,12 @@
+import {
+  getThemeColorScheme,
+  parseThemePreference,
+  type ThemeColorScheme,
+  type ThemePreference,
+} from "@/domain/themes";
+
 export type FontSizeOption = "small" | "medium" | "large";
-export type ColorThemeOption = "default" | "blue" | "yellow" | "green";
+export type ColorThemeOption = ThemePreference;
 export type AssessmentPasswordMode = "none" | "same" | "per_student";
 
 export type UserSettingsDto = {
@@ -40,8 +47,7 @@ export function parseFontSize(raw: string | null | undefined): FontSizeOption {
 export function parseColorTheme(
   raw: string | null | undefined,
 ): ColorThemeOption {
-  if (raw === "blue" || raw === "yellow" || raw === "green") return raw;
-  return "default";
+  return parseThemePreference(raw);
 }
 
 export function parseAssessmentPasswordMode(
@@ -95,7 +101,12 @@ export function canStudentReviewTaking(input: {
 
 export function shellAppearanceClasses(
   settings: Pick<UserSettingsDto, "fontSize" | "colorTheme">,
-): { dataTheme: string; dataFontSize: string; className: string } {
+): {
+  dataTheme: string;
+  dataThemeScheme: ThemeColorScheme;
+  dataFontSize: string;
+  className: string;
+} {
   const fontClass =
     settings.fontSize === "large"
       ? "text-[17px]"
@@ -112,6 +123,7 @@ export function shellAppearanceClasses(
           : "";
   return {
     dataTheme: settings.colorTheme,
+    dataThemeScheme: getThemeColorScheme(settings.colorTheme),
     dataFontSize: settings.fontSize,
     className: [fontClass, themeClass].filter(Boolean).join(" "),
   };

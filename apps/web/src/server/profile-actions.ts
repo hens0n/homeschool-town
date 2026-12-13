@@ -170,6 +170,7 @@ export async function updateProfileCustomizationsAction(input: {
   }
 
   await upsertUserSettings(session.userId, patch);
+  revalidatePath("/", "layout");
   revalidatePath("/profile");
   return { ok: true };
 }

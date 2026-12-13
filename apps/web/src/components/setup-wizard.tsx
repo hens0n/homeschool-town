@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { UserSettingsDto } from "@/domain/settings";
+import { THEME_OPTIONS } from "@/domain/themes";
 import type { HouseholdStudent } from "@/server/profile";
 import { finishWizardAction } from "@/server/wizard-actions";
 
@@ -193,10 +194,14 @@ export function SetupWizard({
                   }
                   className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
                 >
-                  <option value="default">Default</option>
-                  <option value="blue">Blue Theme</option>
-                  <option value="yellow">Yellow Theme</option>
-                  <option value="green">Green Theme</option>
+                  {THEME_OPTIONS.map((theme) => (
+                    <option key={theme.id} value={theme.id}>
+                      {theme.label}
+                    </option>
+                  ))}
+                  {!THEME_OPTIONS.some((theme) => theme.id === colorTheme) ? (
+                    <option value={colorTheme}>{colorTheme}</option>
+                  ) : null}
                 </select>
               </div>
             </div>

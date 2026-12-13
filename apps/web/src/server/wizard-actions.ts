@@ -40,6 +40,7 @@ export async function finishWizardAction(input: {
     timeTracking: Boolean(input.timeTracking),
   });
 
+  revalidatePath("/", "layout");
   revalidatePath("/wizard");
   revalidatePath("/profile");
   revalidatePath("/dashboard");

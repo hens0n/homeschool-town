@@ -11,17 +11,33 @@ import {
 } from "@/domain/settings";
 
 export async function getUserSettings(userId: string): Promise<UserSettingsDto> {
-  const [row] = await db
-    .select()
-    .from(userSettings)
-    .where(eq(userSettings.userId, userId))
-    .limit(1);
+  const [[row], [userRow]] = await Promise.all([
+    db
+      .select()
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .limit(1),
+    db
+      .select({ themePreference: users.themePreference })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+  ]);
 
-  if (!row) return { ...DEFAULT_USER_SETTINGS };
+  const colorTheme = parseColorTheme(
+    userRow?.themePreference ?? row?.colorTheme,
+  );
+
+  if (!row) {
+    return {
+      ...DEFAULT_USER_SETTINGS,
+      colorTheme,
+    };
+  }
 
   return {
     fontSize: parseFontSize(row.fontSize),
-    colorTheme: parseColorTheme(row.colorTheme),
+    colorTheme,
     timeTracking: row.timeTracking,
     assessmentPasswordMode: parseAssessmentPasswordMode(
       row.assessmentPasswordMode,
@@ -80,6 +96,13 @@ export async function upsertUserSettings(
         updatedAt: new Date(),
       },
     });
+
+  if (patch.colorTheme !== undefined) {
+    await db
+      .update(users)
+      .set({ themePreference: next.colorTheme })
+      .where(eq(users.id, userId));
+  }
 
   return next;
 }

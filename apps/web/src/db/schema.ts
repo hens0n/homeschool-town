@@ -48,6 +48,7 @@ export const users = pgTable("users", {
   coopName: text("coop_name"),
   aheEnrolled: boolean("ahe_enrolled").notNull().default(false),
   aheReviewRequestedAt: timestamp("ahe_review_requested_at"),
+  themePreference: text("theme_preference").notNull().default("default"),
 });
 
 export const courses = pgTable("courses", {
