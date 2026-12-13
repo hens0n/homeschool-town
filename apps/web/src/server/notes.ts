@@ -1,0 +1,337 @@
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { db } from "@/db/client";
+import {
+  courses,
+  lessons,
+  noteTagLinks,
+  noteTags,
+  notes,
+  users,
+} from "@/db/schema";
+import {
+  normalizeTagName,
+  type NoteCourseOption,
+  type NoteItem,
+  type NoteTag,
+} from "@/domain/notes";
+
+async function loadUserContext(userId: string) {
+  const [user] = await db
+    .select({
+      id: users.id,
+      householdId: users.householdId,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return user ?? null;
+}
+
+export async function listNoteTagsForUser(userId: string): Promise<NoteTag[]> {
+  const user = await loadUserContext(userId);
+  if (!user) return [];
+
+  return db
+    .select({ id: noteTags.id, name: noteTags.name })
+    .from(noteTags)
+    .where(
+      and(
+        eq(noteTags.householdId, user.householdId),
+        eq(noteTags.authorUserId, user.id),
+      ),
+    )
+    .orderBy(asc(noteTags.name));
+}
+
+export async function listNoteCourseOptionsForUser(
+  userId: string,
+  studentFilterId?: string | null,
+): Promise<NoteCourseOption[]> {
+  const user = await loadUserContext(userId);
+  if (!user) return [];
+
+  const courseWhere =
+    user.role === "student"
+      ? and(
+          eq(courses.householdId, user.householdId),
+          eq(courses.studentUserId, user.id),
+        )
+      : studentFilterId
+        ? and(
+            eq(courses.householdId, user.householdId),
+            eq(courses.studentUserId, studentFilterId),
+          )
+        : eq(courses.householdId, user.householdId);
+
+  const courseRows = await db
+    .select({ id: courses.id, title: courses.title })
+    .from(courses)
+    .where(courseWhere)
+    .orderBy(asc(courses.title));
+
+  if (courseRows.length === 0) return [];
+
+  const lessonRows = await db
+    .select({
+      id: lessons.id,
+      courseId: lessons.courseId,
+      title: lessons.title,
+    })
+    .from(lessons)
+    .where(
+      inArray(
+        lessons.courseId,
+        courseRows.map((c) => c.id),
+      ),
+    )
+    .orderBy(asc(lessons.sortOrder), asc(lessons.title));
+
+  const lessonsByCourse = new Map<string, { id: string; title: string }[]>();
+  for (const lesson of lessonRows) {
+    const list = lessonsByCourse.get(lesson.courseId) ?? [];
+    list.push({ id: lesson.id, title: lesson.title });
+    lessonsByCourse.set(lesson.courseId, list);
+  }
+
+  return courseRows.map((course) => ({
+    id: course.id,
+    title: course.title,
+    lessons: lessonsByCourse.get(course.id) ?? [],
+  }));
+}
+
+export async function listNotesForUser(
+  userId: string,
+  courseId?: string | null,
+): Promise<NoteItem[]> {
+  const user = await loadUserContext(userId);
+  if (!user) return [];
+
+  const whereClause = courseId
+    ? and(
+        eq(notes.householdId, user.householdId),
+        eq(notes.authorUserId, user.id),
+        eq(notes.courseId, courseId),
+      )
+    : and(
+        eq(notes.householdId, user.householdId),
+        eq(notes.authorUserId, user.id),
+      );
+
+  const rows = await db
+    .select({
+      id: notes.id,
+      title: notes.title,
+      body: notes.body,
+      courseId: notes.courseId,
+      courseTitle: courses.title,
+      lessonId: notes.lessonId,
+      lessonTitle: lessons.title,
+      enableAlert: notes.enableAlert,
+      alertRead: notes.alertRead,
+      createdAt: notes.createdAt,
+    })
+    .from(notes)
+    .leftJoin(courses, eq(notes.courseId, courses.id))
+    .leftJoin(lessons, eq(notes.lessonId, lessons.id))
+    .where(whereClause)
+    .orderBy(desc(notes.createdAt), asc(notes.title));
+
+  if (rows.length === 0) return [];
+
+  const noteIds = rows.map((r) => r.id);
+  const tagRows = await db
+    .select({
+      noteId: noteTagLinks.noteId,
+      tagId: noteTags.id,
+      tagName: noteTags.name,
+    })
+    .from(noteTagLinks)
+    .innerJoin(noteTags, eq(noteTagLinks.tagId, noteTags.id))
+    .where(inArray(noteTagLinks.noteId, noteIds))
+    .orderBy(asc(noteTags.name));
+
+  const tagsByNote = new Map<string, NoteTag[]>();
+  for (const row of tagRows) {
+    const list = tagsByNote.get(row.noteId) ?? [];
+    list.push({ id: row.tagId, name: row.tagName });
+    tagsByNote.set(row.noteId, list);
+  }
+
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    courseId: row.courseId,
+    courseTitle: row.courseTitle ?? null,
+    lessonId: row.lessonId,
+    lessonTitle: row.lessonTitle ?? null,
+    tags: tagsByNote.get(row.id) ?? [],
+    enableAlert: row.enableAlert,
+    alertRead: row.alertRead,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function createNoteTagForUser(
+  userId: string,
+  rawName: string,
+): Promise<NoteTag> {
+  const user = await loadUserContext(userId);
+  if (!user) throw new Error("User not found");
+
+  const name = normalizeTagName(rawName);
+  if (!name) throw new Error("Tag name is required");
+
+  const existing = await listNoteTagsForUser(user.id);
+  const match = existing.find(
+    (tag) => tag.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (match) return match;
+
+  const [created] = await db
+    .insert(noteTags)
+    .values({
+      householdId: user.householdId,
+      authorUserId: user.id,
+      name,
+    })
+    .returning({ id: noteTags.id, name: noteTags.name });
+
+  return created!;
+}
+
+export type CreateNoteInput = {
+  title: string;
+  body: string;
+  courseId?: string | null;
+  lessonId?: string | null;
+  tagIds?: string[];
+  enableAlert?: boolean;
+};
+
+export async function createNoteForUser(
+  userId: string,
+  input: CreateNoteInput,
+): Promise<{ id: string }> {
+  const user = await loadUserContext(userId);
+  if (!user) throw new Error("User not found");
+
+  const title = input.title.trim();
+  if (!title) throw new Error("Title is required");
+
+  let courseId: string | null = input.courseId ?? null;
+  let lessonId: string | null = input.lessonId ?? null;
+
+  if (courseId) {
+    const courseWhere =
+      user.role === "student"
+        ? and(
+            eq(courses.id, courseId),
+            eq(courses.householdId, user.householdId),
+            eq(courses.studentUserId, user.id),
+          )
+        : and(
+            eq(courses.id, courseId),
+            eq(courses.householdId, user.householdId),
+          );
+    const [course] = await db
+      .select({ id: courses.id })
+      .from(courses)
+      .where(courseWhere)
+      .limit(1);
+    if (!course) {
+      courseId = null;
+      lessonId = null;
+    }
+  } else {
+    lessonId = null;
+  }
+
+  if (courseId && lessonId) {
+    const [lesson] = await db
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(and(eq(lessons.id, lessonId), eq(lessons.courseId, courseId)))
+      .limit(1);
+    if (!lesson) {
+      lessonId = null;
+    }
+  }
+
+  const [created] = await db
+    .insert(notes)
+    .values({
+      householdId: user.householdId,
+      authorUserId: user.id,
+      courseId,
+      lessonId,
+      title,
+      body: input.body.trim(),
+      enableAlert: input.enableAlert ?? false,
+      alertRead: false,
+    })
+    .returning({ id: notes.id });
+
+  const requestedTagIds = Array.from(new Set(input.tagIds ?? []));
+  if (requestedTagIds.length > 0) {
+    const ownedTags = await db
+      .select({ id: noteTags.id })
+      .from(noteTags)
+      .where(
+        and(
+          eq(noteTags.householdId, user.householdId),
+          eq(noteTags.authorUserId, user.id),
+          inArray(noteTags.id, requestedTagIds),
+        ),
+      );
+    if (ownedTags.length > 0) {
+      await db.insert(noteTagLinks).values(
+        ownedTags.map((tag) => ({
+          noteId: created!.id,
+          tagId: tag.id,
+        })),
+      );
+    }
+  }
+
+  return { id: created!.id };
+}
+
+export async function markNoteAlertReadForUser(
+  userId: string,
+  noteId: string,
+): Promise<void> {
+  const user = await loadUserContext(userId);
+  if (!user) return;
+
+  await db
+    .update(notes)
+    .set({ alertRead: true, updatedAt: new Date() })
+    .where(
+      and(
+        eq(notes.id, noteId),
+        eq(notes.householdId, user.householdId),
+        eq(notes.authorUserId, user.id),
+      ),
+    );
+}
+
+export async function deleteNoteForUser(
+  userId: string,
+  noteId: string,
+): Promise<void> {
+  const user = await loadUserContext(userId);
+  if (!user) return;
+
+  await db
+    .delete(notes)
+    .where(
+      and(
+        eq(notes.id, noteId),
+        eq(notes.householdId, user.householdId),
+        eq(notes.authorUserId, user.id),
+      ),
+    );
+}

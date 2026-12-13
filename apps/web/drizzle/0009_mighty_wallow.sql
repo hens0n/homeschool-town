@@ -1,0 +1,1 @@
+ALTER TABLE "courses" ALTER COLUMN "student_user_id" DROP NOT NULL;

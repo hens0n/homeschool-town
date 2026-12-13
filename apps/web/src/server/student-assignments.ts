@@ -1,0 +1,309 @@
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { db } from "@/db/client";
+import {
+  assignmentTakings,
+  assignments,
+  courses,
+  gradeLines,
+  lessons,
+  questions,
+  studentAnswers,
+  users,
+} from "@/db/schema";
+import { studentTakingMatchesAllAssignmentsTab } from "@/domain/assignments";
+import { formatISODate } from "@/domain/calendar";
+import { canStudentReviewTaking } from "@/domain/settings";
+import type { StudentAllAssignmentsTab } from "@/domain/types";
+import {
+  getRequiredAssessmentPasswordForStudent,
+  getUserSettings,
+} from "@/server/settings";
+
+export type StudentAvailableItem = {
+  id: string;
+  title: string;
+  courseTitle: string;
+  href: string;
+};
+
+export type StudentAllAssignmentItem = {
+  id: string;
+  title: string;
+  courseTitle: string;
+  dueDate: string | null;
+  status: string;
+  graded: boolean;
+  pointsEarned: number | null;
+  pointsPossible: number | null;
+  reviewState: "review" | "pending" | "none";
+};
+
+export type StudentTakeDto = {
+  takingId: string;
+  title: string;
+  showTimer: boolean;
+  requiresPassword: boolean;
+  questions: Array<{
+    id: string;
+    prompt: string;
+    sortOrder: number;
+    choices: string[] | null;
+  }>;
+};
+
+export async function listAvailableAssessmentsForStudent(
+  studentUserId: string,
+): Promise<StudentAvailableItem[]> {
+  const [student] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, studentUserId))
+    .limit(1);
+
+  if (!student || student.role !== "student") return [];
+
+  const rows = await db
+    .select({
+      id: assignmentTakings.id,
+      title: assignments.title,
+      courseTitle: courses.title,
+    })
+    .from(assignmentTakings)
+    .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+    .innerJoin(courses, eq(assignments.courseId, courses.id))
+    .where(
+      and(
+        eq(assignmentTakings.studentUserId, studentUserId),
+        eq(assignmentTakings.status, "Incomplete"),
+        eq(assignments.flow, "OnlineAssessment"),
+      ),
+    );
+
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    courseTitle: row.courseTitle,
+    href: `/assessment/take/${row.id}`,
+  }));
+}
+
+export async function getStudentTakeAssessment(
+  takingId: string,
+  studentUserId: string,
+): Promise<StudentTakeDto | null> {
+  const [row] = await db
+    .select({
+      takingId: assignmentTakings.id,
+      title: assignments.title,
+      status: assignmentTakings.status,
+      studentUserId: assignmentTakings.studentUserId,
+      flow: assignments.flow,
+    })
+    .from(assignmentTakings)
+    .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+    .where(eq(assignmentTakings.id, takingId))
+    .limit(1);
+
+  if (
+    !row ||
+    row.studentUserId !== studentUserId ||
+    row.status !== "Incomplete" ||
+    row.flow !== "OnlineAssessment"
+  ) {
+    return null;
+  }
+
+  const [questionRows, settings, requiredPassword] = await Promise.all([
+    db
+      .select({
+        id: questions.id,
+        prompt: questions.prompt,
+        sortOrder: questions.sortOrder,
+        choices: questions.choices,
+      })
+      .from(questions)
+      .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
+      .innerJoin(
+        assignmentTakings,
+        eq(assignments.id, assignmentTakings.assignmentId),
+      )
+      .where(eq(assignmentTakings.id, takingId))
+      .orderBy(asc(questions.sortOrder)),
+    getUserSettings(studentUserId),
+    getRequiredAssessmentPasswordForStudent(studentUserId),
+  ]);
+
+  return {
+    takingId: row.takingId,
+    title: row.title,
+    showTimer: settings.showTimer,
+    requiresPassword: requiredPassword !== null,
+    questions: questionRows.map((q) => {
+      let parsedChoices: string[] | null = null;
+      if (q.choices) {
+        try {
+          const parsed = JSON.parse(q.choices);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            parsedChoices = parsed.map(String);
+          }
+        } catch {
+          parsedChoices = null;
+        }
+      }
+      return {
+        id: q.id,
+        prompt: q.prompt,
+        sortOrder: q.sortOrder,
+        choices: parsedChoices,
+      };
+    }),
+  };
+}
+
+export async function submitStudentAssessment(
+  takingId: string,
+  studentUserId: string,
+  answers: Record<string, string>,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const dto = await getStudentTakeAssessment(takingId, studentUserId);
+  if (!dto) return { ok: false, error: "Assessment not available" };
+
+  const questionRows = await db
+    .select({
+      id: questions.id,
+      correctAnswer: questions.correctAnswer,
+    })
+    .from(questions)
+    .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
+    .innerJoin(
+      assignmentTakings,
+      eq(assignments.id, assignmentTakings.assignmentId),
+    )
+    .where(eq(assignmentTakings.id, takingId));
+
+  await db.delete(studentAnswers).where(eq(studentAnswers.takingId, takingId));
+
+  if (questionRows.length > 0) {
+    await db.insert(studentAnswers).values(
+      questionRows.map((q) => {
+        const value = (answers[q.id] ?? "").trim();
+        return {
+          takingId,
+          questionId: q.id,
+          value,
+          isCorrect: value === q.correctAnswer,
+        };
+      }),
+    );
+  }
+
+  await db
+    .update(assignmentTakings)
+    .set({
+      status: "Done",
+      readyForReview: true,
+      graded: false,
+    })
+    .where(
+      and(
+        eq(assignmentTakings.id, takingId),
+        eq(assignmentTakings.studentUserId, studentUserId),
+      ),
+    );
+
+  return { ok: true };
+}
+
+export async function listAllAssignmentsForStudent(
+  studentUserId: string,
+  tab: StudentAllAssignmentsTab,
+  todayISO: string = formatISODate(new Date()),
+): Promise<StudentAllAssignmentItem[]> {
+  const [student] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, studentUserId))
+    .limit(1);
+
+  if (!student || student.role !== "student") return [];
+
+  const [rows, settings] = await Promise.all([
+    db
+      .select({
+        id: assignmentTakings.id,
+        assignmentId: assignments.id,
+        title: assignments.title,
+        flow: assignments.flow,
+        courseTitle: courses.title,
+        dueDate: lessons.dueDate,
+        status: assignmentTakings.status,
+        graded: assignmentTakings.graded,
+      })
+      .from(assignmentTakings)
+      .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+      .innerJoin(courses, eq(assignments.courseId, courses.id))
+      .leftJoin(lessons, eq(assignments.lessonId, lessons.id))
+      .where(eq(assignmentTakings.studentUserId, studentUserId)),
+    getUserSettings(studentUserId),
+  ]);
+
+  const matched = rows.filter((row) =>
+    studentTakingMatchesAllAssignmentsTab(
+      { status: row.status, graded: row.graded, dueDate: row.dueDate },
+      tab,
+      todayISO,
+    ),
+  );
+  if (matched.length === 0) return [];
+
+  const assignmentIds = [...new Set(matched.map((r) => r.assignmentId))];
+  const takingIds = matched.map((r) => r.id);
+
+  const questionRows = await db
+    .select({
+      assignmentId: questions.assignmentId,
+      pointsPossible: questions.pointsPossible,
+    })
+    .from(questions)
+    .where(inArray(questions.assignmentId, assignmentIds));
+
+  const possibleByAssignment = new Map<string, number>();
+  for (const q of questionRows) {
+    possibleByAssignment.set(
+      q.assignmentId,
+      (possibleByAssignment.get(q.assignmentId) ?? 0) + q.pointsPossible,
+    );
+  }
+
+  const gradeRows = await db
+    .select({
+      takingId: gradeLines.takingId,
+      pointsEarned: gradeLines.pointsEarned,
+    })
+    .from(gradeLines)
+    .where(inArray(gradeLines.takingId, takingIds));
+
+  const earnedByTaking = new Map<string, number>();
+  for (const g of gradeRows) {
+    earnedByTaking.set(
+      g.takingId,
+      (earnedByTaking.get(g.takingId) ?? 0) + g.pointsEarned,
+    );
+  }
+
+  return matched.map((row) => ({
+    id: row.id,
+    title: row.title,
+    courseTitle: row.courseTitle,
+    dueDate: row.dueDate,
+    status: row.status,
+    graded: row.graded,
+    pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
+    pointsPossible: possibleByAssignment.get(row.assignmentId) ?? 0,
+    reviewState: canStudentReviewTaking({
+      flow: row.flow,
+      status: row.status,
+      allowImmediateReview: settings.allowImmediateReview,
+    }),
+  }));
+}

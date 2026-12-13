@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { StudentShell } from "@/components/student-shell";
+import { StudentTakeForm } from "@/components/student-take-form";
+import { requireStudent } from "@/auth/session";
+import { getStudentTakeAssessment } from "@/server/student-assignments";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function TakeAssessmentPage({ params }: Props) {
+  const session = await requireStudent();
+  const { id } = await params;
+  const assessment = await getStudentTakeAssessment(id, session.userId);
+  if (!assessment) notFound();
+
+  return (
+    <StudentShell active="assignments">
+      <p className="text-sm">
+        <Link
+          href="/student/assignments"
+          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+        >
+          Back to Assignments
+        </Link>
+      </p>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">
+        {assessment.title}
+      </h1>
+      <StudentTakeForm assessment={assessment} />
+    </StudentShell>
+  );
+}

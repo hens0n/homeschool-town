@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:16-alpine
+    ports: ["5433:5432"]
+    environment:
+      POSTGRES_USER: town
+      POSTGRES_PASSWORD: town
+      POSTGRES_DB: town
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

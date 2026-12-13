@@ -1,0 +1,41 @@
+"use client";
+
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import type { HouseholdStudent } from "@/server/profile";
+
+export function StudentFilterSelect({
+  students,
+}: {
+  students: HouseholdStudent[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const current = searchParams.get("student") ?? "";
+
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="sr-only">Student filter</span>
+      <select
+        aria-label="Student filter"
+        className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 text-sm dark:border-white/10"
+        value={current}
+        onChange={(event) => {
+          const params = new URLSearchParams(searchParams.toString());
+          const next = event.target.value;
+          if (!next) params.delete("student");
+          else params.set("student", next);
+          const query = params.toString();
+          router.push(query ? `${pathname}?${query}` : pathname);
+        }}
+      >
+        <option value="">All Students</option>
+        {students.map((student) => (
+          <option key={student.id} value={student.id}>
+            {student.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}

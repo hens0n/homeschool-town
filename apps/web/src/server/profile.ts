@@ -1,0 +1,493 @@
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { hashPassword, verifyPassword } from "@/auth/password";
+import { db } from "@/db/client";
+import {
+  assignmentTakings,
+  assignments,
+  calendarEvents,
+  courses,
+  gradeLines,
+  households,
+  lessons,
+  noteTagLinks,
+  noteTags,
+  notes,
+  questions,
+  studentAnswers,
+  users,
+} from "@/db/schema";
+
+export type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "parent" | "student";
+  householdId: string;
+};
+
+export type HouseholdStudent = {
+  id: string;
+  name: string;
+};
+
+export type HouseholdStudentProfile = {
+  id: string;
+  name: string;
+  email: string;
+  coopCode: string | null;
+  coopName: string | null;
+  aheEnrolled: boolean;
+  aheReviewRequestedAt: string | null;
+};
+
+export type HouseholdSummary = {
+  id: string;
+  name: string;
+  accountNumber: string;
+  schoolYearLabel: string | null;
+  entitlementsSyncedAt: string | null;
+  wizardCompletedAt: string | null;
+};
+
+export async function getSessionUser(
+  userId: string,
+): Promise<SessionUser | null> {
+  const [row] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: users.role,
+      householdId: users.householdId,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!row) return null;
+  if (row.role !== "parent" && row.role !== "student") return null;
+  return row;
+}
+
+export async function listHouseholdStudents(
+  parentUserId: string,
+): Promise<HouseholdStudent[]> {
+  const parent = await getSessionUser(parentUserId);
+  if (!parent || parent.role !== "parent") return [];
+
+  return db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(
+      and(eq(users.householdId, parent.householdId), eq(users.role, "student")),
+    )
+    .orderBy(asc(users.sortOrder), asc(users.name));
+}
+
+/** Returns studentId if it belongs to the parent's household; else null. */
+export async function resolveStudentFilter(
+  parentUserId: string,
+  studentId: string | null,
+): Promise<string | null> {
+  if (!studentId) return null;
+  const students = await listHouseholdStudents(parentUserId);
+  return students.some((s) => s.id === studentId) ? studentId : null;
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getHouseholdStudentProfile(
+  parentUserId: string,
+  studentId: string,
+): Promise<HouseholdStudentProfile | null> {
+  if (!UUID_RE.test(studentId)) return null;
+  const parent = await getSessionUser(parentUserId);
+  if (!parent || parent.role !== "parent") return null;
+
+  const [student] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      coopCode: users.coopCode,
+      coopName: users.coopName,
+      aheEnrolled: users.aheEnrolled,
+      aheReviewRequestedAt: users.aheReviewRequestedAt,
+    })
+    .from(users)
+    .where(
+      and(
+        eq(users.id, studentId),
+        eq(users.householdId, parent.householdId),
+        eq(users.role, "student"),
+      ),
+    )
+    .limit(1);
+
+  if (!student) return null;
+  return {
+    ...student,
+    aheReviewRequestedAt: student.aheReviewRequestedAt
+      ? student.aheReviewRequestedAt.toISOString()
+      : null,
+  };
+}
+
+export async function getHouseholdSummary(
+  householdId: string,
+): Promise<HouseholdSummary | null> {
+  const [row] = await db
+    .select({
+      id: households.id,
+      name: households.name,
+      accountNumber: households.accountNumber,
+      schoolYearLabel: households.schoolYearLabel,
+      entitlementsSyncedAt: households.entitlementsSyncedAt,
+      wizardCompletedAt: households.wizardCompletedAt,
+    })
+    .from(households)
+    .where(eq(households.id, householdId))
+    .limit(1);
+
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    accountNumber: row.accountNumber,
+    schoolYearLabel: row.schoolYearLabel,
+    entitlementsSyncedAt: row.entitlementsSyncedAt
+      ? row.entitlementsSyncedAt.toISOString()
+      : null,
+    wizardCompletedAt: row.wizardCompletedAt
+      ? row.wizardCompletedAt.toISOString()
+      : null,
+  };
+}
+
+export async function updateOwnProfile(
+  userId: string,
+  input: { name: string; email: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name) return { ok: false, error: "Name is required" };
+  if (!email) return { ok: false, error: "Email is required" };
+
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+
+  if (existing && existing.id !== userId) {
+    return { ok: false, error: "An account with that email already exists" };
+  }
+
+  await db.update(users).set({ name, email }).where(eq(users.id, userId));
+  return { ok: true };
+}
+
+export async function syncHouseholdEntitlements(
+  parentUserId: string,
+): Promise<{ ok: true; syncedAt: string } | { ok: false; error: string }> {
+  const parent = await getSessionUser(parentUserId);
+  if (!parent || parent.role !== "parent") {
+    return { ok: false, error: "Unauthorized" };
+  }
+
+  const now = new Date();
+  await db
+    .update(households)
+    .set({ entitlementsSyncedAt: now })
+    .where(eq(households.id, parent.householdId));
+
+  return { ok: true, syncedAt: now.toISOString() };
+}
+
+export async function connectStudentCoop(
+  parentUserId: string,
+  studentId: string,
+  rawCode: string,
+): Promise<{ ok: true; coopName: string } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return { ok: false, error: "Enter a school or co-op code" };
+
+  const coopName = `Co-op Portal (${code})`;
+  await db
+    .update(users)
+    .set({ coopCode: code, coopName })
+    .where(eq(users.id, student.id));
+
+  return { ok: true, coopName };
+}
+
+export async function disconnectStudentCoop(
+  parentUserId: string,
+  studentId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  await db
+    .update(users)
+    .set({ coopCode: null, coopName: null })
+    .where(eq(users.id, student.id));
+
+  return { ok: true };
+}
+
+export async function updateStudentAheStatus(
+  parentUserId: string,
+  studentId: string,
+  enrolled: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  await db
+    .update(users)
+    .set({ aheEnrolled: enrolled })
+    .where(eq(users.id, student.id));
+
+  return { ok: true };
+}
+
+export async function requestStudentAheReview(
+  parentUserId: string,
+  studentId: string,
+): Promise<{ ok: true; requestedAt: string } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  const now = new Date();
+  await db
+    .update(users)
+    .set({ aheEnrolled: true, aheReviewRequestedAt: now })
+    .where(eq(users.id, student.id));
+
+  return { ok: true, requestedAt: now.toISOString() };
+}
+
+export async function reorderHouseholdStudents(
+  parentUserId: string,
+  orderedIds: string[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parent = await getSessionUser(parentUserId);
+  if (!parent || parent.role !== "parent") {
+    return { ok: false, error: "Unauthorized" };
+  }
+
+  const students = await listHouseholdStudents(parentUserId);
+  const validIds = new Set(students.map((s) => s.id));
+  const filtered = orderedIds.filter((id) => validIds.has(id));
+  for (const s of students) {
+    if (!filtered.includes(s.id)) filtered.push(s.id);
+  }
+
+  for (let i = 0; i < filtered.length; i += 1) {
+    await db
+      .update(users)
+      .set({ sortOrder: i })
+      .where(
+        and(eq(users.id, filtered[i]!), eq(users.householdId, parent.householdId)),
+      );
+  }
+
+  return { ok: true };
+}
+
+export async function resetPasswordForUser(
+  userId: string,
+  input: { currentPassword: string; newPassword: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const [row] = await db
+    .select({ id: users.id, passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!row) {
+    return { ok: false, error: "User not found" };
+  }
+
+  const valid = await verifyPassword(input.currentPassword, row.passwordHash);
+  if (!valid) {
+    return { ok: false, error: "Current password is incorrect" };
+  }
+
+  const nextHash = await hashPassword(input.newPassword);
+  await db
+    .update(users)
+    .set({ passwordHash: nextHash })
+    .where(eq(users.id, row.id));
+
+  return { ok: true };
+}
+
+export async function addStudentForParent(
+  parentUserId: string,
+  input: { name: string; email: string; password: string },
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const parent = await getSessionUser(parentUserId);
+  if (!parent || parent.role !== "parent") {
+    return { ok: false, error: "Unauthorized" };
+  }
+
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name) return { ok: false, error: "Name is required" };
+  if (!email) return { ok: false, error: "Email is required" };
+
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+
+  if (existing) {
+    return {
+      ok: false,
+      error: "An account with this email already exists",
+    };
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const [created] = await db
+    .insert(users)
+    .values({
+      householdId: parent.householdId,
+      role: "student",
+      name,
+      email,
+      passwordHash,
+      canGrade: false,
+    })
+    .returning({ id: users.id });
+
+  return { ok: true, id: created!.id };
+}
+
+export async function updateStudentProfileForParent(
+  parentUserId: string,
+  studentId: string,
+  input: { name: string; email: string; newPassword?: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!name) return { ok: false, error: "Name is required" };
+  if (!email) return { ok: false, error: "Email is required" };
+
+  if (email !== student.email.toLowerCase()) {
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    if (existing && existing.id !== student.id) {
+      return {
+        ok: false,
+        error: "An account with this email already exists",
+      };
+    }
+  }
+
+  const nextValues: { name: string; email: string; passwordHash?: string } = {
+    name,
+    email,
+  };
+  if (input.newPassword && input.newPassword.length > 0) {
+    nextValues.passwordHash = await hashPassword(input.newPassword);
+  }
+
+  await db.update(users).set(nextValues).where(eq(users.id, student.id));
+  return { ok: true };
+}
+
+export async function deleteStudentForParent(
+  parentUserId: string,
+  studentId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const student = await getHouseholdStudentProfile(parentUserId, studentId);
+  if (!student) return { ok: false, error: "Student not found" };
+
+  const studentCourses = await db
+    .select({ id: courses.id })
+    .from(courses)
+    .where(eq(courses.studentUserId, student.id));
+  const courseIds = studentCourses.map((c) => c.id);
+
+  if (courseIds.length > 0) {
+    const courseAssignments = await db
+      .select({ id: assignments.id })
+      .from(assignments)
+      .where(inArray(assignments.courseId, courseIds));
+    const assignmentIds = courseAssignments.map((a) => a.id);
+
+    if (assignmentIds.length > 0) {
+      const takings = await db
+        .select({ id: assignmentTakings.id })
+        .from(assignmentTakings)
+        .where(inArray(assignmentTakings.assignmentId, assignmentIds));
+      const takingIds = takings.map((t) => t.id);
+
+      if (takingIds.length > 0) {
+        await db
+          .delete(gradeLines)
+          .where(inArray(gradeLines.takingId, takingIds));
+        await db
+          .delete(studentAnswers)
+          .where(inArray(studentAnswers.takingId, takingIds));
+        await db
+          .delete(assignmentTakings)
+          .where(inArray(assignmentTakings.id, takingIds));
+      }
+      await db
+        .delete(questions)
+        .where(inArray(questions.assignmentId, assignmentIds));
+      await db
+        .delete(assignments)
+        .where(inArray(assignments.id, assignmentIds));
+    }
+
+    await db.delete(notes).where(inArray(notes.courseId, courseIds));
+    await db.delete(lessons).where(inArray(lessons.courseId, courseIds));
+    await db.delete(courses).where(inArray(courses.id, courseIds));
+  }
+
+  const remainingTakings = await db
+    .select({ id: assignmentTakings.id })
+    .from(assignmentTakings)
+    .where(eq(assignmentTakings.studentUserId, student.id));
+  if (remainingTakings.length > 0) {
+    const ids = remainingTakings.map((t) => t.id);
+    await db.delete(gradeLines).where(inArray(gradeLines.takingId, ids));
+    await db.delete(studentAnswers).where(inArray(studentAnswers.takingId, ids));
+    await db
+      .delete(assignmentTakings)
+      .where(inArray(assignmentTakings.id, ids));
+  }
+
+  const authoredNotes = await db
+    .select({ id: notes.id })
+    .from(notes)
+    .where(eq(notes.authorUserId, student.id));
+  if (authoredNotes.length > 0) {
+    const nIds = authoredNotes.map((n) => n.id);
+    await db.delete(noteTagLinks).where(inArray(noteTagLinks.noteId, nIds));
+    await db.delete(notes).where(inArray(notes.id, nIds));
+  }
+  await db.delete(noteTags).where(eq(noteTags.authorUserId, student.id));
+  await db
+    .delete(calendarEvents)
+    .where(eq(calendarEvents.studentUserId, student.id));
+
+  await db.delete(users).where(eq(users.id, student.id));
+  return { ok: true };
+}
