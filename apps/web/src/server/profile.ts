@@ -302,7 +302,7 @@ export async function reorderHouseholdStudents(
       .update(users)
       .set({ sortOrder: i })
       .where(
-        and(eq(users.id, filtered[i]!), eq(users.householdId, parent.householdId)),
+        and(eq(users.id, filtered[i]), eq(users.householdId, parent.householdId)),
       );
   }
 
@@ -377,7 +377,7 @@ export async function addStudentForParent(
     })
     .returning({ id: users.id });
 
-  return { ok: true, id: created!.id };
+  return { ok: true, id: created.id };
 }
 
 export async function updateStudentProfileForParent(

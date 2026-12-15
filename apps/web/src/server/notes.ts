@@ -199,7 +199,7 @@ export async function createNoteTagForUser(
     })
     .returning({ id: noteTags.id, name: noteTags.name });
 
-  return created!;
+  return created;
 }
 
 export type CreateNoteInput = {
@@ -289,14 +289,14 @@ export async function createNoteForUser(
     if (ownedTags.length > 0) {
       await db.insert(noteTagLinks).values(
         ownedTags.map((tag) => ({
-          noteId: created!.id,
+          noteId: created.id,
           tagId: tag.id,
         })),
       );
     }
   }
 
-  return { id: created!.id };
+  return { id: created.id };
 }
 
 export async function markNoteAlertReadForUser(

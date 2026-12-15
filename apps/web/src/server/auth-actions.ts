@@ -101,7 +101,7 @@ export async function registerParentAction(input: {
   const [created] = await db
     .insert(users)
     .values({
-      householdId: household!.id,
+      householdId: household.id,
       role: "parent",
       name: fullName,
       email,
@@ -110,6 +110,6 @@ export async function registerParentAction(input: {
     })
     .returning({ id: users.id });
 
-  await createSession({ userId: created!.id, role: "parent" });
+  await createSession({ userId: created.id, role: "parent" });
   redirect("/dashboard");
 }

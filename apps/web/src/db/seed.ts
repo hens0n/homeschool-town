@@ -463,7 +463,7 @@ async function seed() {
   const answerPattern = [true, false, true, false, false, true];
   await db.insert(studentAnswers).values(
     questionRows.map((q, i) => {
-      const isCorrect = answerPattern[i]!;
+      const isCorrect = answerPattern[i];
       return {
         takingId: FIXTURE.answeredTakingId,
         questionId: q.id,

@@ -79,7 +79,7 @@ export async function createReportPeriodForCourse(
     })
     .returning({ id: reportPeriods.id });
 
-  return { ok: true, id: created!.id };
+  return { ok: true, id: created.id };
 }
 
 export async function deleteReportPeriodForCourse(

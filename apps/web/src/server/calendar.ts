@@ -463,7 +463,7 @@ export async function createCalendarEventForUser(
     }
   }
 
-  return { id: inserted[0]!.id };
+  return { id: inserted[0].id };
 }
 
 export async function updateCalendarEventForUser(

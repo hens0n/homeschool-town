@@ -18,8 +18,8 @@ export async function verifyPassword(
   const parts = stored.split(":");
   if (parts.length !== 3 || parts[0] !== "scrypt") return false;
   const [, saltB64, hashB64] = parts;
-  const salt = Buffer.from(saltB64!, "base64");
-  const expected = Buffer.from(hashB64!, "base64");
+  const salt = Buffer.from(saltB64, "base64");
+  const expected = Buffer.from(hashB64, "base64");
   const derived = (await scryptAsync(password, salt, expected.length)) as Buffer;
   if (derived.length !== expected.length) return false;
   return timingSafeEqual(derived, expected);

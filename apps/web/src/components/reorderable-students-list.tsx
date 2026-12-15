@@ -19,7 +19,7 @@ export function ReorderableStudentsList({
     if (target < 0 || target >= students.length) return;
     const next = [...students];
     const [moved] = next.splice(index, 1);
-    next.splice(target, 0, moved!);
+    next.splice(target, 0, moved);
     startTransition(async () => {
       await reorderStudentsAction(next.map((s) => s.id));
       router.refresh();

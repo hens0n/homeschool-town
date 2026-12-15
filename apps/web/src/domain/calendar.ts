@@ -1,7 +1,7 @@
 /** Parse YYYY-MM-DD as UTC noon to avoid DST edge shifts. */
 export function parseISODate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!, 12, 0, 0));
+  return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
 }
 
 export function formatISODate(date: Date): string {

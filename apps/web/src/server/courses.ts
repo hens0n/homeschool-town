@@ -314,7 +314,7 @@ export async function enrollStudentInCourseForParent(
     })
     .returning({ id: courseEnrollments.id });
 
-  const enrollmentId = created!.id;
+  const enrollmentId = created.id;
 
   if (!course.studentUserId) {
     await db
@@ -989,14 +989,14 @@ export async function createAssignmentForLesson(
   ];
 
   if (studentIds.length === 0) {
-    return { assignmentId: assignment!.id, takingId: null };
+    return { assignmentId: assignment.id, takingId: null };
   }
 
   const insertedTakings = await db
     .insert(assignmentTakings)
     .values(
       studentIds.map((studentUserId) => ({
-        assignmentId: assignment!.id,
+        assignmentId: assignment.id,
         studentUserId,
         status: "Incomplete" as const,
         graded: false,
@@ -1006,7 +1006,7 @@ export async function createAssignmentForLesson(
     .returning({ id: assignmentTakings.id });
 
   return {
-    assignmentId: assignment!.id,
+    assignmentId: assignment.id,
     takingId: insertedTakings[0]?.id ?? null,
   };
 }
@@ -1034,7 +1034,7 @@ export async function createCourseForParent(
     })
     .returning({ id: courses.id });
 
-  return { id: created!.id };
+  return { id: created.id };
 }
 
 export type UpdateCourseOptionsInput = {
@@ -1229,14 +1229,14 @@ export async function createLessonForParent(
     await db.insert(lessonSchedules).values(
       existingEnrollments.map((enrollment) => ({
         enrollmentId: enrollment.id,
-        lessonId: created!.id,
+        lessonId: created.id,
         dueDate: input.dueDate,
         skipped: false,
       })),
     );
   }
 
-  return { id: created!.id };
+  return { id: created.id };
 }
 
 export async function listPlannerLessonsForCourse(
