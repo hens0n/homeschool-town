@@ -17,6 +17,7 @@ type NavKey =
   | "dashboard"
   | "assignments"
   | "courses"
+  | "planner"
   | "library"
   | "gradebook"
   | "calendar"
@@ -30,6 +31,7 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "dashboard", href: "/dashboard", label: "Dashboard" },
   { key: "assignments", href: "/assignments", label: "Assignments" },
   { key: "courses", href: "/courses", label: "Courses" },
+  { key: "planner", href: "/planner", label: "Planner" },
   { key: "library", href: "/etextbooks", label: "Library" },
   { key: "gradebook", href: "/gradebook", label: "Gradebook" },
   { key: "calendar", href: "/calendar", label: "Calendar" },

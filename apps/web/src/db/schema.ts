@@ -350,3 +350,51 @@ export const lessonSchedules = pgTable("lesson_schedules", {
   dueDate: date("due_date"),
   skipped: boolean("skipped").notNull().default(false),
 });
+
+export const highSchoolCoursePool = pgTable("high_school_course_pool", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  householdId: uuid("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  subjectArea: text("subject_area").notNull(),
+  defaultCredits: doublePrecision("default_credits").notNull().default(1),
+  recommendedGrade: integer("recommended_grade"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const highSchoolPlans = pgTable("high_school_plans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  householdId: uuid("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  studentUserId: uuid("student_user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  trackName: text("track_name").notNull().default("Alabama Option A (General)"),
+  graduationYear: integer("graduation_year"),
+  subjectTargetsJson: text("subject_targets_json").notNull(),
+  milestonesJson: text("milestones_json").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const highSchoolPlannedCourses = pgTable("high_school_planned_courses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  planId: uuid("plan_id")
+    .notNull()
+    .references(() => highSchoolPlans.id, { onDelete: "cascade" }),
+  poolCourseId: uuid("pool_course_id").references(
+    () => highSchoolCoursePool.id,
+    { onDelete: "set null" },
+  ),
+  title: text("title").notNull(),
+  subjectArea: text("subject_area").notNull(),
+  gradeLevel: integer("grade_level").notNull(),
+  credits: doublePrecision("credits").notNull().default(1),
+  status: text("status").notNull().default("planned"),
+  notes: text("notes"),
+  sortOrder: doublePrecision("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
