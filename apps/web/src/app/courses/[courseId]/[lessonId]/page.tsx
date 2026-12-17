@@ -15,6 +15,7 @@ import {
   lessonDueLine,
   lessonProgressLabel,
 } from "@/domain/courses";
+import type { ReportPeriodDto } from "@/domain/gradebook";
 import type { NoteItem, NoteTag } from "@/domain/notes";
 import {
   getLessonForParent,
@@ -27,6 +28,7 @@ import {
   type ParentLessonListItem,
 } from "@/server/courses";
 import { listNoteTagsForUser, listNotesForUser } from "@/server/notes";
+import { listReportPeriodsForCourse } from "@/server/report-periods";
 import { getLessonVideoInfo, type LessonVideoDto } from "@/server/video";
 
 function parseLessonTab(
@@ -51,6 +53,7 @@ function LessonView({
   lessonNotes,
   noteTags,
   lessonVideo,
+  reportPeriods = [],
 }: {
   backHref: string;
   courseTitle: string;
@@ -65,6 +68,7 @@ function LessonView({
   lessonNotes: NoteItem[];
   noteTags: NoteTag[];
   lessonVideo: LessonVideoDto | null;
+  reportPeriods?: ReportPeriodDto[];
 }) {
   const current = lessons.find((lesson) => lesson.id === lessonId);
   const nav = adjacentLessonHrefs(courseId, lessons, lessonId);
@@ -219,6 +223,12 @@ function LessonView({
               shell={shell}
               courseId={courseId}
               lessonId={lessonId}
+              lessons={lessons.map((l) => ({
+                id: l.id,
+                title: l.title,
+                sortOrder: l.sortOrder,
+              }))}
+              reportPeriods={reportPeriods}
             />
           </div>
         </>
@@ -255,20 +265,27 @@ export default async function LessonPage({
     );
     if (!lesson) notFound();
 
-    const [assignmentRows, lessons, lessonNotes, noteTags, lessonVideo] =
-      await Promise.all([
-        listAssignmentsForLesson(session.userId, courseId, lessonId),
-        listLessonsForCourse(session.userId, courseId),
-        activeTab === "notes"
-          ? listNotesForUser(session.userId, courseId)
-          : Promise.resolve([]),
-        activeTab === "notes"
-          ? listNoteTagsForUser(session.userId)
-          : Promise.resolve([]),
-        activeTab === "video"
-          ? getLessonVideoInfo(lessonId)
-          : Promise.resolve(null),
-      ]);
+    const [
+      assignmentRows,
+      lessons,
+      lessonNotes,
+      noteTags,
+      lessonVideo,
+      reportPeriods,
+    ] = await Promise.all([
+      listAssignmentsForLesson(session.userId, courseId, lessonId),
+      listLessonsForCourse(session.userId, courseId),
+      activeTab === "notes"
+        ? listNotesForUser(session.userId, courseId)
+        : Promise.resolve([]),
+      activeTab === "notes"
+        ? listNoteTagsForUser(session.userId)
+        : Promise.resolve([]),
+      activeTab === "video"
+        ? getLessonVideoInfo(lessonId)
+        : Promise.resolve(null),
+      listReportPeriodsForCourse(session.userId, courseId),
+    ]);
 
     return (
       <LessonView
@@ -285,6 +302,7 @@ export default async function LessonPage({
         lessonNotes={lessonNotes}
         noteTags={noteTags}
         lessonVideo={lessonVideo}
+        reportPeriods={reportPeriods}
       />
     );
   }

@@ -344,6 +344,7 @@ async function seed() {
       courseId: course.id,
       lessonId: FIXTURE.lesson1Id,
       title: "Geometry Quiz (Answered)",
+      sortOrder: 1,
       flow: "OnlineAssessment",
     })
     .returning();
@@ -354,6 +355,7 @@ async function seed() {
       courseId: course.id,
       lessonId: FIXTURE.lesson1Id,
       title: "Geometry Quiz (Skipped)",
+      sortOrder: 2,
       flow: "OnlineAssessment",
     })
     .returning();
@@ -378,6 +380,7 @@ async function seed() {
     status: "Done",
     graded: false,
     readyForReview: true,
+    completedDate: "2026-11-16",
   });
 
   await db.insert(assignmentTakings).values({
@@ -395,6 +398,7 @@ async function seed() {
       courseId: course.id,
       lessonId: FIXTURE.lesson2Id,
       title: "Geometry Quiz (Available)",
+      sortOrder: 1,
       flow: "OnlineAssessment",
     })
     .returning();
@@ -424,6 +428,7 @@ async function seed() {
       courseId: course.id,
       lessonId: FIXTURE.lesson1Id,
       title: "Geometry Quiz (Graded)",
+      sortOrder: 3,
       flow: "OnlineAssessment",
     })
     .returning();
@@ -448,6 +453,7 @@ async function seed() {
     status: "Done",
     graded: true,
     readyForReview: false,
+    completedDate: "2026-11-16",
   });
 
   // 4/5 → Current Grade 80% B

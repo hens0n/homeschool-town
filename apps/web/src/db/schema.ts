@@ -101,6 +101,9 @@ export const assignments = pgTable("assignments", {
     .references(() => courses.id),
   lessonId: uuid("lesson_id").references(() => lessons.id),
   title: text("title").notNull(),
+  gradebookTitle: text("gradebook_title"),
+  sortOrder: integer("sort_order").notNull().default(1),
+  expectedDurationSeconds: integer("expected_duration_seconds"),
   flow: takingFlowEnum("flow").notNull(),
   weightCategory: text("weight_category"),
 });
@@ -116,6 +119,7 @@ export const assignmentTakings = pgTable("assignment_takings", {
   status: takingStatusEnum("status").notNull(),
   graded: boolean("graded").notNull().default(false),
   readyForReview: boolean("ready_for_review").notNull().default(false),
+  completedDate: date("completed_date"),
 });
 
 export const questions = pgTable("questions", {

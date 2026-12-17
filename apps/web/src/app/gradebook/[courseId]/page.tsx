@@ -9,6 +9,7 @@ import { takingMatchesGradebookTab } from "@/domain/assignments";
 import {
   computeCurrentGrade,
   DEFAULT_COURSE_GRADE_SETTINGS,
+  effectiveTakingDate,
   formatCourseGrade,
   formatGradeDisplayLabel,
   formatGradeWeightsSummary,
@@ -64,7 +65,11 @@ export default async function GradebookDetailPage({
       takingMatchesGradebookTab(
         { status: row.status, graded: row.graded },
         tab,
-      ) && takingInReportPeriod(row.dueDate, activePeriod),
+      ) &&
+      takingInReportPeriod(
+        effectiveTakingDate(row.completedDate, row.dueDate),
+        activePeriod,
+      ),
   );
 
   const displayedGradePercent =
@@ -76,7 +81,10 @@ export default async function GradebookDetailPage({
                 row.graded &&
                 row.pointsEarned != null &&
                 row.pointsPossible != null &&
-                takingInReportPeriod(row.dueDate, activePeriod),
+                takingInReportPeriod(
+                  effectiveTakingDate(row.completedDate, row.dueDate),
+                  activePeriod,
+                ),
             )
             .map((row) => ({
               earned: row.pointsEarned!,

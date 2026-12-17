@@ -86,7 +86,15 @@ test.describe("10-slice parent & student flows", () => {
     const editAssnDialog = page.getByRole("dialog", {
       name: "Edit Assignment",
     });
-    await editAssnDialog.getByLabel("Title").fill("Worksheet B");
+    await expect(
+      editAssnDialog.getByRole("button", { name: "Save" }),
+    ).toBeDisabled();
+    await editAssnDialog
+      .getByLabel("Assignment", { exact: true })
+      .fill("Worksheet B");
+    await expect(
+      editAssnDialog.getByRole("button", { name: "Save" }),
+    ).toBeEnabled();
     await editAssnDialog.getByRole("button", { name: "Save" }).click();
     await expect(editAssnDialog).toHaveCount(0);
     await expect(page.getByText("Worksheet B")).toBeVisible();

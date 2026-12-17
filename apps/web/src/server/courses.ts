@@ -16,10 +16,11 @@ import {
   users,
 } from "@/db/schema";
 import {
+  isTakingCompleted,
   lessonAssignmentAction,
   studentLessonAssignmentAction,
 } from "@/domain/assignments";
-import { lessonIsSkipped } from "@/domain/calendar";
+import { formatISODate, lessonIsSkipped } from "@/domain/calendar";
 import type {
   PlannerLessonRow,
   PlannerLessonUpdate,
@@ -106,10 +107,16 @@ export type ParentLessonDetail = {
 
 export type ParentLessonAssignmentItem = {
   id: string;
+  lessonId: string;
   title: string;
+  gradebookTitle: string | null;
+  sortOrder: number;
+  expectedDurationSeconds: number | null;
   flow: "OnlineAssessment" | "EcontentTask" | "Other";
   takingId: string | null;
   status: string | null;
+  graded: boolean;
+  completedDate: string | null;
   action?: { href: string; label: string };
 };
 
@@ -668,11 +675,16 @@ export async function listAssignmentsForLesson(
   const rows = await db
     .select({
       assignmentId: assignments.id,
+      lessonId: assignments.lessonId,
       title: assignments.title,
+      gradebookTitle: assignments.gradebookTitle,
+      sortOrder: assignments.sortOrder,
+      expectedDurationSeconds: assignments.expectedDurationSeconds,
       flow: assignments.flow,
       takingId: assignmentTakings.id,
       status: assignmentTakings.status,
       graded: assignmentTakings.graded,
+      completedDate: assignmentTakings.completedDate,
     })
     .from(assignments)
     .innerJoin(courses, eq(assignments.courseId, courses.id))
@@ -688,15 +700,22 @@ export async function listAssignmentsForLesson(
         eq(assignments.courseId, courseId),
         eq(assignments.lessonId, lessonId),
       ),
-    );
+    )
+    .orderBy(asc(assignments.sortOrder), asc(assignments.id));
 
   return rows.map((row) => {
     const item: ParentLessonAssignmentItem = {
       id: row.assignmentId,
+      lessonId: row.lessonId ?? lessonId,
       title: row.title,
+      gradebookTitle: row.gradebookTitle,
+      sortOrder: row.sortOrder,
+      expectedDurationSeconds: row.expectedDurationSeconds,
       flow: row.flow,
       takingId: row.takingId,
       status: row.status,
+      graded: Boolean(row.graded),
+      completedDate: row.completedDate,
     };
     const action = lessonAssignmentAction({
       flow: row.flow,
@@ -875,10 +894,16 @@ export async function listAssignmentsForLessonAsStudent(
   const rows = await db
     .select({
       assignmentId: assignments.id,
+      lessonId: assignments.lessonId,
       title: assignments.title,
+      gradebookTitle: assignments.gradebookTitle,
+      sortOrder: assignments.sortOrder,
+      expectedDurationSeconds: assignments.expectedDurationSeconds,
       flow: assignments.flow,
       takingId: assignmentTakings.id,
       status: assignmentTakings.status,
+      graded: assignmentTakings.graded,
+      completedDate: assignmentTakings.completedDate,
     })
     .from(assignments)
     .leftJoin(
@@ -893,15 +918,22 @@ export async function listAssignmentsForLessonAsStudent(
         eq(assignments.courseId, courseId),
         eq(assignments.lessonId, lessonId),
       ),
-    );
+    )
+    .orderBy(asc(assignments.sortOrder), asc(assignments.id));
 
   return rows.map((row) => {
     const item: ParentLessonAssignmentItem = {
       id: row.assignmentId,
+      lessonId: row.lessonId ?? lessonId,
       title: row.title,
+      gradebookTitle: row.gradebookTitle,
+      sortOrder: row.sortOrder,
+      expectedDurationSeconds: row.expectedDurationSeconds,
       flow: row.flow,
       takingId: row.takingId,
       status: row.status,
+      graded: Boolean(row.graded),
+      completedDate: row.completedDate,
     };
     const action = studentLessonAssignmentAction({
       flow: row.flow,
@@ -963,12 +995,25 @@ export async function createAssignmentForLesson(
   const title = input.title.trim();
   if (!title) throw new Error("Title is required");
 
+  const existingOrders = await db
+    .select({ sortOrder: assignments.sortOrder })
+    .from(assignments)
+    .where(
+      and(
+        eq(assignments.courseId, courseId),
+        eq(assignments.lessonId, lessonId),
+      ),
+    );
+  const nextOrder =
+    existingOrders.reduce((max, row) => Math.max(max, row.sortOrder), 0) + 1;
+
   const [assignment] = await db
     .insert(assignments)
     .values({
       courseId,
       lessonId,
       title,
+      sortOrder: nextOrder,
       flow: input.flow,
     })
     .returning({ id: assignments.id });
@@ -1461,28 +1506,139 @@ export async function updateAssignmentForParent(
   assignmentId: string,
   input: {
     title: string;
+    gradebookTitle?: string | null;
+    sortOrder?: number;
+    expectedDurationSeconds?: number | null;
     flow: "OnlineAssessment" | "EcontentTask" | "Other";
+    targetLessonId?: string;
+    completedDate?: string | null;
+    updateAllCompletedInLesson?: boolean;
   },
 ): Promise<boolean> {
   const lesson = await getLessonForParent(parentUserId, courseId, lessonId);
   if (!lesson) return false;
 
+  const targetLessonId = input.targetLessonId ?? lessonId;
+  if (targetLessonId !== lessonId) {
+    const targetLesson = await getLessonForParent(
+      parentUserId,
+      courseId,
+      targetLessonId,
+    );
+    if (!targetLesson) throw new Error("Target lesson not found");
+  }
+
   const title = input.title.trim();
   if (!title) throw new Error("Title is required");
 
-  const updated = await db
-    .update(assignments)
-    .set({ title, flow: input.flow })
-    .where(
-      and(
-        eq(assignments.id, assignmentId),
-        eq(assignments.courseId, courseId),
-        eq(assignments.lessonId, lessonId),
-      ),
-    )
-    .returning({ id: assignments.id });
+  const gradebookTitle =
+    input.gradebookTitle === undefined
+      ? undefined
+      : input.gradebookTitle?.trim() || null;
 
-  return updated.length > 0;
+  const [course] = await db
+    .select({ studentUserId: courses.studentUserId })
+    .from(courses)
+    .where(eq(courses.id, courseId))
+    .limit(1);
+
+  return db.transaction(async (tx) => {
+    const updateValues: Partial<typeof assignments.$inferInsert> = {
+      title,
+      flow: input.flow,
+      lessonId: targetLessonId,
+    };
+    if (gradebookTitle !== undefined) {
+      updateValues.gradebookTitle = gradebookTitle;
+    }
+    if (input.sortOrder !== undefined) {
+      updateValues.sortOrder = input.sortOrder;
+    }
+    if (input.expectedDurationSeconds !== undefined) {
+      updateValues.expectedDurationSeconds = input.expectedDurationSeconds;
+    }
+
+    const updated = await tx
+      .update(assignments)
+      .set(updateValues)
+      .where(
+        and(
+          eq(assignments.id, assignmentId),
+          eq(assignments.courseId, courseId),
+          eq(assignments.lessonId, lessonId),
+        ),
+      )
+      .returning({ id: assignments.id });
+
+    if (updated.length === 0) return false;
+
+    if (input.completedDate !== undefined) {
+      const takingRows = await tx
+        .select({
+          id: assignmentTakings.id,
+          studentUserId: assignmentTakings.studentUserId,
+          status: assignmentTakings.status,
+          graded: assignmentTakings.graded,
+        })
+        .from(assignmentTakings)
+        .where(
+          course?.studentUserId
+            ? and(
+                eq(assignmentTakings.assignmentId, assignmentId),
+                eq(assignmentTakings.studentUserId, course.studentUserId),
+              )
+            : eq(assignmentTakings.assignmentId, assignmentId),
+        );
+
+      const primaryTaking = takingRows[0];
+      if (
+        primaryTaking &&
+        isTakingCompleted(primaryTaking.status, primaryTaking.graded)
+      ) {
+        await tx
+          .update(assignmentTakings)
+          .set({ completedDate: input.completedDate })
+          .where(eq(assignmentTakings.id, primaryTaking.id));
+
+        if (input.updateAllCompletedInLesson && input.completedDate) {
+          const siblingTakings = await tx
+            .select({
+              id: assignmentTakings.id,
+              status: assignmentTakings.status,
+              graded: assignmentTakings.graded,
+            })
+            .from(assignmentTakings)
+            .innerJoin(
+              assignments,
+              eq(assignmentTakings.assignmentId, assignments.id),
+            )
+            .where(
+              and(
+                eq(assignments.courseId, courseId),
+                eq(assignments.lessonId, targetLessonId),
+                eq(
+                  assignmentTakings.studentUserId,
+                  primaryTaking.studentUserId,
+                ),
+              ),
+            );
+
+          const completedIds = siblingTakings
+            .filter((t) => isTakingCompleted(t.status, t.graded))
+            .map((t) => t.id);
+
+          if (completedIds.length > 0) {
+            await tx
+              .update(assignmentTakings)
+              .set({ completedDate: input.completedDate })
+              .where(inArray(assignmentTakings.id, completedIds));
+          }
+        }
+      }
+    }
+
+    return true;
+  });
 }
 
 async function deleteAssignmentsCascade(assignmentIds: string[]) {
@@ -1594,6 +1750,7 @@ export async function toggleStudentTaskCompletion(
     .set({
       status: completed ? "Done" : "Incomplete",
       readyForReview: false,
+      completedDate: completed ? formatISODate(new Date()) : null,
     })
     .where(eq(assignmentTakings.id, row.id));
 
@@ -1622,7 +1779,11 @@ export async function completeAllAssignmentsOnLesson(
 
   await db
     .update(assignmentTakings)
-    .set({ status: "Done", readyForReview: false })
+    .set({
+      status: "Done",
+      readyForReview: false,
+      completedDate: formatISODate(new Date()),
+    })
     .where(inArray(assignmentTakings.id, toComplete));
 
   return { updatedCount: toComplete.length };

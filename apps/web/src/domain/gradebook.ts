@@ -250,6 +250,13 @@ export const DEFAULT_REPORT_PERIODS: ReportPeriodDto[] = [
   },
 ];
 
+export function effectiveTakingDate(
+  completedDate: string | null | undefined,
+  dueDate: string | null,
+): string | null {
+  return completedDate || dueDate;
+}
+
 export function takingInReportPeriod(
   dueDate: string | null,
   period: Pick<ReportPeriodDto, "startDate" | "endDate"> | null,

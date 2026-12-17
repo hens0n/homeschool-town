@@ -203,6 +203,7 @@ export async function submitStudentAssessment(
       status: "Done",
       readyForReview: true,
       graded: false,
+      completedDate: formatISODate(new Date()),
     })
     .where(
       and(

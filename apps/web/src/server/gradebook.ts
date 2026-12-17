@@ -11,6 +11,7 @@ import {
   users,
 } from "@/db/schema";
 import {
+  displayGradebookTitle,
   gradebookEditLessonHref,
   gradebookLessonHref,
   isGradeableFlow,
@@ -41,6 +42,7 @@ export type GradebookTakingRow = {
   title: string;
   category: string;
   dueDate: string | null;
+  completedDate: string | null;
   status: string;
   graded: boolean;
   pointsEarned: number | null;
@@ -384,8 +386,10 @@ async function takingsForStudentCourse(
       id: assignmentTakings.id,
       assignmentId: assignments.id,
       title: assignments.title,
+      gradebookTitle: assignments.gradebookTitle,
       weightCategory: assignments.weightCategory,
       dueDate: lessons.dueDate,
+      completedDate: assignmentTakings.completedDate,
       lessonId: assignments.lessonId,
       flow: assignments.flow,
       status: assignmentTakings.status,
@@ -442,11 +446,12 @@ async function takingsForStudentCourse(
     const item: GradebookTakingRow = {
       id: row.id,
       assignmentId: row.assignmentId,
-      title: row.title,
+      title: displayGradebookTitle(row.title, row.gradebookTitle),
       category:
         row.weightCategory ??
         inferWeightCategory(row.title, settings.weightCategories),
       dueDate: row.dueDate,
+      completedDate: row.completedDate,
       status: row.status,
       graded: row.graded,
       pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,

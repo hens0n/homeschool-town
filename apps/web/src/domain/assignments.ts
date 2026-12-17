@@ -179,3 +179,84 @@ export function studentTakingMatchesAllAssignmentsTab(
   const isLate = taking.dueDate != null && taking.dueDate < todayISO;
   return tab === "late" ? isLate : !isLate;
 }
+
+export function splitDurationSeconds(totalSeconds: number | null): {
+  minutes: string;
+  seconds: string;
+} {
+  if (
+    totalSeconds == null ||
+    !Number.isFinite(totalSeconds) ||
+    totalSeconds < 0
+  ) {
+    return { minutes: "", seconds: "" };
+  }
+  const whole = Math.floor(totalSeconds);
+  return {
+    minutes: String(Math.floor(whole / 60)),
+    seconds: String(whole % 60),
+  };
+}
+
+export function combineDurationSeconds(
+  minutesRaw: string,
+  secondsRaw: string,
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  const mTrim = minutesRaw.trim();
+  const sTrim = secondsRaw.trim();
+  if (mTrim === "" && sTrim === "") {
+    return { ok: true, value: null };
+  }
+
+  const minutes = mTrim === "" ? 0 : Number(mTrim);
+  const seconds = sTrim === "" ? 0 : Number(sTrim);
+
+  if (
+    !Number.isInteger(minutes) ||
+    minutes < 0 ||
+    minutes > 10000 ||
+    !Number.isInteger(seconds) ||
+    seconds < 0 ||
+    seconds > 59
+  ) {
+    return {
+      ok: false,
+      error: "Expected time must use whole minutes (0+) and seconds (0–59)",
+    };
+  }
+
+  return { ok: true, value: minutes * 60 + seconds };
+}
+
+export function formatExpectedDuration(
+  totalSeconds: number | null,
+): string | null {
+  if (
+    totalSeconds == null ||
+    !Number.isFinite(totalSeconds) ||
+    totalSeconds < 0
+  ) {
+    return null;
+  }
+  const whole = Math.floor(totalSeconds);
+  const minutes = Math.floor(whole / 60);
+  const seconds = whole % 60;
+  if (minutes > 0 && seconds > 0) return `${minutes}m ${seconds}s`;
+  if (minutes > 0) return `${minutes}m`;
+  return `${seconds}s`;
+}
+
+export function displayGradebookTitle(
+  title: string,
+  gradebookTitle: string | null | undefined,
+): string {
+  const trimmed = gradebookTitle?.trim();
+  return trimmed ? trimmed : title;
+}
+
+export function isTakingCompleted(
+  status: string | null | undefined,
+  graded?: boolean | null,
+): boolean {
+  return Boolean(graded) || status === "Done" || status === "Submitted";
+}

@@ -149,8 +149,24 @@ const updateAssignmentSchema = z.object({
   courseId: z.string().uuid(),
   lessonId: z.string().uuid(),
   assignmentId: z.string().uuid(),
-  title: z.string().trim().min(1, "Title is required").max(200),
+  title: z.string().trim().min(1, "Assignment title is required").max(200),
+  gradebookTitle: z.string().max(200).optional(),
+  sortOrder: z.number().int().min(1).max(10000).optional(),
+  expectedDurationSeconds: z
+    .number()
+    .int()
+    .min(0)
+    .max(600000)
+    .nullable()
+    .optional(),
   flow: z.enum(["EcontentTask", "OnlineAssessment", "Other"]),
+  targetLessonId: z.string().uuid().optional(),
+  completedDate: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Invalid date")
+    .optional(),
+  updateAllCompletedInLesson: z.boolean().optional(),
 });
 
 export async function updateLessonAssignmentAction(input: {
@@ -158,26 +174,57 @@ export async function updateLessonAssignmentAction(input: {
   lessonId: string;
   assignmentId: string;
   title: string;
+  gradebookTitle?: string;
+  sortOrder?: number;
+  expectedDurationSeconds?: number | null;
   flow: "EcontentTask" | "OnlineAssessment" | "Other";
+  targetLessonId?: string;
+  completedDate?: string;
+  updateAllCompletedInLesson?: boolean;
 }): Promise<void> {
   const session = await requireParent();
   const parsed = updateAssignmentSchema.parse(input);
+  const targetLessonId = parsed.targetLessonId ?? parsed.lessonId;
+  const completedDate =
+    parsed.completedDate === undefined
+      ? undefined
+      : parsed.completedDate === ""
+        ? null
+        : parsed.completedDate;
+
   const ok = await updateAssignmentForParent(
     session.userId,
     parsed.courseId,
     parsed.lessonId,
     parsed.assignmentId,
-    { title: parsed.title, flow: parsed.flow },
+    {
+      title: parsed.title,
+      gradebookTitle: parsed.gradebookTitle,
+      sortOrder: parsed.sortOrder,
+      expectedDurationSeconds: parsed.expectedDurationSeconds,
+      flow: parsed.flow,
+      targetLessonId,
+      completedDate,
+      updateAllCompletedInLesson: parsed.updateAllCompletedInLesson ?? false,
+    },
   );
   if (!ok) throw new Error("Assignment not found");
 
   revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
+  if (targetLessonId !== parsed.lessonId) {
+    revalidatePath(`/courses/${parsed.courseId}/${targetLessonId}`);
+  }
   revalidatePath(`/courses/${parsed.courseId}`);
   revalidatePath(`/student/courses/${parsed.courseId}`);
   revalidatePath("/assignments");
   revalidatePath("/student/assignments");
   revalidatePath("/gradebook");
   revalidatePath(`/gradebook/${parsed.courseId}`);
+  revalidatePath("/student/gradebook");
+  revalidatePath(`/student/gradebook/${parsed.courseId}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/student/dashboard");
+  revalidatePath("/reports");
 }
 
 export async function deleteLessonAssignmentAction(input: {
