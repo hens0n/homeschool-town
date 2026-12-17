@@ -39,6 +39,25 @@ test.describe("parent dashboard widgets", () => {
     const upcoming = page.getByRole("region", { name: "Upcoming" });
     await expect(upcoming.getByText("No upcoming lessons")).toBeVisible();
 
+    await expect(
+      page.getByRole("region", { name: "At-a-glance summary" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Student Snapshots" }),
+    ).toContainText("Student User");
+    await expect(
+      page.getByRole("region", { name: "Needs Attention" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Calendar Events" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Reading List" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Recent Notes" }),
+    ).toBeVisible();
+
     await page.getByRole("link", { name: "1 ready for review" }).click();
     await expect(page).toHaveURL(/\/assignments/);
     await expect(

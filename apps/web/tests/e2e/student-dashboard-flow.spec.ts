@@ -38,6 +38,30 @@ test.describe("student dashboard widgets", () => {
     await expect(page.getByRole("heading", { name: "Upcoming" })).toBeVisible();
     await expect(page.getByText("No upcoming lessons")).toBeVisible();
 
+    await expect(
+      page.getByRole("region", { name: "At-a-glance summary" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Ready to Take" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Recent Grades" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Calendar Events" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Reading List" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Recent Notes" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Show My Assignments" }).click();
+    await expect(
+      page.getByRole("tablist", { name: "Student dashboard assignment status" }),
+    ).toBeVisible();
+
     await page.getByRole("link", { name: "1 available assessment" }).click();
     await expect(page).toHaveURL(/\/student\/assignments/);
     await expect(
