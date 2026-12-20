@@ -20,7 +20,12 @@ import {
   type LessonDateUpdate,
   type ReschedulableLesson,
 } from "@/domain/calendar-reschedule";
-import { recordCalendarOperation } from "@/server/calendar-undo";
+import {
+  recordCalendarOperation,
+  type LessonDateSnapshot,
+} from "@/server/calendar-undo";
+import { selectTakingIdsForSkipChange } from "@/domain/courses";
+import { resolveHouseholdCourseStudents } from "@/server/course-enrollments";
 
 export type CalendarLessonChip = {
   id: string;
@@ -434,32 +439,117 @@ export async function createCalendarEventForUser(
     .returning({ id: calendarEvents.id });
 
   if (input.shiftLessons && user.role === "parent") {
-    const courseFilter = assignedStudentId
-      ? and(
-          eq(courses.householdId, user.householdId),
-          eq(courses.studentUserId, assignedStudentId),
-        )
-      : eq(courses.householdId, user.householdId);
+    const entries = await resolveHouseholdCourseStudents(user.householdId, {
+      studentUserId: assignedStudentId,
+    });
+    const enrollmentIds = entries
+      .map((e) => e.enrollmentId)
+      .filter((id): id is string => id !== null);
+    const legacyCourseIds = [
+      ...new Set(
+        entries.filter((e) => e.source === "legacy").map((e) => e.courseId),
+      ),
+    ];
 
-    const affected = await db
-      .select({ id: lessons.id, dueDate: lessons.dueDate })
-      .from(lessons)
-      .innerJoin(courses, eq(lessons.courseId, courses.id))
-      .where(and(courseFilter, eq(lessons.dueDate, input.eventDate)));
+    const [schedAffected, legacyAffected] = await Promise.all([
+      enrollmentIds.length > 0
+        ? db
+            .select({
+              scheduleId: lessonSchedules.id,
+              lessonId: lessonSchedules.lessonId,
+              dueDate: lessonSchedules.dueDate,
+              lessonDueDate: lessons.dueDate,
+            })
+            .from(lessonSchedules)
+            .innerJoin(lessons, eq(lessonSchedules.lessonId, lessons.id))
+            .where(
+              and(
+                inArray(lessonSchedules.enrollmentId, enrollmentIds),
+                eq(lessonSchedules.dueDate, input.eventDate),
+              ),
+            )
+        : Promise.resolve([]),
+      legacyCourseIds.length > 0
+        ? db
+            .select({ id: lessons.id, dueDate: lessons.dueDate })
+            .from(lessons)
+            .where(
+              and(
+                inArray(lessons.courseId, legacyCourseIds),
+                eq(lessons.dueDate, input.eventDate),
+              ),
+            )
+        : Promise.resolve([]),
+    ]);
 
-    if (affected.length > 0) {
+    const snapshot: LessonDateSnapshot[] = [
+      ...schedAffected.map((row) => ({
+        lessonId: row.lessonId,
+        scheduleId: row.scheduleId,
+        previousDueDate: row.dueDate,
+        previousLessonDueDate: row.lessonDueDate,
+      })),
+      ...legacyAffected.map((l) => ({
+        lessonId: l.id,
+        previousDueDate: l.dueDate,
+      })),
+    ];
+
+    if (snapshot.length > 0) {
       await recordCalendarOperation(
         user.householdId,
         `Shift lessons for "${title}"`,
-        affected.map((l) => ({ lessonId: l.id, previousDueDate: l.dueDate })),
+        snapshot,
       );
       const nextDate = shiftISODate(input.eventDate, 1);
-      for (const l of affected) {
-        await db
-          .update(lessons)
-          .set({ dueDate: nextDate })
-          .where(eq(lessons.id, l.id));
-      }
+
+      await db.transaction(async (tx) => {
+        if (schedAffected.length > 0) {
+          await tx
+            .update(lessonSchedules)
+            .set({ dueDate: nextDate })
+            .where(
+              inArray(
+                lessonSchedules.id,
+                schedAffected.map((r) => r.scheduleId),
+              ),
+            );
+          const schedLessonIds = [
+            ...new Set(schedAffected.map((r) => r.lessonId)),
+          ];
+          const allSchedCounts = await tx
+            .select({ lessonId: lessonSchedules.lessonId })
+            .from(lessonSchedules)
+            .where(inArray(lessonSchedules.lessonId, schedLessonIds));
+          const countByLesson = new Map<string, number>();
+          for (const s of allSchedCounts) {
+            countByLesson.set(
+              s.lessonId,
+              (countByLesson.get(s.lessonId) ?? 0) + 1,
+            );
+          }
+          const singleIds = schedLessonIds.filter(
+            (id) => (countByLesson.get(id) ?? 0) <= 1,
+          );
+          if (singleIds.length > 0) {
+            await tx
+              .update(lessons)
+              .set({ dueDate: nextDate })
+              .where(inArray(lessons.id, singleIds));
+          }
+        }
+        if (legacyAffected.length > 0) {
+          await tx
+            .update(lessons)
+            .set({ dueDate: nextDate })
+            .where(
+              inArray(
+                lessons.id,
+                legacyAffected.map((l) => l.id),
+              ),
+            );
+        }
+      });
     }
   }
 
@@ -578,23 +668,14 @@ export async function listHouseholdCoursesForCalendar(
   const householdId = await householdIdForParent(parentUserId);
   if (!householdId) return [];
 
-  const rows = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-      studentUserId: courses.studentUserId,
-    })
-    .from(courses)
-    .where(
-      and(
-        eq(courses.householdId, householdId),
-        isNotNull(courses.studentUserId),
-      ),
-    )
-    .orderBy(asc(courses.title));
-
-  return rows
-    .filter((row): row is CalendarCourseOption => row.studentUserId !== null);
+  const entries = await resolveHouseholdCourseStudents(householdId);
+  return entries
+    .map((entry) => ({
+      id: entry.courseId,
+      title: entry.courseTitle,
+      studentUserId: entry.studentUserId,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
 }
 
 async function verifyLessonInParentHousehold(
@@ -617,6 +698,51 @@ async function verifyLessonInParentHousehold(
   return row ?? null;
 }
 
+async function updateLessonAndSchedulesDate(
+  householdId: string,
+  lesson: { id: string; dueDate: string | null },
+  dueDate: string,
+  label: string,
+): Promise<void> {
+  const schedRows = await db
+    .select({ id: lessonSchedules.id, dueDate: lessonSchedules.dueDate })
+    .from(lessonSchedules)
+    .where(eq(lessonSchedules.lessonId, lesson.id));
+
+  const snapshot: LessonDateSnapshot[] =
+    schedRows.length > 0
+      ? schedRows.map((s) => ({
+          lessonId: lesson.id,
+          scheduleId: s.id,
+          previousDueDate: s.dueDate,
+          previousLessonDueDate:
+            schedRows.length <= 1 ? lesson.dueDate : undefined,
+        }))
+      : [{ lessonId: lesson.id, previousDueDate: lesson.dueDate }];
+
+  await recordCalendarOperation(householdId, label, snapshot);
+
+  await db.transaction(async (tx) => {
+    if (schedRows.length > 0) {
+      await tx
+        .update(lessonSchedules)
+        .set({ dueDate })
+        .where(
+          inArray(
+            lessonSchedules.id,
+            schedRows.map((s) => s.id),
+          ),
+        );
+    }
+    if (schedRows.length <= 1) {
+      await tx
+        .update(lessons)
+        .set({ dueDate })
+        .where(eq(lessons.id, lesson.id));
+    }
+  });
+}
+
 export async function moveLessonDateForParent(
   parentUserId: string,
   lessonId: string,
@@ -626,10 +752,12 @@ export async function moveLessonDateForParent(
   const lesson = await verifyLessonInParentHousehold(parentUserId, lessonId);
   if (!lesson || !householdId) throw new Error("Lesson not found");
 
-  await recordCalendarOperation(householdId, "Reschedule lesson", [
-    { lessonId: lesson.id, previousDueDate: lesson.dueDate },
-  ]);
-  await db.update(lessons).set({ dueDate }).where(eq(lessons.id, lesson.id));
+  await updateLessonAndSchedulesDate(
+    householdId,
+    lesson,
+    dueDate,
+    "Reschedule lesson",
+  );
   return { dueDate };
 }
 
@@ -637,14 +765,25 @@ export async function moveLessonNextDayForParent(
   parentUserId: string,
   lessonId: string,
 ): Promise<{ dueDate: string }> {
+  const householdId = await householdIdForParent(parentUserId);
   const lesson = await verifyLessonInParentHousehold(parentUserId, lessonId);
-  if (!lesson || !lesson.dueDate) throw new Error("Lesson not found");
+  if (!lesson || !householdId) throw new Error("Lesson not found");
 
-  const nextDate = shiftISODate(lesson.dueDate, 1);
-  await db
-    .update(lessons)
-    .set({ dueDate: nextDate })
-    .where(eq(lessons.id, lesson.id));
+  const [firstSched] = await db
+    .select({ dueDate: lessonSchedules.dueDate })
+    .from(lessonSchedules)
+    .where(eq(lessonSchedules.lessonId, lesson.id))
+    .limit(1);
+  const baseDate = firstSched?.dueDate ?? lesson.dueDate;
+  if (!baseDate) throw new Error("Lesson not found");
+
+  const nextDate = shiftISODate(baseDate, 1);
+  await updateLessonAndSchedulesDate(
+    householdId,
+    lesson,
+    nextDate,
+    "Move lesson to next day",
+  );
   return { dueDate: nextDate };
 }
 
@@ -656,25 +795,33 @@ export async function setLessonSkippedForParent(
   const lesson = await verifyLessonInParentHousehold(parentUserId, lessonId);
   if (!lesson) throw new Error("Lesson not found");
 
+  await db
+    .update(lessonSchedules)
+    .set({ skipped })
+    .where(eq(lessonSchedules.lessonId, lesson.id));
+
   const takingRows = await db
-    .select({ id: assignmentTakings.id })
+    .select({
+      id: assignmentTakings.id,
+      status: assignmentTakings.status,
+      graded: assignmentTakings.graded,
+    })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
     .where(eq(assignments.lessonId, lesson.id));
 
-  if (takingRows.length === 0) return { updatedCount: 0 };
+  const targetIds = selectTakingIdsForSkipChange(takingRows, skipped);
+  if (targetIds.length === 0) return { updatedCount: 0 };
 
-  const takingIds = takingRows.map((row) => row.id);
   await db
     .update(assignmentTakings)
-    .set(
-      skipped
-        ? { status: "Skipped", readyForReview: false }
-        : { status: "Incomplete", readyForReview: false },
-    )
-    .where(inArray(assignmentTakings.id, takingIds));
+    .set({
+      status: skipped ? "Skipped" : "Incomplete",
+      readyForReview: false,
+    })
+    .where(inArray(assignmentTakings.id, targetIds));
 
-  return { updatedCount: takingIds.length };
+  return { updatedCount: targetIds.length };
 }
 
 export type RescheduleInput =
@@ -704,43 +851,140 @@ export type RescheduleInput =
       destinationDate: string;
     };
 
+type RescheduleTargetMeta = {
+  scheduleId: string | null;
+  previousDueDate: string;
+  previousLessonDueDate: string | null;
+  mirrorLessonDate: boolean;
+};
+
 async function loadReschedulableLessons(
   householdId: string,
   studentUserId: string,
   courseIds?: string[],
-): Promise<ReschedulableLesson[]> {
-  if (courseIds && courseIds.length === 0) return [];
+): Promise<{
+  lessons: ReschedulableLesson[];
+  metaByLessonId: Map<string, RescheduleTargetMeta>;
+}> {
+  const empty = {
+    lessons: [] as ReschedulableLesson[],
+    metaByLessonId: new Map<string, RescheduleTargetMeta>(),
+  };
+  if (courseIds && courseIds.length === 0) return empty;
 
-  const rows = await db
-    .select({
-      id: lessons.id,
-      courseId: lessons.courseId,
-      dueDate: lessons.dueDate,
-    })
-    .from(lessons)
-    .innerJoin(courses, eq(lessons.courseId, courses.id))
-    .where(
-      courseIds
-        ? and(
-            eq(courses.householdId, householdId),
-            eq(courses.studentUserId, studentUserId),
-            inArray(courses.id, courseIds),
-            isNotNull(lessons.dueDate),
+  const entries = await resolveHouseholdCourseStudents(householdId, {
+    studentUserId,
+    courseIds,
+  });
+  if (entries.length === 0) return empty;
+
+  const enrollmentIds = entries
+    .map((e) => e.enrollmentId)
+    .filter((id): id is string => id !== null);
+  const legacyCourseIds = [
+    ...new Set(
+      entries.filter((e) => e.source === "legacy").map((e) => e.courseId),
+    ),
+  ];
+
+  const [schedRows, legacyRows] = await Promise.all([
+    enrollmentIds.length > 0
+      ? db
+          .select({
+            id: lessons.id,
+            courseId: lessons.courseId,
+            sortOrder: lessons.sortOrder,
+            scheduleId: lessonSchedules.id,
+            dueDate: lessonSchedules.dueDate,
+            lessonDueDate: lessons.dueDate,
+          })
+          .from(lessonSchedules)
+          .innerJoin(lessons, eq(lessonSchedules.lessonId, lessons.id))
+          .where(
+            and(
+              inArray(lessonSchedules.enrollmentId, enrollmentIds),
+              isNotNull(lessonSchedules.dueDate),
+            ),
           )
-        : and(
-            eq(courses.householdId, householdId),
-            eq(courses.studentUserId, studentUserId),
-            isNotNull(lessons.dueDate),
-          ),
-    )
-    .orderBy(asc(lessons.courseId), asc(lessons.sortOrder));
+      : Promise.resolve([]),
+    legacyCourseIds.length > 0
+      ? db
+          .select({
+            id: lessons.id,
+            courseId: lessons.courseId,
+            sortOrder: lessons.sortOrder,
+            dueDate: lessons.dueDate,
+          })
+          .from(lessons)
+          .where(
+            and(
+              inArray(lessons.courseId, legacyCourseIds),
+              isNotNull(lessons.dueDate),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
 
-  const dated = rows.filter(
-    (row): row is typeof row & { dueDate: string } => row.dueDate != null,
+  const schedLessonIds = schedRows.map((r) => r.id);
+  const schedCountByLesson = new Map<string, number>();
+  if (schedLessonIds.length > 0) {
+    const counts = await db
+      .select({ lessonId: lessonSchedules.lessonId })
+      .from(lessonSchedules)
+      .where(inArray(lessonSchedules.lessonId, schedLessonIds));
+    for (const c of counts) {
+      schedCountByLesson.set(
+        c.lessonId,
+        (schedCountByLesson.get(c.lessonId) ?? 0) + 1,
+      );
+    }
+  }
+
+  const metaByLessonId = new Map<string, RescheduleTargetMeta>();
+  const combined: Array<{
+    id: string;
+    courseId: string;
+    sortOrder: number;
+    dueDate: string;
+  }> = [];
+
+  for (const row of schedRows) {
+    if (row.dueDate == null) continue;
+    combined.push({
+      id: row.id,
+      courseId: row.courseId,
+      sortOrder: row.sortOrder,
+      dueDate: row.dueDate,
+    });
+    metaByLessonId.set(row.id, {
+      scheduleId: row.scheduleId,
+      previousDueDate: row.dueDate,
+      previousLessonDueDate: row.lessonDueDate,
+      mirrorLessonDate: (schedCountByLesson.get(row.id) ?? 0) <= 1,
+    });
+  }
+  for (const row of legacyRows) {
+    if (row.dueDate == null || metaByLessonId.has(row.id)) continue;
+    combined.push({
+      id: row.id,
+      courseId: row.courseId,
+      sortOrder: row.sortOrder,
+      dueDate: row.dueDate,
+    });
+    metaByLessonId.set(row.id, {
+      scheduleId: null,
+      previousDueDate: row.dueDate,
+      previousLessonDueDate: row.dueDate,
+      mirrorLessonDate: true,
+    });
+  }
+
+  combined.sort(
+    (a, b) => a.courseId.localeCompare(b.courseId) || a.sortOrder - b.sortOrder,
   );
-  if (dated.length === 0) return [];
+  if (combined.length === 0) return empty;
 
-  const lessonIds = dated.map((row) => row.id);
+  const lessonIds = combined.map((row) => row.id);
   const takingRows = await db
     .select({
       lessonId: assignments.lessonId,
@@ -749,7 +993,12 @@ async function loadReschedulableLessons(
     })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
-    .where(inArray(assignments.lessonId, lessonIds));
+    .where(
+      and(
+        inArray(assignments.lessonId, lessonIds),
+        eq(assignmentTakings.studentUserId, studentUserId),
+      ),
+    );
 
   const takingsByLesson = new Map<
     string,
@@ -762,35 +1011,76 @@ async function loadReschedulableLessons(
     takingsByLesson.set(row.lessonId, list);
   }
 
-  return dated.map((row) => {
-    const statuses = takingsByLesson.get(row.id) ?? [];
-    const skipped = lessonIsSkipped(statuses);
-    const incomplete =
-      statuses.length === 0
-        ? true
-        : !skipped &&
-          statuses.some(
-            (s) => s.status !== "Done" && s.status !== "Locked" && !s.graded,
-          );
-    return {
-      id: row.id,
-      courseId: row.courseId,
-      dueDate: row.dueDate,
-      incomplete,
-      skipped,
-    };
-  });
+  return {
+    lessons: combined.map((row) => {
+      const statuses = takingsByLesson.get(row.id) ?? [];
+      const skipped = lessonIsSkipped(statuses);
+      const incomplete =
+        statuses.length === 0
+          ? true
+          : !skipped &&
+            statuses.some(
+              (s) => s.status !== "Done" && s.status !== "Locked" && !s.graded,
+            );
+      return {
+        id: row.id,
+        courseId: row.courseId,
+        dueDate: row.dueDate,
+        incomplete,
+        skipped,
+      };
+    }),
+    metaByLessonId,
+  };
 }
 
 async function applyLessonDateUpdates(
+  householdId: string,
+  label: string,
   updates: LessonDateUpdate[],
+  metaByLessonId: Map<string, RescheduleTargetMeta>,
 ): Promise<number> {
+  if (updates.length === 0) return 0;
+
+  const snapshot: LessonDateSnapshot[] = [];
   for (const update of updates) {
-    await db
-      .update(lessons)
-      .set({ dueDate: update.dueDate })
-      .where(eq(lessons.id, update.lessonId));
+    const meta = metaByLessonId.get(update.lessonId);
+    if (!meta) continue;
+    snapshot.push({
+      lessonId: update.lessonId,
+      scheduleId: meta.scheduleId,
+      previousDueDate: meta.previousDueDate,
+      previousLessonDueDate: meta.mirrorLessonDate
+        ? meta.previousLessonDueDate
+        : undefined,
+    });
   }
+
+  await recordCalendarOperation(householdId, label, snapshot);
+
+  await db.transaction(async (tx) => {
+    for (const update of updates) {
+      const meta = metaByLessonId.get(update.lessonId);
+      if (meta?.scheduleId) {
+        await tx
+          .update(lessonSchedules)
+          .set({ dueDate: update.dueDate })
+          .where(eq(lessonSchedules.id, meta.scheduleId));
+        if (meta.mirrorLessonDate) {
+          await tx
+            .update(lessons)
+            .set({ dueDate: update.dueDate })
+            .where(eq(lessons.id, update.lessonId));
+        }
+      } else {
+        await tx
+          .update(lessons)
+          .set({ dueDate: update.dueDate })
+          .where(eq(lessons.id, update.lessonId));
+      }
+    }
+  });
+
   return updates.length;
 }
 
@@ -802,27 +1092,39 @@ export async function rescheduleLessonsForParent(
   if (!householdId) throw new Error("Household not found");
 
   let updates: LessonDateUpdate[] = [];
+  let metaByLessonId = new Map<string, RescheduleTargetMeta>();
+  let label = "Reschedule lessons";
 
   if (input.mode === "catch_up") {
     const scoped = await loadReschedulableLessons(
       householdId,
       input.studentUserId,
     );
-    updates = computeCatchUpLateLessons(scoped, input.targetDate);
+    updates = computeCatchUpLateLessons(scoped.lessons, input.targetDate);
+    metaByLessonId = scoped.metaByLessonId;
+    label = "Catch up late lessons";
   } else if (input.mode === "shift_early") {
     const scoped = await loadReschedulableLessons(
       householdId,
       input.studentUserId,
       input.courseIds,
     );
-    updates = computeShiftCompletedEarly(scoped, input.targetDate);
+    updates = computeShiftCompletedEarly(scoped.lessons, input.targetDate);
+    metaByLessonId = scoped.metaByLessonId;
+    label = "Shift completed courses early";
   } else if (input.mode === "non_school_day") {
     const scoped = await loadReschedulableLessons(
       householdId,
       input.studentUserId,
       input.courseIds,
     );
-    updates = computeShiftToNonSchoolDay(scoped, input.fromDate, input.toDate);
+    updates = computeShiftToNonSchoolDay(
+      scoped.lessons,
+      input.fromDate,
+      input.toDate,
+    );
+    metaByLessonId = scoped.metaByLessonId;
+    label = "Move non-school day lessons";
   } else {
     const scoped = await loadReschedulableLessons(
       householdId,
@@ -830,12 +1132,19 @@ export async function rescheduleLessonsForParent(
       [input.courseId],
     );
     updates = computeShiftCourseLessons(
-      scoped,
+      scoped.lessons,
       input.startDate,
       input.destinationDate,
     );
+    metaByLessonId = scoped.metaByLessonId;
+    label = "Shift course schedule";
   }
 
-  const updatedCount = await applyLessonDateUpdates(updates);
+  const updatedCount = await applyLessonDateUpdates(
+    householdId,
+    label,
+    updates,
+    metaByLessonId,
+  );
   return { updatedCount };
 }

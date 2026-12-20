@@ -17,10 +17,14 @@ export async function recordLessonVideoProgressAction(input: {
   const session = await readSession();
   if (!session) redirect("/auth");
 
-  const updated = await recordLessonVideoProgress(input.lessonId, {
-    positionSeconds: input.positionSeconds,
-    watchedDeltaSeconds: input.watchedDeltaSeconds,
-  });
+  const updated = await recordLessonVideoProgress(
+    input.lessonId,
+    session.userId,
+    {
+      positionSeconds: input.positionSeconds,
+      watchedDeltaSeconds: input.watchedDeltaSeconds,
+    },
+  );
 
   if (!updated) return { ok: false, error: "Lesson video not found" };
 

@@ -9,6 +9,10 @@ import {
   users,
 } from "@/db/schema";
 import {
+  resolveHouseholdCourseStudents,
+  resolveStudentEffectiveCourses,
+} from "@/server/course-enrollments";
+import {
   normalizeTagName,
   type NoteCourseOption,
   type NoteItem,
@@ -51,24 +55,31 @@ export async function listNoteCourseOptionsForUser(
   const user = await loadUserContext(userId);
   if (!user) return [];
 
-  const courseWhere =
-    user.role === "student"
-      ? and(
-          eq(courses.householdId, user.householdId),
-          eq(courses.studentUserId, user.id),
-        )
-      : studentFilterId
-        ? and(
-            eq(courses.householdId, user.householdId),
-            eq(courses.studentUserId, studentFilterId),
-          )
-        : eq(courses.householdId, user.householdId);
-
-  const courseRows = await db
-    .select({ id: courses.id, title: courses.title })
-    .from(courses)
-    .where(courseWhere)
-    .orderBy(asc(courses.title));
+  let courseRows: Array<{ id: string; title: string }>;
+  if (user.role === "student") {
+    const entries = await resolveStudentEffectiveCourses(user.id);
+    courseRows = entries
+      .map((e) => ({ id: e.courseId, title: e.courseTitle }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  } else if (studentFilterId) {
+    const entries = await resolveHouseholdCourseStudents(user.householdId, {
+      studentUserId: studentFilterId,
+    });
+    const seen = new Set<string>();
+    courseRows = [];
+    for (const e of entries) {
+      if (seen.has(e.courseId)) continue;
+      seen.add(e.courseId);
+      courseRows.push({ id: e.courseId, title: e.courseTitle });
+    }
+    courseRows.sort((a, b) => a.title.localeCompare(b.title));
+  } else {
+    courseRows = await db
+      .select({ id: courses.id, title: courses.title })
+      .from(courses)
+      .where(eq(courses.householdId, user.householdId))
+      .orderBy(asc(courses.title));
+  }
 
   if (courseRows.length === 0) return [];
 
@@ -225,25 +236,29 @@ export async function createNoteForUser(
   let lessonId: string | null = input.lessonId ?? null;
 
   if (courseId) {
-    const courseWhere =
-      user.role === "student"
-        ? and(
+    if (user.role === "student") {
+      const [enrolled] = await resolveStudentEffectiveCourses(user.id, [
+        courseId,
+      ]);
+      if (!enrolled) {
+        courseId = null;
+        lessonId = null;
+      }
+    } else {
+      const [course] = await db
+        .select({ id: courses.id })
+        .from(courses)
+        .where(
+          and(
             eq(courses.id, courseId),
             eq(courses.householdId, user.householdId),
-            eq(courses.studentUserId, user.id),
-          )
-        : and(
-            eq(courses.id, courseId),
-            eq(courses.householdId, user.householdId),
-          );
-    const [course] = await db
-      .select({ id: courses.id })
-      .from(courses)
-      .where(courseWhere)
-      .limit(1);
-    if (!course) {
-      courseId = null;
-      lessonId = null;
+          ),
+        )
+        .limit(1);
+      if (!course) {
+        courseId = null;
+        lessonId = null;
+      }
     }
   } else {
     lessonId = null;

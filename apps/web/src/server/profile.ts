@@ -9,6 +9,7 @@ import {
   assignmentTakings,
   assignments,
   calendarEvents,
+  courseEnrollments,
   courses,
   gradeLines,
   households,
@@ -20,6 +21,7 @@ import {
   studentAnswers,
   users,
 } from "@/db/schema";
+import { partitionCoursesForStudentDeletion } from "@/domain/courses";
 
 export type SessionUser = {
   id: string;
@@ -430,7 +432,41 @@ export async function deleteStudentForParent(
     .select({ id: courses.id })
     .from(courses)
     .where(eq(courses.studentUserId, student.id));
-  const courseIds = studentCourses.map((c) => c.id);
+  const legacyCourseIds = studentCourses.map((c) => c.id);
+
+  let courseIds: string[] = [];
+  if (legacyCourseIds.length > 0) {
+    const enrollmentRows = await db
+      .select({
+        courseId: courseEnrollments.courseId,
+        studentUserId: courseEnrollments.studentUserId,
+      })
+      .from(courseEnrollments)
+      .where(inArray(courseEnrollments.courseId, legacyCourseIds));
+
+    const enrolledByCourse = new Map<string, string[]>();
+    for (const row of enrollmentRows) {
+      const list = enrolledByCourse.get(row.courseId) ?? [];
+      list.push(row.studentUserId);
+      enrolledByCourse.set(row.courseId, list);
+    }
+
+    const partitioned = partitionCoursesForStudentDeletion(
+      legacyCourseIds.map((id) => ({
+        id,
+        enrollmentStudentIds: enrolledByCourse.get(id) ?? [],
+      })),
+      student.id,
+    );
+    courseIds = partitioned.deleteCourseIds;
+
+    if (partitioned.clearLegacyStudentCourseIds.length > 0) {
+      await db
+        .update(courses)
+        .set({ studentUserId: null })
+        .where(inArray(courses.id, partitioned.clearLegacyStudentCourseIds));
+    }
+  }
 
   if (courseIds.length > 0) {
     const courseAssignments = await db

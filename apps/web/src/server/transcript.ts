@@ -1,14 +1,15 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   assignmentTakings,
   assignments,
   courseGradeSettings,
-  courses,
   gradeLines,
+  lessonSchedules,
   lessons,
   questions,
 } from "@/db/schema";
+import { resolveStudentEffectiveCourses } from "@/server/course-enrollments";
 import {
   computeCurrentGrade,
   DEFAULT_COURSE_GRADE_SETTINGS,
@@ -47,14 +48,14 @@ export async function getTranscriptDataForParent(
   );
   if (!student) return null;
 
-  const studentCourses = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-    })
-    .from(courses)
-    .where(eq(courses.studentUserId, student.id))
-    .orderBy(asc(courses.title));
+  const effectiveEntries = await resolveStudentEffectiveCourses(student.id);
+  const studentCourses = effectiveEntries
+    .map((entry) => ({
+      id: entry.courseId,
+      title: entry.courseTitle,
+      enrollmentId: entry.enrollmentId,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title));
 
   if (studentCourses.length === 0) {
     return {
@@ -68,6 +69,9 @@ export async function getTranscriptDataForParent(
   }
 
   const courseIds = studentCourses.map((c) => c.id);
+  const enrollmentIds = studentCourses
+    .map((c) => c.enrollmentId)
+    .filter((id): id is string => id !== null);
 
   const settingsRows = await db
     .select({
@@ -100,6 +104,7 @@ export async function getTranscriptDataForParent(
     .select({
       takingId: assignmentTakings.id,
       assignmentId: assignments.id,
+      lessonId: assignments.lessonId,
       title: assignments.title,
       weightCategory: assignments.weightCategory,
       courseId: assignments.courseId,
@@ -116,11 +121,44 @@ export async function getTranscriptDataForParent(
       ),
     );
 
-  const inRangeTakings = takingRows.filter(
-    (row) =>
-      row.dueDate == null ||
-      (row.dueDate >= input.startDate && row.dueDate <= input.endDate),
-  );
+  const scheduledDueByLesson = new Map<string, string | null>();
+  if (enrollmentIds.length > 0 && takingRows.length > 0) {
+    const lessonIds = [
+      ...new Set(
+        takingRows
+          .map((row) => row.lessonId)
+          .filter((id): id is string => id !== null),
+      ),
+    ];
+    if (lessonIds.length > 0) {
+      const schedRows = await db
+        .select({
+          lessonId: lessonSchedules.lessonId,
+          dueDate: lessonSchedules.dueDate,
+        })
+        .from(lessonSchedules)
+        .where(
+          and(
+            inArray(lessonSchedules.enrollmentId, enrollmentIds),
+            inArray(lessonSchedules.lessonId, lessonIds),
+          ),
+        );
+      for (const s of schedRows) {
+        scheduledDueByLesson.set(s.lessonId, s.dueDate);
+      }
+    }
+  }
+
+  const inRangeTakings = takingRows.filter((row) => {
+    const effectiveDue =
+      row.lessonId && scheduledDueByLesson.has(row.lessonId)
+        ? scheduledDueByLesson.get(row.lessonId) ?? null
+        : row.dueDate;
+    return (
+      effectiveDue == null ||
+      (effectiveDue >= input.startDate && effectiveDue <= input.endDate)
+    );
+  });
 
   const scoresByCourse = new Map<string, GradeScore[]>();
 

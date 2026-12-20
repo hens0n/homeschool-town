@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { courses, lessonVideoProgress, lessons } from "@/db/schema";
+import { courses, lessonVideoProgress, lessons, users } from "@/db/schema";
+import { resolvePrimaryStudentForCourse } from "@/server/course-enrollments";
 
 export type LessonVideoDto = {
   lessonId: string;
@@ -13,9 +14,28 @@ export type LessonVideoDto = {
   lastPositionSeconds: number;
 };
 
-export async function getLessonVideoInfo(
+async function resolveVideoContext(
   lessonId: string,
-): Promise<LessonVideoDto | null> {
+  viewerUserId: string,
+): Promise<{
+  lessonId: string;
+  courseId: string;
+  lessonTitle: string;
+  videoTitle: string | null;
+  videoDurationSeconds: number | null;
+  targetStudentUserId: string | null;
+} | null> {
+  const [viewer] = await db
+    .select({
+      id: users.id,
+      householdId: users.householdId,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.id, viewerUserId))
+    .limit(1);
+  if (!viewer) return null;
+
   const [row] = await db
     .select({
       lessonId: lessons.id,
@@ -23,23 +43,44 @@ export async function getLessonVideoInfo(
       lessonTitle: lessons.title,
       videoTitle: lessons.videoTitle,
       videoDurationSeconds: lessons.videoDurationSeconds,
-      studentUserId: courses.studentUserId,
     })
     .from(lessons)
     .innerJoin(courses, eq(lessons.courseId, courses.id))
-    .where(eq(lessons.id, lessonId))
+    .where(
+      and(
+        eq(lessons.id, lessonId),
+        eq(courses.householdId, viewer.householdId),
+      ),
+    )
     .limit(1);
-
   if (!row) return null;
 
-  const [progress] = row.studentUserId
+  if (viewer.role === "student") {
+    return { ...row, targetStudentUserId: viewer.id };
+  }
+
+  const primary = await resolvePrimaryStudentForCourse(
+    viewer.householdId,
+    row.courseId,
+  );
+  return { ...row, targetStudentUserId: primary?.studentUserId ?? null };
+}
+
+export async function getLessonVideoInfo(
+  lessonId: string,
+  viewerUserId: string,
+): Promise<LessonVideoDto | null> {
+  const row = await resolveVideoContext(lessonId, viewerUserId);
+  if (!row) return null;
+
+  const [progress] = row.targetStudentUserId
     ? await db
         .select()
         .from(lessonVideoProgress)
         .where(
           and(
             eq(lessonVideoProgress.lessonId, lessonId),
-            eq(lessonVideoProgress.studentUserId, row.studentUserId),
+            eq(lessonVideoProgress.studentUserId, row.targetStudentUserId),
           ),
         )
         .limit(1)
@@ -59,22 +100,10 @@ export async function getLessonVideoInfo(
 
 export async function recordLessonVideoProgress(
   lessonId: string,
+  viewerUserId: string,
   input: { positionSeconds: number; watchedDeltaSeconds: number },
 ): Promise<LessonVideoDto | null> {
-  const [row] = await db
-    .select({
-      lessonId: lessons.id,
-      courseId: lessons.courseId,
-      lessonTitle: lessons.title,
-      videoTitle: lessons.videoTitle,
-      videoDurationSeconds: lessons.videoDurationSeconds,
-      studentUserId: courses.studentUserId,
-    })
-    .from(lessons)
-    .innerJoin(courses, eq(lessons.courseId, courses.id))
-    .where(eq(lessons.id, lessonId))
-    .limit(1);
-
+  const row = await resolveVideoContext(lessonId, viewerUserId);
   if (!row) return null;
 
   const duration = Math.max(1, row.videoDurationSeconds ?? 600);
@@ -82,7 +111,7 @@ export async function recordLessonVideoProgress(
   const delta = Math.max(0, input.watchedDeltaSeconds);
   const pct = Math.min(100, Math.round((clampedPos / duration) * 100));
 
-  if (!row.studentUserId) {
+  if (!row.targetStudentUserId) {
     return {
       lessonId: row.lessonId,
       courseId: row.courseId,
@@ -101,7 +130,7 @@ export async function recordLessonVideoProgress(
     .where(
       and(
         eq(lessonVideoProgress.lessonId, lessonId),
-        eq(lessonVideoProgress.studentUserId, row.studentUserId),
+        eq(lessonVideoProgress.studentUserId, row.targetStudentUserId),
       ),
     )
     .limit(1);
@@ -135,7 +164,7 @@ export async function recordLessonVideoProgress(
 
   await db.insert(lessonVideoProgress).values({
     lessonId,
-    studentUserId: row.studentUserId,
+    studentUserId: row.targetStudentUserId,
     watchCount: 1,
     watchSeconds: delta,
     highestCompletionPct: pct,

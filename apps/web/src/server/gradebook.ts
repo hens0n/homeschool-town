@@ -4,12 +4,16 @@ import {
   assignmentTakings,
   assignments,
   courseGradeSettings,
-  courses,
   gradeLines,
   lessons,
   questions,
   users,
 } from "@/db/schema";
+import {
+  resolveHouseholdCourseStudents,
+  resolvePrimaryStudentForCourse,
+  resolveStudentEffectiveCourses,
+} from "@/server/course-enrollments";
 import {
   displayGradebookTitle,
   gradebookEditLessonHref,
@@ -190,40 +194,26 @@ export async function listGradebookCourses(
   const householdId = await householdIdForParent(parentUserId);
   if (!householdId) return [];
 
-  const courseRows = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-      studentName: users.name,
-      studentUserId: users.id,
-    })
-    .from(courses)
-    .innerJoin(users, eq(courses.studentUserId, users.id))
-    .where(
-      studentUserId
-        ? and(
-            eq(courses.householdId, householdId),
-            eq(courses.studentUserId, studentUserId),
-          )
-        : eq(courses.householdId, householdId),
-    );
+  const courseRows = await resolveHouseholdCourseStudents(householdId, {
+    studentUserId,
+  });
 
   const settingsMap = await loadCourseGradeSettingsMap(
-    courseRows.map((c) => c.id),
+    courseRows.map((c) => c.courseId),
   );
 
   return Promise.all(
     courseRows.map(async (row) => {
       const settings =
-        settingsMap.get(row.id) ?? rowToCourseGradeSettings(undefined);
+        settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
       const scores = await gradedScoresForCourse(
-        row.id,
+        row.courseId,
         row.studentUserId,
         settings.weightCategories,
       );
       return {
-        id: row.id,
-        title: row.title,
+        id: row.courseId,
+        title: row.courseTitle,
         studentName: row.studentName,
         gradeScale: settings.gradeScale,
         currentGradePercent: computeCurrentGrade(scores, {
@@ -242,32 +232,21 @@ export async function getGradebookCourse(
   const householdId = await householdIdForParent(parentUserId);
   if (!householdId) return null;
 
-  const [row] = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-      studentName: users.name,
-      studentUserId: users.id,
-    })
-    .from(courses)
-    .innerJoin(users, eq(courses.studentUserId, users.id))
-    .where(and(eq(courses.id, courseId), eq(courses.householdId, householdId)))
-    .limit(1);
-
+  const row = await resolvePrimaryStudentForCourse(householdId, courseId);
   if (!row) return null;
 
-  const settingsMap = await loadCourseGradeSettingsMap([row.id]);
+  const settingsMap = await loadCourseGradeSettingsMap([row.courseId]);
   const settings =
-    settingsMap.get(row.id) ?? rowToCourseGradeSettings(undefined);
+    settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
   const scores = await gradedScoresForCourse(
-    row.id,
+    row.courseId,
     row.studentUserId,
     settings.weightCategories,
   );
 
   return {
-    id: row.id,
-    title: row.title,
+    id: row.courseId,
+    title: row.courseTitle,
     studentName: row.studentName,
     gradeScale: settings.gradeScale,
     currentGradePercent: computeCurrentGrade(scores, {
@@ -277,47 +256,28 @@ export async function getGradebookCourse(
   };
 }
 
-async function isStudent(studentUserId: string): Promise<boolean> {
-  const [student] = await db
-    .select({ role: users.role })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-  return student?.role === "student";
-}
-
 export async function listGradebookCoursesForStudent(
   studentUserId: string,
 ): Promise<GradebookCourseCard[]> {
-  if (!(await isStudent(studentUserId))) return [];
-
-  const courseRows = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-      studentName: users.name,
-      studentUserId: users.id,
-    })
-    .from(courses)
-    .innerJoin(users, eq(courses.studentUserId, users.id))
-    .where(eq(courses.studentUserId, studentUserId));
+  const courseRows = await resolveStudentEffectiveCourses(studentUserId);
+  if (courseRows.length === 0) return [];
 
   const settingsMap = await loadCourseGradeSettingsMap(
-    courseRows.map((c) => c.id),
+    courseRows.map((c) => c.courseId),
   );
 
   return Promise.all(
     courseRows.map(async (row) => {
       const settings =
-        settingsMap.get(row.id) ?? rowToCourseGradeSettings(undefined);
+        settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
       const scores = await gradedScoresForCourse(
-        row.id,
+        row.courseId,
         row.studentUserId,
         settings.weightCategories,
       );
       return {
-        id: row.id,
-        title: row.title,
+        id: row.courseId,
+        title: row.courseTitle,
         studentName: row.studentName,
         gradeScale: settings.gradeScale,
         currentGradePercent: computeCurrentGrade(scores, {
@@ -333,36 +293,21 @@ export async function getGradebookCourseForStudent(
   studentUserId: string,
   courseId: string,
 ): Promise<GradebookCourseCard | null> {
-  if (!(await isStudent(studentUserId))) return null;
-
-  const [row] = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-      studentName: users.name,
-      studentUserId: users.id,
-    })
-    .from(courses)
-    .innerJoin(users, eq(courses.studentUserId, users.id))
-    .where(
-      and(eq(courses.id, courseId), eq(courses.studentUserId, studentUserId)),
-    )
-    .limit(1);
-
+  const [row] = await resolveStudentEffectiveCourses(studentUserId, [courseId]);
   if (!row) return null;
 
-  const settingsMap = await loadCourseGradeSettingsMap([row.id]);
+  const settingsMap = await loadCourseGradeSettingsMap([row.courseId]);
   const settings =
-    settingsMap.get(row.id) ?? rowToCourseGradeSettings(undefined);
+    settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
   const scores = await gradedScoresForCourse(
-    row.id,
+    row.courseId,
     row.studentUserId,
     settings.weightCategories,
   );
 
   return {
-    id: row.id,
-    title: row.title,
+    id: row.courseId,
+    title: row.courseTitle,
     studentName: row.studentName,
     gradeScale: settings.gradeScale,
     currentGradePercent: computeCurrentGrade(scores, {
@@ -486,17 +431,13 @@ export async function listGradebookTakings(
   parentUserId: string,
   courseId: string,
 ): Promise<GradebookTakingRow[]> {
-  const course = await getGradebookCourse(parentUserId, courseId);
-  if (!course) return [];
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return [];
 
-  const [owned] = await db
-    .select({ studentUserId: courses.studentUserId })
-    .from(courses)
-    .where(eq(courses.id, courseId))
-    .limit(1);
-  if (!owned?.studentUserId) return [];
+  const primary = await resolvePrimaryStudentForCourse(householdId, courseId);
+  if (!primary) return [];
 
-  return takingsForStudentCourse(courseId, owned.studentUserId, true);
+  return takingsForStudentCourse(courseId, primary.studentUserId, true);
 }
 
 export async function listGradebookTakingsForStudent(

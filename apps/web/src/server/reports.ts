@@ -3,13 +3,14 @@ import { db } from "@/db/client";
 import {
   assignmentTakings,
   assignments,
-  courses,
   gradeLines,
+  lessonSchedules,
   lessonVideoProgress,
   lessons,
   questions,
   users,
 } from "@/db/schema";
+import { resolveHouseholdCourseStudents } from "@/server/course-enrollments";
 import {
   lessonProgressPercent,
   takingCountsTowardLessonProgress,
@@ -53,48 +54,144 @@ export async function getParentDateRangeReport(
     return { lessons: [], assignments: [], videos: [] };
   }
 
-  const courseWhere = studentId
-    ? and(
-        eq(courses.householdId, parent.householdId),
-        eq(courses.studentUserId, studentId),
-      )
-    : eq(courses.householdId, parent.householdId);
+  const effectiveEntries = await resolveHouseholdCourseStudents(
+    parent.householdId,
+    { studentUserId: studentId },
+  );
+  if (effectiveEntries.length === 0) {
+    return { lessons: [], assignments: [], videos: [] };
+  }
 
-  const lessonRows = await db
-    .select({
-      id: lessons.id,
-      title: lessons.title,
-      courseId: courses.id,
-      courseTitle: courses.title,
-      studentName: users.name,
-      dueDate: lessons.dueDate,
-      sortOrder: lessons.sortOrder,
-      videoTitle: lessons.videoTitle,
-      videoDurationSeconds: lessons.videoDurationSeconds,
-    })
-    .from(lessons)
-    .innerJoin(courses, eq(lessons.courseId, courses.id))
-    .innerJoin(users, eq(courses.studentUserId, users.id))
-    .where(
-      and(
-        courseWhere,
-        gte(lessons.dueDate, from),
-        lte(lessons.dueDate, to),
-      ),
-    )
-    .orderBy(asc(lessons.dueDate), asc(courses.title), asc(lessons.sortOrder));
+  const enrollmentEntries = effectiveEntries.filter(
+    (e): e is typeof e & { enrollmentId: string } => e.enrollmentId !== null,
+  );
+  const legacyEntries = effectiveEntries.filter((e) => e.source === "legacy");
+
+  type ReportLessonEntry = {
+    id: string;
+    title: string;
+    courseId: string;
+    courseTitle: string;
+    studentUserId: string;
+    studentName: string;
+    dueDate: string | null;
+    sortOrder: number;
+    videoTitle: string | null;
+    videoDurationSeconds: number | null;
+  };
+
+  const entryByEnrollment = new Map(
+    enrollmentEntries.map((e) => [e.enrollmentId, e]),
+  );
+  const legacyByCourse = new Map(legacyEntries.map((e) => [e.courseId, e]));
+
+  const [scheduledRows, legacyRows] = await Promise.all([
+    enrollmentEntries.length > 0
+      ? db
+          .select({
+            id: lessons.id,
+            title: lessons.title,
+            courseId: lessons.courseId,
+            enrollmentId: lessonSchedules.enrollmentId,
+            dueDate: lessonSchedules.dueDate,
+            sortOrder: lessons.sortOrder,
+            videoTitle: lessons.videoTitle,
+            videoDurationSeconds: lessons.videoDurationSeconds,
+          })
+          .from(lessonSchedules)
+          .innerJoin(lessons, eq(lessonSchedules.lessonId, lessons.id))
+          .where(
+            and(
+              inArray(
+                lessonSchedules.enrollmentId,
+                enrollmentEntries.map((e) => e.enrollmentId),
+              ),
+              gte(lessonSchedules.dueDate, from),
+              lte(lessonSchedules.dueDate, to),
+            ),
+          )
+      : Promise.resolve([]),
+    legacyEntries.length > 0
+      ? db
+          .select({
+            id: lessons.id,
+            title: lessons.title,
+            courseId: lessons.courseId,
+            dueDate: lessons.dueDate,
+            sortOrder: lessons.sortOrder,
+            videoTitle: lessons.videoTitle,
+            videoDurationSeconds: lessons.videoDurationSeconds,
+          })
+          .from(lessons)
+          .where(
+            and(
+              inArray(
+                lessons.courseId,
+                legacyEntries.map((e) => e.courseId),
+              ),
+              gte(lessons.dueDate, from),
+              lte(lessons.dueDate, to),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
+
+  const lessonRows: ReportLessonEntry[] = [
+    ...scheduledRows.flatMap((row) => {
+      const entry = entryByEnrollment.get(row.enrollmentId);
+      if (!entry) return [];
+      return [
+        {
+          id: row.id,
+          title: row.title,
+          courseId: row.courseId,
+          courseTitle: entry.courseTitle,
+          studentUserId: entry.studentUserId,
+          studentName: entry.studentName,
+          dueDate: row.dueDate,
+          sortOrder: row.sortOrder,
+          videoTitle: row.videoTitle,
+          videoDurationSeconds: row.videoDurationSeconds,
+        },
+      ];
+    }),
+    ...legacyRows.flatMap((row) => {
+      const entry = legacyByCourse.get(row.courseId);
+      if (!entry) return [];
+      return [
+        {
+          id: row.id,
+          title: row.title,
+          courseId: row.courseId,
+          courseTitle: entry.courseTitle,
+          studentUserId: entry.studentUserId,
+          studentName: entry.studentName,
+          dueDate: row.dueDate,
+          sortOrder: row.sortOrder,
+          videoTitle: row.videoTitle,
+          videoDurationSeconds: row.videoDurationSeconds,
+        },
+      ];
+    }),
+  ].sort(
+    (a, b) =>
+      (a.dueDate ?? "").localeCompare(b.dueDate ?? "") ||
+      a.courseTitle.localeCompare(b.courseTitle) ||
+      a.sortOrder - b.sortOrder,
+  );
 
   if (lessonRows.length === 0) {
     return { lessons: [], assignments: [], videos: [] };
   }
 
-  const lessonIds = lessonRows.map((l) => l.id);
+  const lessonIds = [...new Set(lessonRows.map((l) => l.id))];
 
   const takingRows = await db
     .select({
       takingId: assignmentTakings.id,
       assignmentId: assignments.id,
       lessonId: assignments.lessonId,
+      studentUserId: assignmentTakings.studentUserId,
       title: assignments.title,
       flow: assignments.flow,
       status: assignmentTakings.status,
@@ -152,21 +249,25 @@ export async function getParentDateRangeReport(
     );
   }
 
-  const takingsByLesson = new Map<
+  const takingsByLessonStudent = new Map<
     string,
     { status: string; graded: boolean }[]
   >();
   for (const row of takingRows) {
     if (!row.lessonId) continue;
-    const list = takingsByLesson.get(row.lessonId) ?? [];
+    const key = `${row.lessonId}:${row.studentUserId}`;
+    const list = takingsByLessonStudent.get(key) ?? [];
     list.push({ status: row.status, graded: row.graded });
-    takingsByLesson.set(row.lessonId, list);
+    takingsByLessonStudent.set(key, list);
   }
 
-  const lessonById = new Map(lessonRows.map((l) => [l.id, l]));
+  const lessonByKey = new Map(
+    lessonRows.map((l) => [`${l.id}:${l.studentUserId}`, l]),
+  );
 
   const reportLessons: ReportLessonRow[] = lessonRows.map((lesson) => {
-    const lessonTakings = takingsByLesson.get(lesson.id) ?? [];
+    const lessonTakings =
+      takingsByLessonStudent.get(`${lesson.id}:${lesson.studentUserId}`) ?? [];
     const doneCount = lessonTakings.filter(
       takingCountsTowardLessonProgress,
     ).length;
@@ -184,7 +285,9 @@ export async function getParentDateRangeReport(
 
   const reportAssignments: ReportAssignmentRow[] = takingRows
     .map((row): ReportAssignmentRow | null => {
-      const lesson = row.lessonId ? lessonById.get(row.lessonId) : undefined;
+      const lesson = row.lessonId
+        ? lessonByKey.get(`${row.lessonId}:${row.studentUserId}`)
+        : undefined;
       if (!lesson) return null;
 
       let gradeLabel: string;
@@ -217,6 +320,7 @@ export async function getParentDateRangeReport(
   const videoProgressRows = await db
     .select({
       lessonId: lessonVideoProgress.lessonId,
+      studentUserId: lessonVideoProgress.studentUserId,
       watchCount: lessonVideoProgress.watchCount,
       watchSeconds: lessonVideoProgress.watchSeconds,
       highestCompletionPct: lessonVideoProgress.highestCompletionPct,
@@ -224,14 +328,18 @@ export async function getParentDateRangeReport(
     .from(lessonVideoProgress)
     .where(inArray(lessonVideoProgress.lessonId, lessonIds));
 
-  const videoByLesson = new Map(
-    videoProgressRows.map((v) => [v.lessonId, v]),
+  const videoByLessonStudent = new Map(
+    videoProgressRows.map((v) => [`${v.lessonId}:${v.studentUserId}`, v]),
   );
 
   const reportVideos: ReportVideoRow[] = lessonRows
-    .filter((l) => Boolean(l.videoTitle) || videoByLesson.has(l.id))
+    .filter(
+      (l) =>
+        Boolean(l.videoTitle) ||
+        videoByLessonStudent.has(`${l.id}:${l.studentUserId}`),
+    )
     .map((l) => {
-      const vp = videoByLesson.get(l.id);
+      const vp = videoByLessonStudent.get(`${l.id}:${l.studentUserId}`);
       return {
         lessonId: l.id,
         title: l.title,

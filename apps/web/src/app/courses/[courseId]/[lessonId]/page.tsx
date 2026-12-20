@@ -282,7 +282,7 @@ export default async function LessonPage({
         ? listNoteTagsForUser(session.userId)
         : Promise.resolve([]),
       activeTab === "video"
-        ? getLessonVideoInfo(lessonId)
+        ? getLessonVideoInfo(lessonId, session.userId)
         : Promise.resolve(null),
       listReportPeriodsForCourse(session.userId, courseId),
     ]);
@@ -326,7 +326,7 @@ export default async function LessonPage({
           ? listNoteTagsForUser(session.userId)
           : Promise.resolve([]),
         activeTab === "video"
-          ? getLessonVideoInfo(lessonId)
+          ? getLessonVideoInfo(lessonId, session.userId)
           : Promise.resolve(null),
       ]);
 

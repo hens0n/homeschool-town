@@ -105,3 +105,122 @@ export function courseWeekNumbers(
     total: lessons.length,
   };
 }
+
+export function selectTakingIdsForSkipChange(
+  takings: ReadonlyArray<{ id: string; status: string; graded: boolean }>,
+  skip: boolean,
+): string[] {
+  if (skip) {
+    return takings
+      .filter(
+        (t) =>
+          !t.graded &&
+          t.status !== "Done" &&
+          t.status !== "Skipped" &&
+          t.status !== "Locked",
+      )
+      .map((t) => t.id);
+  }
+  return takings.filter((t) => t.status === "Skipped").map((t) => t.id);
+}
+
+export function partitionCoursesForStudentDeletion(
+  ownedLegacyCourses: ReadonlyArray<{
+    id: string;
+    enrollmentStudentIds: ReadonlyArray<string>;
+  }>,
+  deletedStudentId: string,
+): { deleteCourseIds: string[]; clearLegacyStudentCourseIds: string[] } {
+  const deleteCourseIds: string[] = [];
+  const clearLegacyStudentCourseIds: string[] = [];
+  for (const course of ownedLegacyCourses) {
+    const hasOtherEnrolledStudent = course.enrollmentStudentIds.some(
+      (id) => id !== deletedStudentId,
+    );
+    if (hasOtherEnrolledStudent) {
+      clearLegacyStudentCourseIds.push(course.id);
+    } else {
+      deleteCourseIds.push(course.id);
+    }
+  }
+  return { deleteCourseIds, clearLegacyStudentCourseIds };
+}
+
+export type EffectiveCourseStudentEntry = {
+  courseId: string;
+  courseTitle: string;
+  studentUserId: string;
+  studentName: string;
+  enrollmentId: string | null;
+  source: "enrollment" | "legacy";
+};
+
+export function resolveEffectiveCourseStudents(
+  courseRows: ReadonlyArray<{
+    id: string;
+    title: string;
+    legacyStudentUserId: string | null;
+    legacyStudentName: string | null;
+  }>,
+  enrollmentRows: ReadonlyArray<{
+    enrollmentId: string;
+    courseId: string;
+    studentUserId: string;
+    studentName: string;
+  }>,
+  studentUserIdFilter?: string | null,
+): EffectiveCourseStudentEntry[] {
+  const enrollmentsByCourse = new Map<
+    string,
+    Array<{
+      enrollmentId: string;
+      courseId: string;
+      studentUserId: string;
+      studentName: string;
+    }>
+  >();
+  for (const row of enrollmentRows) {
+    const list = enrollmentsByCourse.get(row.courseId) ?? [];
+    list.push(row);
+    enrollmentsByCourse.set(row.courseId, list);
+  }
+
+  const entries: EffectiveCourseStudentEntry[] = [];
+  for (const course of courseRows) {
+    const courseEnr = enrollmentsByCourse.get(course.id);
+    if (courseEnr && courseEnr.length > 0) {
+      for (const enr of courseEnr) {
+        if (
+          studentUserIdFilter &&
+          enr.studentUserId !== studentUserIdFilter
+        ) {
+          continue;
+        }
+        entries.push({
+          courseId: course.id,
+          courseTitle: course.title,
+          studentUserId: enr.studentUserId,
+          studentName: enr.studentName,
+          enrollmentId: enr.enrollmentId,
+          source: "enrollment",
+        });
+      }
+    } else if (course.legacyStudentUserId && course.legacyStudentName) {
+      if (
+        studentUserIdFilter &&
+        course.legacyStudentUserId !== studentUserIdFilter
+      ) {
+        continue;
+      }
+      entries.push({
+        courseId: course.id,
+        courseTitle: course.title,
+        studentUserId: course.legacyStudentUserId,
+        studentName: course.legacyStudentName,
+        enrollmentId: null,
+        source: "legacy",
+      });
+    }
+  }
+  return entries;
+}

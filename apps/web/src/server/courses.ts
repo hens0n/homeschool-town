@@ -33,9 +33,14 @@ import {
 } from "@/domain/course-options";
 import {
   lessonProgressPercent,
+  selectTakingIdsForSkipChange,
   sortLessonsByOrder,
   takingCountsTowardLessonProgress,
 } from "@/domain/courses";
+import {
+  resolvePrimaryStudentForCourse,
+  resolveStudentEffectiveCourses,
+} from "@/server/course-enrollments";
 
 export type CourseEnrollmentItem = {
   id: string;
@@ -672,7 +677,12 @@ export async function listAssignmentsForLesson(
   const lesson = await getLessonForParent(parentUserId, courseId, lessonId);
   if (!lesson) return [];
 
-  const rows = await db
+  const householdId = await householdIdForParent(parentUserId);
+  const primary = householdId
+    ? await resolvePrimaryStudentForCourse(householdId, courseId)
+    : null;
+
+  const baseRows = await db
     .select({
       assignmentId: assignments.id,
       lessonId: assignments.lessonId,
@@ -681,20 +691,8 @@ export async function listAssignmentsForLesson(
       sortOrder: assignments.sortOrder,
       expectedDurationSeconds: assignments.expectedDurationSeconds,
       flow: assignments.flow,
-      takingId: assignmentTakings.id,
-      status: assignmentTakings.status,
-      graded: assignmentTakings.graded,
-      completedDate: assignmentTakings.completedDate,
     })
     .from(assignments)
-    .innerJoin(courses, eq(assignments.courseId, courses.id))
-    .leftJoin(
-      assignmentTakings,
-      and(
-        eq(assignmentTakings.assignmentId, assignments.id),
-        eq(assignmentTakings.studentUserId, courses.studentUserId),
-      ),
-    )
     .where(
       and(
         eq(assignments.courseId, courseId),
@@ -702,6 +700,43 @@ export async function listAssignmentsForLesson(
       ),
     )
     .orderBy(asc(assignments.sortOrder), asc(assignments.id));
+
+  const takingRows =
+    primary && baseRows.length > 0
+      ? await db
+          .select({
+            id: assignmentTakings.id,
+            assignmentId: assignmentTakings.assignmentId,
+            status: assignmentTakings.status,
+            graded: assignmentTakings.graded,
+            completedDate: assignmentTakings.completedDate,
+          })
+          .from(assignmentTakings)
+          .where(
+            and(
+              inArray(
+                assignmentTakings.assignmentId,
+                baseRows.map((a) => a.assignmentId),
+              ),
+              eq(assignmentTakings.studentUserId, primary.studentUserId),
+            ),
+          )
+      : [];
+
+  const takingByAssignment = new Map(
+    takingRows.map((t) => [t.assignmentId, t]),
+  );
+
+  const rows = baseRows.map((a) => {
+    const taking = takingByAssignment.get(a.assignmentId);
+    return {
+      ...a,
+      takingId: taking?.id ?? null,
+      status: taking?.status ?? null,
+      graded: taking?.graded ?? null,
+      completedDate: taking?.completedDate ?? null,
+    };
+  });
 
   return rows.map((row) => {
     const item: ParentLessonAssignmentItem = {
@@ -736,71 +771,25 @@ export type StudentCourseListItem = {
 export async function listCoursesForStudent(
   studentUserId: string,
 ): Promise<StudentCourseListItem[]> {
-  const [student] = await db
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-
-  if (!student || student.role !== "student") return [];
-
-  const enrolled = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-    })
-    .from(courseEnrollments)
-    .innerJoin(courses, eq(courseEnrollments.courseId, courses.id))
-    .where(eq(courseEnrollments.studentUserId, studentUserId));
-
-  const legacy = await db
-    .select({
-      id: courses.id,
-      title: courses.title,
-    })
-    .from(courses)
-    .where(eq(courses.studentUserId, studentUserId));
-
-  const seen = new Set<string>();
-  const combined: StudentCourseListItem[] = [];
-  for (const row of [...enrolled, ...legacy]) {
-    if (seen.has(row.id)) continue;
-    seen.add(row.id);
-    combined.push(row);
-  }
-  return combined;
+  const effective = await resolveStudentEffectiveCourses(studentUserId);
+  return effective.map((entry) => ({
+    id: entry.courseId,
+    title: entry.courseTitle,
+  }));
 }
 
 export async function getCourseForStudent(
   studentUserId: string,
   courseId: string,
 ): Promise<StudentCourseListItem | null> {
-  const [enrolled] = await db
-    .select({ id: courses.id, title: courses.title })
-    .from(courseEnrollments)
-    .innerJoin(courses, eq(courseEnrollments.courseId, courses.id))
-    .where(
-      and(
-        eq(courseEnrollments.courseId, courseId),
-        eq(courseEnrollments.studentUserId, studentUserId),
-      ),
-    )
-    .limit(1);
-
-  if (enrolled) return enrolled;
-
-  const [row] = await db
-    .select({ id: courses.id, title: courses.title })
-    .from(courses)
-    .where(
-      and(
-        eq(courses.id, courseId),
-        eq(courses.studentUserId, studentUserId),
-      ),
-    )
-    .limit(1);
-
-  return row ?? null;
+  const [entry] = await resolveStudentEffectiveCourses(studentUserId, [
+    courseId,
+  ]);
+  if (!entry) return null;
+  return {
+    id: entry.courseId,
+    title: entry.courseTitle,
+  };
 }
 
 export async function listLessonsForStudentCourse(
@@ -1451,6 +1440,7 @@ export async function saveCoursePlanForParent(
       .select({
         id: assignmentTakings.id,
         status: assignmentTakings.status,
+        graded: assignmentTakings.graded,
       })
       .from(assignmentTakings)
       .innerJoin(
@@ -1469,28 +1459,15 @@ export async function saveCoursePlanForParent(
           : eq(assignments.lessonId, update.lessonId),
       );
 
-    if (takingRows.length > 0) {
-      if (update.skipped) {
-        await db
-          .update(assignmentTakings)
-          .set({ status: "Skipped", readyForReview: false })
-          .where(
-            inArray(
-              assignmentTakings.id,
-              takingRows.map((row) => row.id),
-            ),
-          );
-      } else {
-        const skippedIds = takingRows
-          .filter((row) => row.status === "Skipped")
-          .map((row) => row.id);
-        if (skippedIds.length > 0) {
-          await db
-            .update(assignmentTakings)
-            .set({ status: "Incomplete", readyForReview: false })
-            .where(inArray(assignmentTakings.id, skippedIds));
-        }
-      }
+    const targetIds = selectTakingIdsForSkipChange(takingRows, update.skipped);
+    if (targetIds.length > 0) {
+      await db
+        .update(assignmentTakings)
+        .set({
+          status: update.skipped ? "Skipped" : "Incomplete",
+          readyForReview: false,
+        })
+        .where(inArray(assignmentTakings.id, targetIds));
     }
 
     updatedCount += 1;
@@ -1798,31 +1775,30 @@ export async function setLessonSkippedState(
   const lesson = await getLessonForParent(parentUserId, courseId, lessonId);
   if (!lesson) return { updatedCount: 0 };
 
+  await db
+    .update(lessonSchedules)
+    .set({ skipped: skip })
+    .where(eq(lessonSchedules.lessonId, lesson.id));
+
   const takings = await db
-    .select({ id: assignmentTakings.id, status: assignmentTakings.status })
+    .select({
+      id: assignmentTakings.id,
+      status: assignmentTakings.status,
+      graded: assignmentTakings.graded,
+    })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
     .where(eq(assignments.lessonId, lesson.id));
 
-  if (takings.length === 0) return { updatedCount: 0 };
-
-  if (skip) {
-    const ids = takings.map((t) => t.id);
-    await db
-      .update(assignmentTakings)
-      .set({ status: "Skipped", readyForReview: false })
-      .where(inArray(assignmentTakings.id, ids));
-    return { updatedCount: ids.length };
-  }
-
-  const skippedIds = takings
-    .filter((t) => t.status === "Skipped")
-    .map((t) => t.id);
-  if (skippedIds.length === 0) return { updatedCount: 0 };
+  const targetIds = selectTakingIdsForSkipChange(takings, skip);
+  if (targetIds.length === 0) return { updatedCount: 0 };
 
   await db
     .update(assignmentTakings)
-    .set({ status: "Incomplete", readyForReview: false })
-    .where(inArray(assignmentTakings.id, skippedIds));
-  return { updatedCount: skippedIds.length };
+    .set({
+      status: skip ? "Skipped" : "Incomplete",
+      readyForReview: false,
+    })
+    .where(inArray(assignmentTakings.id, targetIds));
+  return { updatedCount: targetIds.length };
 }
