@@ -224,3 +224,16 @@ export function resolveEffectiveCourseStudents(
   }
   return entries;
 }
+
+export function resolveLessonDueDate(
+  lessonId: string | null,
+  studentUserId: string | null,
+  fallbackDueDate: string | null,
+  scheduledMap: ReadonlyMap<string, string | null>,
+): string | null {
+  if (!lessonId || !studentUserId) return fallbackDueDate;
+  const key = `${lessonId}:${studentUserId}`;
+  return scheduledMap.has(key)
+    ? (scheduledMap.get(key) ?? null)
+    : fallbackDueDate;
+}

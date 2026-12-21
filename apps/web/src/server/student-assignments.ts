@@ -15,6 +15,10 @@ import { formatISODate } from "@/domain/calendar";
 import { canStudentReviewTaking } from "@/domain/settings";
 import type { StudentAllAssignmentsTab } from "@/domain/types";
 import {
+  loadScheduledDueDateMap,
+  resolveLessonDueDate,
+} from "@/server/course-enrollments";
+import {
   getRequiredAssessmentPasswordForStudent,
   getUserSettings,
 } from "@/server/settings";
@@ -215,18 +219,25 @@ export async function submitStudentAssessment(
   return { ok: true };
 }
 
-export async function listAllAssignmentsForStudent(
+export async function listAllAssignmentsForStudentByTabs(
   studentUserId: string,
-  tab: StudentAllAssignmentsTab,
+  tabs: ReadonlyArray<StudentAllAssignmentsTab>,
   todayISO: string = formatISODate(new Date()),
-): Promise<StudentAllAssignmentItem[]> {
+): Promise<Record<StudentAllAssignmentsTab, StudentAllAssignmentItem[]>> {
+  const result: Record<StudentAllAssignmentsTab, StudentAllAssignmentItem[]> = {
+    completed: [],
+    future: [],
+    late: [],
+  };
+  if (tabs.length === 0) return result;
+
   const [student] = await db
     .select({ id: users.id, role: users.role })
     .from(users)
     .where(eq(users.id, studentUserId))
     .limit(1);
 
-  if (!student || student.role !== "student") return [];
+  if (!student || student.role !== "student") return result;
 
   const [rows, settings] = await Promise.all([
     db
@@ -236,6 +247,7 @@ export async function listAllAssignmentsForStudent(
         title: assignments.title,
         flow: assignments.flow,
         courseTitle: courses.title,
+        lessonId: assignments.lessonId,
         dueDate: lessons.dueDate,
         status: assignmentTakings.status,
         graded: assignmentTakings.graded,
@@ -248,25 +260,69 @@ export async function listAllAssignmentsForStudent(
     getUserSettings(studentUserId),
   ]);
 
-  const matched = rows.filter((row) =>
-    studentTakingMatchesAllAssignmentsTab(
-      { status: row.status, graded: row.graded, dueDate: row.dueDate },
-      tab,
-      todayISO,
-    ),
+  if (rows.length === 0) return result;
+
+  const scheduledMap = await loadScheduledDueDateMap(
+    rows
+      .map((r) => r.lessonId)
+      .filter((id): id is string => id !== null),
+    [studentUserId],
   );
-  if (matched.length === 0) return [];
 
-  const assignmentIds = [...new Set(matched.map((r) => r.assignmentId))];
-  const takingIds = matched.map((r) => r.id);
+  const rowsWithDueDates = rows.map((row) => ({
+    ...row,
+    dueDate: resolveLessonDueDate(
+      row.lessonId,
+      studentUserId,
+      row.dueDate,
+      scheduledMap,
+    ),
+  }));
 
-  const questionRows = await db
-    .select({
-      assignmentId: questions.assignmentId,
-      pointsPossible: questions.pointsPossible,
-    })
-    .from(questions)
-    .where(inArray(questions.assignmentId, assignmentIds));
+  const matchedByTab = new Map<
+    StudentAllAssignmentsTab,
+    typeof rowsWithDueDates
+  >();
+  const assignmentIdSet = new Set<string>();
+  const takingIdSet = new Set<string>();
+
+  for (const tab of tabs) {
+    const matched = rowsWithDueDates.filter((row) =>
+      studentTakingMatchesAllAssignmentsTab(
+        { status: row.status, graded: row.graded, dueDate: row.dueDate },
+        tab,
+        todayISO,
+      ),
+    );
+    matchedByTab.set(tab, matched);
+    for (const r of matched) {
+      assignmentIdSet.add(r.assignmentId);
+      takingIdSet.add(r.id);
+    }
+  }
+
+  const assignmentIds = [...assignmentIdSet];
+  const takingIds = [...takingIdSet];
+
+  const [questionRows, gradeRows] =
+    assignmentIds.length > 0
+      ? await Promise.all([
+          db
+            .select({
+              assignmentId: questions.assignmentId,
+              pointsPossible: questions.pointsPossible,
+            })
+            .from(questions)
+            .where(inArray(questions.assignmentId, assignmentIds)),
+          db
+            .select({
+              takingId: gradeLines.takingId,
+              pointsEarned: gradeLines.pointsEarned,
+            })
+            .from(gradeLines)
+            .where(inArray(gradeLines.takingId, takingIds)),
+        ])
+      : [[], []];
 
   const possibleByAssignment = new Map<string, number>();
   for (const q of questionRows) {
@@ -276,14 +332,6 @@ export async function listAllAssignmentsForStudent(
     );
   }
 
-  const gradeRows = await db
-    .select({
-      takingId: gradeLines.takingId,
-      pointsEarned: gradeLines.pointsEarned,
-    })
-    .from(gradeLines)
-    .where(inArray(gradeLines.takingId, takingIds));
-
   const earnedByTaking = new Map<string, number>();
   for (const g of gradeRows) {
     earnedByTaking.set(
@@ -292,19 +340,37 @@ export async function listAllAssignmentsForStudent(
     );
   }
 
-  return matched.map((row) => ({
-    id: row.id,
-    title: row.title,
-    courseTitle: row.courseTitle,
-    dueDate: row.dueDate,
-    status: row.status,
-    graded: row.graded,
-    pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
-    pointsPossible: possibleByAssignment.get(row.assignmentId) ?? 0,
-    reviewState: canStudentReviewTaking({
-      flow: row.flow,
+  for (const tab of tabs) {
+    const matched = matchedByTab.get(tab) ?? [];
+    result[tab] = matched.map((row) => ({
+      id: row.id,
+      title: row.title,
+      courseTitle: row.courseTitle,
+      dueDate: row.dueDate,
       status: row.status,
-      allowImmediateReview: settings.allowImmediateReview,
-    }),
-  }));
+      graded: row.graded,
+      pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
+      pointsPossible: possibleByAssignment.get(row.assignmentId) ?? 0,
+      reviewState: canStudentReviewTaking({
+        flow: row.flow,
+        status: row.status,
+        allowImmediateReview: settings.allowImmediateReview,
+      }),
+    }));
+  }
+
+  return result;
+}
+
+export async function listAllAssignmentsForStudent(
+  studentUserId: string,
+  tab: StudentAllAssignmentsTab,
+  todayISO: string = formatISODate(new Date()),
+): Promise<StudentAllAssignmentItem[]> {
+  const byTab = await listAllAssignmentsForStudentByTabs(
+    studentUserId,
+    [tab],
+    todayISO,
+  );
+  return byTab[tab];
 }

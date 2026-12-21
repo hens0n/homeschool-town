@@ -17,40 +17,29 @@ import {
   emptyUpcomingLessonsMessage,
 } from "@/domain/dashboard";
 import {
-  listCourseProgressOverviewForStudent,
   listReadingListForStudent,
   listRecentNotesForDashboard,
   listUpcomingEventsForStudent,
-  listUpcomingLessonsForStudent,
+  loadStudentDashboardOverview,
 } from "@/server/dashboard";
-import {
-  listAllAssignmentsForStudent,
-  listAvailableAssessmentsForStudent,
-} from "@/server/student-assignments";
+import { listAvailableAssessmentsForStudent } from "@/server/student-assignments";
 
 export default async function StudentDashboardPage() {
   const session = await requireStudent();
   const [
     available,
-    courses,
-    upcoming,
-    completed,
-    future,
-    late,
+    overview,
     upcomingEvents,
     readingList,
     recentNotes,
   ] = await Promise.all([
     listAvailableAssessmentsForStudent(session.userId),
-    listCourseProgressOverviewForStudent(session.userId),
-    listUpcomingLessonsForStudent(session.userId),
-    listAllAssignmentsForStudent(session.userId, "completed"),
-    listAllAssignmentsForStudent(session.userId, "future"),
-    listAllAssignmentsForStudent(session.userId, "late"),
+    loadStudentDashboardOverview(session.userId),
     listUpcomingEventsForStudent(session.userId),
     listReadingListForStudent(session.userId),
     listRecentNotesForDashboard(session.userId, 4),
   ]);
+  const { courses, upcoming, completed, future, late } = overview;
 
   const count = available.length;
   const summary =

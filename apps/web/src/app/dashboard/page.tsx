@@ -18,14 +18,11 @@ import {
 } from "@/domain/dashboard";
 import { appendStudentParam, parseStudentFilter } from "@/domain/student-filter";
 import { listAlertsForParent } from "@/server/alerts";
-import { listTakingsForParent } from "@/server/assignments";
 import {
-  listCourseProgressOverview,
   listReadingListForParent,
   listRecentNotesForDashboard,
-  listStudentSnapshotsForParent,
   listUpcomingEventsForParent,
-  listUpcomingLessonsForParent,
+  loadParentDashboardOverview,
 } from "@/server/dashboard";
 import { resolveStudentFilter } from "@/server/profile";
 
@@ -39,30 +36,20 @@ export default async function DashboardPage({ searchParams }: Props) {
     parseStudentFilter(params.student),
   );
   const [
-    ready,
-    completed,
-    future,
-    late,
-    courses,
-    upcoming,
-    snapshots,
+    overview,
     alerts,
     upcomingEvents,
     readingList,
     recentNotes,
   ] = await Promise.all([
-    listTakingsForParent(session.userId, "ready_for_review", studentId),
-    listTakingsForParent(session.userId, "completed", studentId),
-    listTakingsForParent(session.userId, "future", studentId),
-    listTakingsForParent(session.userId, "late", studentId),
-    listCourseProgressOverview(session.userId, studentId),
-    listUpcomingLessonsForParent(session.userId, studentId),
-    listStudentSnapshotsForParent(session.userId, studentId),
+    loadParentDashboardOverview(session.userId, studentId),
     listAlertsForParent(session.userId),
     listUpcomingEventsForParent(session.userId, studentId),
     listReadingListForParent(session.userId, studentId),
     listRecentNotesForDashboard(session.userId, 4),
   ]);
+  const { ready, completed, future, late, courses, upcoming, snapshots } =
+    overview;
 
   const filteredAlerts = studentId
     ? alerts.filter((alert) => alert.studentId === studentId)

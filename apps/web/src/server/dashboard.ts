@@ -1,5 +1,13 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "@/db/client";
+import { assignmentTakings, assignments, lessons } from "@/db/schema";
 import { countLateLessons } from "@/domain/alerts";
 import { formatISODate } from "@/domain/calendar";
+import {
+  lessonProgressPercent,
+  sortLessonsByOrder,
+  takingCountsTowardLessonProgress,
+} from "@/domain/courses";
 import {
   addDaysISO,
   buildStudentSnapshot,
@@ -9,28 +17,35 @@ import {
   type StudentSnapshotRow,
 } from "@/domain/dashboard";
 import type { NoteItem } from "@/domain/notes";
-import { listTakingsForParent } from "@/server/assignments";
+import {
+  listTakingsForParentByTabs,
+  type ParentTakingListItem,
+} from "@/server/assignments";
 import {
   listCalendarEvents,
   listCalendarEventsForStudent,
   type CalendarEventChip,
 } from "@/server/calendar";
 import {
-  listCoursesForParent,
-  listCoursesForStudent,
-  listLessonsForCourse,
-  listLessonsForStudentCourse,
-} from "@/server/courses";
+  loadScheduledDueDateMap,
+  resolveHouseholdCourseStudents,
+  resolveLessonDueDate,
+  resolveStudentEffectiveCourses,
+} from "@/server/course-enrollments";
 import {
-  getGradebookCourse,
-  getGradebookCourseForStudent,
+  listGradebookCourses,
+  listGradebookCoursesForStudent,
 } from "@/server/gradebook";
 import {
   listLibraryBooksForUser,
   type EnrichedLibraryBook,
 } from "@/server/library";
 import { listNotesForUser } from "@/server/notes";
-import { listHouseholdStudents } from "@/server/profile";
+import { getSessionUser, listHouseholdStudents } from "@/server/profile";
+import {
+  listAllAssignmentsForStudentByTabs,
+  type StudentAllAssignmentItem,
+} from "@/server/student-assignments";
 
 export type DashboardCourseProgress = ReturnType<
   typeof courseProgressOverviewRow
@@ -54,139 +69,329 @@ export type DashboardReadingItem = {
   href: string;
 };
 
-export async function listCourseProgressOverview(
-  parentUserId: string,
-  studentUserId?: string | null,
-): Promise<DashboardCourseProgress[]> {
-  const courses = await listCoursesForParent(parentUserId, studentUserId);
-  return Promise.all(
-    courses.map(async (course) => {
-      const [lessons, grade] = await Promise.all([
-        listLessonsForCourse(parentUserId, course.id),
-        getGradebookCourse(parentUserId, course.id),
-      ]);
-      return courseProgressOverviewRow({
-        id: course.id,
-        title: course.title,
-        studentName: course.studentName ?? "Unassigned",
-        lessons,
-        gradePercent: grade?.currentGradePercent ?? null,
-      });
-    }),
+type LessonProgressEntry = {
+  id: string;
+  title: string;
+  courseId: string;
+  sortOrder: number;
+  dueLabel: string | null;
+  dueDate: string | null;
+  progressPercent: number | null;
+};
+
+async function loadBatchedCourseLessons(
+  courseEntries: ReadonlyArray<{ courseId: string; studentUserId: string }>,
+): Promise<Map<string, LessonProgressEntry[]>> {
+  const result = new Map<string, LessonProgressEntry[]>();
+  if (courseEntries.length === 0) return result;
+
+  const courseIds = [...new Set(courseEntries.map((e) => e.courseId))];
+  const studentIds = [...new Set(courseEntries.map((e) => e.studentUserId))];
+
+  const [lessonRows, takingRows] = await Promise.all([
+    db
+      .select({
+        id: lessons.id,
+        title: lessons.title,
+        courseId: lessons.courseId,
+        sortOrder: lessons.sortOrder,
+        dueLabel: lessons.dueLabel,
+        dueDate: lessons.dueDate,
+      })
+      .from(lessons)
+      .where(inArray(lessons.courseId, courseIds)),
+    db
+      .select({
+        lessonId: assignments.lessonId,
+        studentUserId: assignmentTakings.studentUserId,
+        status: assignmentTakings.status,
+        graded: assignmentTakings.graded,
+      })
+      .from(assignmentTakings)
+      .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+      .where(
+        and(
+          inArray(assignments.courseId, courseIds),
+          inArray(assignmentTakings.studentUserId, studentIds),
+        ),
+      ),
+  ]);
+
+  const scheduledMap = await loadScheduledDueDateMap(
+    lessonRows.map((l) => l.id),
+    studentIds,
   );
+
+  const lessonsByCourse = new Map<string, typeof lessonRows>();
+  for (const lesson of lessonRows) {
+    const list = lessonsByCourse.get(lesson.courseId) ?? [];
+    list.push(lesson);
+    lessonsByCourse.set(lesson.courseId, list);
+  }
+
+  const takingsByLessonStudent = new Map<
+    string,
+    Array<{ status: string; graded: boolean }>
+  >();
+  for (const taking of takingRows) {
+    if (!taking.lessonId) continue;
+    const key = `${taking.lessonId}:${taking.studentUserId}`;
+    const list = takingsByLessonStudent.get(key) ?? [];
+    list.push({ status: taking.status, graded: taking.graded });
+    takingsByLessonStudent.set(key, list);
+  }
+
+  for (const entry of courseEntries) {
+    const key = `${entry.courseId}:${entry.studentUserId}`;
+    if (result.has(key)) continue;
+    const sorted = sortLessonsByOrder(lessonsByCourse.get(entry.courseId) ?? []);
+    result.set(
+      key,
+      sorted.map((lesson) => {
+        const lt =
+          takingsByLessonStudent.get(`${lesson.id}:${entry.studentUserId}`) ??
+          [];
+        const doneCount = lt.filter(takingCountsTowardLessonProgress).length;
+        return {
+          id: lesson.id,
+          title: lesson.title,
+          courseId: lesson.courseId,
+          sortOrder: lesson.sortOrder,
+          dueLabel: lesson.dueLabel,
+          dueDate: resolveLessonDueDate(
+            lesson.id,
+            entry.studentUserId,
+            lesson.dueDate,
+            scheduledMap,
+          ),
+          progressPercent: lessonProgressPercent(doneCount, lt.length),
+        };
+      }),
+    );
+  }
+
+  return result;
 }
 
-export async function listUpcomingLessonsForParent(
+export async function loadParentDashboardOverview(
   parentUserId: string,
   studentUserId?: string | null,
   todayISO: string = formatISODate(new Date()),
-): Promise<DashboardUpcomingLesson[]> {
-  const courses = await listCoursesForParent(parentUserId, studentUserId);
-  const rows: DashboardUpcomingLesson[] = [];
-  for (const course of courses) {
-    const lessons = await listLessonsForCourse(parentUserId, course.id);
-    for (const lesson of selectUpcomingLessons(lessons, todayISO)) {
+): Promise<{
+  ready: ParentTakingListItem[];
+  completed: ParentTakingListItem[];
+  future: ParentTakingListItem[];
+  late: ParentTakingListItem[];
+  courses: DashboardCourseProgress[];
+  upcoming: DashboardUpcomingLesson[];
+  snapshots: StudentSnapshotRow[];
+}> {
+  const [parent, students, takingsByTab, gradeCards] = await Promise.all([
+    getSessionUser(parentUserId),
+    listHouseholdStudents(parentUserId),
+    listTakingsForParentByTabs(
+      parentUserId,
+      ["ready_for_review", "completed", "future", "late"],
+      studentUserId,
+      todayISO,
+    ),
+    listGradebookCourses(parentUserId, studentUserId),
+  ]);
+
+  if (!parent || parent.role !== "parent") {
+    return {
+      ready: takingsByTab.ready_for_review,
+      completed: takingsByTab.completed,
+      future: takingsByTab.future,
+      late: takingsByTab.late,
+      courses: [],
+      upcoming: [],
+      snapshots: [],
+    };
+  }
+
+  const courseEntries = await resolveHouseholdCourseStudents(
+    parent.householdId,
+    { studentUserId },
+  );
+  const lessonsByCourseStudent = await loadBatchedCourseLessons(courseEntries);
+
+  const gradeByCourseStudent = new Map(
+    gradeCards.map((card) => [`${card.id}:${card.studentName}`, card]),
+  );
+
+  const courseProgress: DashboardCourseProgress[] = [];
+  const upcoming: DashboardUpcomingLesson[] = [];
+  const seenCourseCards = new Set<string>();
+
+  for (const entry of courseEntries) {
+    const lessonList =
+      lessonsByCourseStudent.get(`${entry.courseId}:${entry.studentUserId}`) ??
+      [];
+    const grade = gradeByCourseStudent.get(
+      `${entry.courseId}:${entry.studentName}`,
+    );
+
+    const cardKey = `${entry.courseId}:${entry.studentUserId}`;
+    if (!seenCourseCards.has(cardKey)) {
+      seenCourseCards.add(cardKey);
+      courseProgress.push(
+        courseProgressOverviewRow({
+          id: entry.courseId,
+          title: entry.courseTitle,
+          studentName: entry.studentName,
+          lessons: lessonList,
+          gradePercent: grade?.currentGradePercent ?? null,
+        }),
+      );
+    }
+
+    for (const lesson of selectUpcomingLessons(lessonList, todayISO)) {
       if (!lesson.dueDate) continue;
-      rows.push({
+      upcoming.push({
         id: lesson.id,
         title: lesson.title,
-        courseTitle: course.title,
-        href: `/courses/${course.id}/${lesson.id}`,
+        courseTitle: entry.courseTitle,
+        href: `/courses/${entry.courseId}/${lesson.id}`,
         dueDate: lesson.dueDate,
       });
     }
   }
-  return rows.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-}
 
-export async function listCourseProgressOverviewForStudent(
-  studentUserId: string,
-): Promise<DashboardCourseProgress[]> {
-  const courses = await listCoursesForStudent(studentUserId);
-  return Promise.all(
-    courses.map(async (course) => {
-      const [lessons, grade] = await Promise.all([
-        listLessonsForStudentCourse(studentUserId, course.id),
-        getGradebookCourseForStudent(studentUserId, course.id),
-      ]);
-      return courseProgressOverviewRow({
-        id: course.id,
-        title: course.title,
-        studentName: grade?.studentName ?? "",
-        lessons,
-        gradePercent: grade?.currentGradePercent ?? null,
-        hrefPrefix: "/student/courses",
-      });
-    }),
-  );
-}
+  upcoming.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-export async function listUpcomingLessonsForStudent(
-  studentUserId: string,
-  todayISO: string = formatISODate(new Date()),
-): Promise<DashboardUpcomingLesson[]> {
-  const courses = await listCoursesForStudent(studentUserId);
-  const rows: DashboardUpcomingLesson[] = [];
-  for (const course of courses) {
-    const lessons = await listLessonsForStudentCourse(studentUserId, course.id);
-    for (const lesson of selectUpcomingLessons(lessons, todayISO)) {
-      if (!lesson.dueDate) continue;
-      rows.push({
-        id: lesson.id,
-        title: lesson.title,
-        courseTitle: course.title,
-        href: `/courses/${course.id}/${lesson.id}`,
-        dueDate: lesson.dueDate,
-      });
-    }
-  }
-  return rows.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-}
-
-export async function listStudentSnapshotsForParent(
-  parentUserId: string,
-  studentUserId?: string | null,
-  todayISO: string = formatISODate(new Date()),
-): Promise<StudentSnapshotRow[]> {
-  const students = await listHouseholdStudents(parentUserId);
   const targetStudents = studentUserId
     ? students.filter((s) => s.id === studentUserId)
     : students;
 
-  return Promise.all(
-    targetStudents.map(async (student) => {
-      const [ready, courses] = await Promise.all([
-        listTakingsForParent(parentUserId, "ready_for_review", student.id),
-        listCoursesForParent(parentUserId, student.id),
-      ]);
-      const courseDetails = await Promise.all(
-        courses.map(async (course) => {
-          const [lessons, grade] = await Promise.all([
-            listLessonsForCourse(parentUserId, course.id),
-            getGradebookCourse(parentUserId, course.id),
-          ]);
-          return {
-            gradePercent: grade?.currentGradePercent ?? null,
-            completedLessons: lessons.filter((l) => l.progressPercent === 100)
-              .length,
-            totalLessons: lessons.length,
-            lateCount: countLateLessons(lessons, todayISO),
-          };
-        }),
+  const readyCountByStudentName = new Map<string, number>();
+  for (const taking of takingsByTab.ready_for_review) {
+    readyCountByStudentName.set(
+      taking.studentName,
+      (readyCountByStudentName.get(taking.studentName) ?? 0) + 1,
+    );
+  }
+
+  const snapshots: StudentSnapshotRow[] = targetStudents.map((student) => {
+    const studentEntries = courseEntries.filter(
+      (e) => e.studentUserId === student.id,
+    );
+    const courseDetails = studentEntries.map((entry) => {
+      const lessonList =
+        lessonsByCourseStudent.get(
+          `${entry.courseId}:${entry.studentUserId}`,
+        ) ?? [];
+      const grade = gradeByCourseStudent.get(
+        `${entry.courseId}:${entry.studentName}`,
       );
-      const lateLessonCount = courseDetails.reduce(
-        (sum, c) => sum + c.lateCount,
-        0,
-      );
-      return buildStudentSnapshot({
-        studentId: student.id,
-        studentName: student.name,
-        courses: courseDetails,
-        readyForReviewCount: ready.length,
-        lateLessonCount,
-      });
-    }),
+      return {
+        gradePercent: grade?.currentGradePercent ?? null,
+        completedLessons: lessonList.filter((l) => l.progressPercent === 100)
+          .length,
+        totalLessons: lessonList.length,
+        lateCount: countLateLessons(lessonList, todayISO),
+      };
+    });
+
+    const lateLessonCount = courseDetails.reduce(
+      (sum, c) => sum + c.lateCount,
+      0,
+    );
+
+    return buildStudentSnapshot({
+      studentId: student.id,
+      studentName: student.name,
+      courses: courseDetails,
+      readyForReviewCount: readyCountByStudentName.get(student.name) ?? 0,
+      lateLessonCount,
+    });
+  });
+
+  return {
+    ready: takingsByTab.ready_for_review,
+    completed: takingsByTab.completed,
+    future: takingsByTab.future,
+    late: takingsByTab.late,
+    courses: courseProgress,
+    upcoming,
+    snapshots,
+  };
+}
+
+export async function listCourseProgressOverview(
+  parentUserId: string,
+  studentUserId?: string | null,
+): Promise<DashboardCourseProgress[]> {
+  const overview = await loadParentDashboardOverview(
+    parentUserId,
+    studentUserId,
   );
+  return overview.courses;
+}
+
+export async function loadStudentDashboardOverview(
+  studentUserId: string,
+  todayISO: string = formatISODate(new Date()),
+): Promise<{
+  courses: DashboardCourseProgress[];
+  upcoming: DashboardUpcomingLesson[];
+  completed: StudentAllAssignmentItem[];
+  future: StudentAllAssignmentItem[];
+  late: StudentAllAssignmentItem[];
+}> {
+  const [courseEntries, gradeCards, assignmentsByTab] = await Promise.all([
+    resolveStudentEffectiveCourses(studentUserId),
+    listGradebookCoursesForStudent(studentUserId),
+    listAllAssignmentsForStudentByTabs(
+      studentUserId,
+      ["completed", "future", "late"],
+      todayISO,
+    ),
+  ]);
+
+  const lessonsByCourseStudent = await loadBatchedCourseLessons(courseEntries);
+  const gradeByCourseId = new Map(gradeCards.map((card) => [card.id, card]));
+
+  const courseProgress: DashboardCourseProgress[] = [];
+  const upcoming: DashboardUpcomingLesson[] = [];
+
+  for (const entry of courseEntries) {
+    const lessonList =
+      lessonsByCourseStudent.get(`${entry.courseId}:${entry.studentUserId}`) ??
+      [];
+    const grade = gradeByCourseId.get(entry.courseId);
+    courseProgress.push(
+      courseProgressOverviewRow({
+        id: entry.courseId,
+        title: entry.courseTitle,
+        studentName: grade?.studentName ?? entry.studentName,
+        lessons: lessonList,
+        gradePercent: grade?.currentGradePercent ?? null,
+        hrefPrefix: "/student/courses",
+      }),
+    );
+
+    for (const lesson of selectUpcomingLessons(lessonList, todayISO)) {
+      if (!lesson.dueDate) continue;
+      upcoming.push({
+        id: lesson.id,
+        title: lesson.title,
+        courseTitle: entry.courseTitle,
+        href: `/courses/${entry.courseId}/${lesson.id}`,
+        dueDate: lesson.dueDate,
+      });
+    }
+  }
+
+  upcoming.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+  return {
+    courses: courseProgress,
+    upcoming,
+    completed: assignmentsByTab.completed,
+    future: assignmentsByTab.future,
+    late: assignmentsByTab.late,
+  };
 }
 
 export async function listUpcomingEventsForParent(

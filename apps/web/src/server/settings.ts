@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { userSettings, users } from "@/db/schema";
@@ -10,7 +11,9 @@ import {
   type UserSettingsDto,
 } from "@/domain/settings";
 
-export async function getUserSettings(userId: string): Promise<UserSettingsDto> {
+async function getUserSettingsUncached(
+  userId: string,
+): Promise<UserSettingsDto> {
   const [[row], [userRow]] = await Promise.all([
     db
       .select()
@@ -53,11 +56,13 @@ export async function getUserSettings(userId: string): Promise<UserSettingsDto> 
   };
 }
 
+export const getUserSettings = cache(getUserSettingsUncached);
+
 export async function upsertUserSettings(
   userId: string,
   patch: Partial<UserSettingsDto>,
 ): Promise<UserSettingsDto> {
-  const current = await getUserSettings(userId);
+  const current = await getUserSettingsUncached(userId);
   const next: UserSettingsDto = { ...current, ...patch };
 
   await db

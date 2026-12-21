@@ -20,6 +20,10 @@ import {
   takingMatchesTab,
 } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
+import {
+  loadScheduledDueDateMap,
+  resolveLessonDueDate,
+} from "@/server/course-enrollments";
 
 export { takingActionLabel, takingMatchesTab } from "@/domain/assignments";
 
@@ -36,20 +40,28 @@ export type ParentTakingListItem = {
   editLessonHref?: string;
 };
 
-export async function listTakingsForParent(
+export async function listTakingsForParentByTabs(
   parentUserId: string,
-  tab: AssignmentsTab,
+  tabs: ReadonlyArray<AssignmentsTab>,
   studentUserId?: string | null,
-): Promise<ParentTakingListItem[]> {
+  todayISO: string = formatISODate(new Date()),
+): Promise<Record<AssignmentsTab, ParentTakingListItem[]>> {
+  const result: Record<AssignmentsTab, ParentTakingListItem[]> = {
+    ready_for_review: [],
+    completed: [],
+    future: [],
+    late: [],
+    skipped: [],
+  };
+  if (tabs.length === 0) return result;
+
   const [parent] = await db
     .select({ householdId: users.householdId })
     .from(users)
     .where(eq(users.id, parentUserId))
     .limit(1);
 
-  if (!parent) return [];
-
-  const todayISO = formatISODate(new Date());
+  if (!parent) return result;
 
   const rows = await db
     .select({
@@ -81,21 +93,45 @@ export async function listTakingsForParent(
         : eq(courses.householdId, parent.householdId),
     );
 
-  const filtered = rows.filter((row) =>
-    takingMatchesTab(
-      {
-        readyForReview: row.readyForReview,
-        status: row.status,
-        graded: row.graded,
-        dueDate: row.dueDate,
-      },
-      tab,
-      todayISO,
-    ),
-  );
+  if (rows.length === 0) return result;
 
-  const assignmentIds = [...new Set(filtered.map((r) => r.assignmentId))];
-  const takingIds = filtered.map((r) => r.id);
+  const lessonIds = rows
+    .map((r) => r.lessonId)
+    .filter((id): id is string => id !== null);
+  const studentIds = rows.map((r) => r.studentUserId);
+  const scheduledMap = await loadScheduledDueDateMap(lessonIds, studentIds);
+
+  const matchedByTab = new Map<AssignmentsTab, typeof rows>();
+  const matchedAssignmentIds = new Set<string>();
+  const matchedTakingIds = new Set<string>();
+
+  for (const tab of tabs) {
+    const matched = rows.filter((row) =>
+      takingMatchesTab(
+        {
+          readyForReview: row.readyForReview,
+          status: row.status,
+          graded: row.graded,
+          dueDate: resolveLessonDueDate(
+            row.lessonId,
+            row.studentUserId,
+            row.dueDate,
+            scheduledMap,
+          ),
+        },
+        tab,
+        todayISO,
+      ),
+    );
+    matchedByTab.set(tab, matched);
+    for (const r of matched) {
+      matchedAssignmentIds.add(r.assignmentId);
+      matchedTakingIds.add(r.id);
+    }
+  }
+
+  const assignmentIds = [...matchedAssignmentIds];
+  const takingIds = [...matchedTakingIds];
 
   const [possibleRows, earnedRows] =
     assignmentIds.length > 0
@@ -133,16 +169,18 @@ export async function listTakingsForParent(
     );
   }
 
-  return filtered.map((row) => {
-    const possible = possibleByAssignment.get(row.assignmentId) ?? null;
-    const item: ParentTakingListItem = {
-      id: row.id,
-      title: row.title,
-      studentName: row.studentName,
-      courseTitle: row.courseTitle,
-      pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
-      pointsPossible: possible,
-    };
+  for (const tab of tabs) {
+    const matched = matchedByTab.get(tab) ?? [];
+    result[tab] = matched.map((row) => {
+      const possible = possibleByAssignment.get(row.assignmentId) ?? null;
+      const item: ParentTakingListItem = {
+        id: row.id,
+        title: row.title,
+        studentName: row.studentName,
+        courseTitle: row.courseTitle,
+        pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
+        pointsPossible: possible,
+      };
 
       if (isGradeableFlow(row.flow)) {
         item.action = {
@@ -181,6 +219,22 @@ export async function listTakingsForParent(
 
       return item;
     });
+  }
+
+  return result;
+}
+
+export async function listTakingsForParent(
+  parentUserId: string,
+  tab: AssignmentsTab,
+  studentUserId?: string | null,
+): Promise<ParentTakingListItem[]> {
+  const byTab = await listTakingsForParentByTabs(
+    parentUserId,
+    [tab],
+    studentUserId,
+  );
+  return byTab[tab];
 }
 
 export async function saveInlineGradesForParent(

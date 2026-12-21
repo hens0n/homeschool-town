@@ -10,7 +10,9 @@ import {
   users,
 } from "@/db/schema";
 import {
+  loadScheduledDueDateMap,
   resolveHouseholdCourseStudents,
+  resolveLessonDueDate,
   resolvePrimaryStudentForCourse,
   resolveStudentEffectiveCourses,
 } from "@/server/course-enrollments";
@@ -29,7 +31,6 @@ import {
   parseWeightCategories,
   type CourseGradeSettings,
   type GradeScore,
-  type GradeWeightCategory,
 } from "@/domain/gradebook";
 
 export type GradebookCourseCard = {
@@ -119,41 +120,56 @@ async function householdIdForParent(
   return parent?.householdId ?? null;
 }
 
-async function gradedScoresForCourse(
-  courseId: string,
-  studentUserId: string,
-  weightCategories: GradeWeightCategory[],
-): Promise<GradeScore[]> {
+async function loadGradedScoresByCourseStudent(
+  entries: ReadonlyArray<{ courseId: string; studentUserId: string }>,
+  settingsMap: ReadonlyMap<string, CourseGradeSettings>,
+): Promise<Map<string, GradeScore[]>> {
+  const result = new Map<string, GradeScore[]>();
+  if (entries.length === 0) return result;
+
+  const courseIds = [...new Set(entries.map((e) => e.courseId))];
+  const studentIds = [...new Set(entries.map((e) => e.studentUserId))];
+
   const rows = await db
     .select({
       id: assignmentTakings.id,
       assignmentId: assignments.id,
+      courseId: assignments.courseId,
+      studentUserId: assignmentTakings.studentUserId,
       title: assignments.title,
       weightCategory: assignments.weightCategory,
-      graded: assignmentTakings.graded,
     })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
     .where(
       and(
-        eq(assignments.courseId, courseId),
-        eq(assignmentTakings.studentUserId, studentUserId),
+        inArray(assignments.courseId, courseIds),
+        inArray(assignmentTakings.studentUserId, studentIds),
         eq(assignmentTakings.graded, true),
       ),
     );
 
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return result;
 
   const assignmentIds = [...new Set(rows.map((r) => r.assignmentId))];
   const takingIds = rows.map((r) => r.id);
 
-  const questionRows = await db
-    .select({
-      assignmentId: questions.assignmentId,
-      pointsPossible: questions.pointsPossible,
-    })
-    .from(questions)
-    .where(inArray(questions.assignmentId, assignmentIds));
+  const [questionRows, gradeRows] = await Promise.all([
+    db
+      .select({
+        assignmentId: questions.assignmentId,
+        pointsPossible: questions.pointsPossible,
+      })
+      .from(questions)
+      .where(inArray(questions.assignmentId, assignmentIds)),
+    db
+      .select({
+        takingId: gradeLines.takingId,
+        pointsEarned: gradeLines.pointsEarned,
+      })
+      .from(gradeLines)
+      .where(inArray(gradeLines.takingId, takingIds)),
+  ]);
 
   const possibleByAssignment = new Map<string, number>();
   for (const q of questionRows) {
@@ -163,14 +179,6 @@ async function gradedScoresForCourse(
     );
   }
 
-  const gradeRows = await db
-    .select({
-      takingId: gradeLines.takingId,
-      pointsEarned: gradeLines.pointsEarned,
-    })
-    .from(gradeLines)
-    .where(inArray(gradeLines.takingId, takingIds));
-
   const earnedByTaking = new Map<string, number>();
   for (const g of gradeRows) {
     earnedByTaking.set(
@@ -179,12 +187,56 @@ async function gradedScoresForCourse(
     );
   }
 
-  return rows.map((row) => ({
-    earned: earnedByTaking.get(row.id) ?? 0,
-    possible: possibleByAssignment.get(row.assignmentId) ?? 0,
-    category:
-      row.weightCategory ?? inferWeightCategory(row.title, weightCategories),
-  }));
+  for (const row of rows) {
+    const key = `${row.courseId}:${row.studentUserId}`;
+    const settings =
+      settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
+    const list = result.get(key) ?? [];
+    list.push({
+      earned: earnedByTaking.get(row.id) ?? 0,
+      possible: possibleByAssignment.get(row.assignmentId) ?? 0,
+      category:
+        row.weightCategory ??
+        inferWeightCategory(row.title, settings.weightCategories),
+    });
+    result.set(key, list);
+  }
+
+  return result;
+}
+
+async function buildGradebookCourseCards(
+  courseRows: ReadonlyArray<{
+    courseId: string;
+    courseTitle: string;
+    studentUserId: string;
+    studentName: string;
+  }>,
+): Promise<GradebookCourseCard[]> {
+  if (courseRows.length === 0) return [];
+  const settingsMap = await loadCourseGradeSettingsMap([
+    ...new Set(courseRows.map((c) => c.courseId)),
+  ]);
+  const scoresMap = await loadGradedScoresByCourseStudent(
+    courseRows,
+    settingsMap,
+  );
+
+  return courseRows.map((row) => {
+    const settings =
+      settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
+    const scores = scoresMap.get(`${row.courseId}:${row.studentUserId}`) ?? [];
+    return {
+      id: row.courseId,
+      title: row.courseTitle,
+      studentName: row.studentName,
+      gradeScale: settings.gradeScale,
+      currentGradePercent: computeCurrentGrade(scores, {
+        useGradeWeights: settings.useGradeWeights,
+        weightCategories: settings.weightCategories,
+      }),
+    };
+  });
 }
 
 export async function listGradebookCourses(
@@ -198,31 +250,7 @@ export async function listGradebookCourses(
     studentUserId,
   });
 
-  const settingsMap = await loadCourseGradeSettingsMap(
-    courseRows.map((c) => c.courseId),
-  );
-
-  return Promise.all(
-    courseRows.map(async (row) => {
-      const settings =
-        settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
-      const scores = await gradedScoresForCourse(
-        row.courseId,
-        row.studentUserId,
-        settings.weightCategories,
-      );
-      return {
-        id: row.courseId,
-        title: row.courseTitle,
-        studentName: row.studentName,
-        gradeScale: settings.gradeScale,
-        currentGradePercent: computeCurrentGrade(scores, {
-          useGradeWeights: settings.useGradeWeights,
-          weightCategories: settings.weightCategories,
-        }),
-      };
-    }),
-  );
+  return buildGradebookCourseCards(courseRows);
 }
 
 export async function getGradebookCourse(
@@ -235,58 +263,15 @@ export async function getGradebookCourse(
   const row = await resolvePrimaryStudentForCourse(householdId, courseId);
   if (!row) return null;
 
-  const settingsMap = await loadCourseGradeSettingsMap([row.courseId]);
-  const settings =
-    settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
-  const scores = await gradedScoresForCourse(
-    row.courseId,
-    row.studentUserId,
-    settings.weightCategories,
-  );
-
-  return {
-    id: row.courseId,
-    title: row.courseTitle,
-    studentName: row.studentName,
-    gradeScale: settings.gradeScale,
-    currentGradePercent: computeCurrentGrade(scores, {
-      useGradeWeights: settings.useGradeWeights,
-      weightCategories: settings.weightCategories,
-    }),
-  };
+  const [card] = await buildGradebookCourseCards([row]);
+  return card ?? null;
 }
 
 export async function listGradebookCoursesForStudent(
   studentUserId: string,
 ): Promise<GradebookCourseCard[]> {
   const courseRows = await resolveStudentEffectiveCourses(studentUserId);
-  if (courseRows.length === 0) return [];
-
-  const settingsMap = await loadCourseGradeSettingsMap(
-    courseRows.map((c) => c.courseId),
-  );
-
-  return Promise.all(
-    courseRows.map(async (row) => {
-      const settings =
-        settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
-      const scores = await gradedScoresForCourse(
-        row.courseId,
-        row.studentUserId,
-        settings.weightCategories,
-      );
-      return {
-        id: row.courseId,
-        title: row.courseTitle,
-        studentName: row.studentName,
-        gradeScale: settings.gradeScale,
-        currentGradePercent: computeCurrentGrade(scores, {
-          useGradeWeights: settings.useGradeWeights,
-          weightCategories: settings.weightCategories,
-        }),
-      };
-    }),
-  );
+  return buildGradebookCourseCards(courseRows);
 }
 
 export async function getGradebookCourseForStudent(
@@ -296,25 +281,8 @@ export async function getGradebookCourseForStudent(
   const [row] = await resolveStudentEffectiveCourses(studentUserId, [courseId]);
   if (!row) return null;
 
-  const settingsMap = await loadCourseGradeSettingsMap([row.courseId]);
-  const settings =
-    settingsMap.get(row.courseId) ?? rowToCourseGradeSettings(undefined);
-  const scores = await gradedScoresForCourse(
-    row.courseId,
-    row.studentUserId,
-    settings.weightCategories,
-  );
-
-  return {
-    id: row.courseId,
-    title: row.courseTitle,
-    studentName: row.studentName,
-    gradeScale: settings.gradeScale,
-    currentGradePercent: computeCurrentGrade(scores, {
-      useGradeWeights: settings.useGradeWeights,
-      weightCategories: settings.weightCategories,
-    }),
-  };
+  const [card] = await buildGradebookCourseCards([row]);
+  return card ?? null;
 }
 
 async function takingsForStudentCourse(
@@ -354,14 +322,27 @@ async function takingsForStudentCourse(
 
   const assignmentIds = [...new Set(rows.map((r) => r.assignmentId))];
   const takingIds = rows.map((r) => r.id);
+  const lessonIds = rows
+    .map((r) => r.lessonId)
+    .filter((id): id is string => id !== null);
 
-  const questionRows = await db
-    .select({
-      assignmentId: questions.assignmentId,
-      pointsPossible: questions.pointsPossible,
-    })
-    .from(questions)
-    .where(inArray(questions.assignmentId, assignmentIds));
+  const [questionRows, gradeRows, scheduledMap] = await Promise.all([
+    db
+      .select({
+        assignmentId: questions.assignmentId,
+        pointsPossible: questions.pointsPossible,
+      })
+      .from(questions)
+      .where(inArray(questions.assignmentId, assignmentIds)),
+    db
+      .select({
+        takingId: gradeLines.takingId,
+        pointsEarned: gradeLines.pointsEarned,
+      })
+      .from(gradeLines)
+      .where(inArray(gradeLines.takingId, takingIds)),
+    loadScheduledDueDateMap(lessonIds, [studentUserId]),
+  ]);
 
   const possibleByAssignment = new Map<string, number>();
   for (const q of questionRows) {
@@ -370,14 +351,6 @@ async function takingsForStudentCourse(
       (possibleByAssignment.get(q.assignmentId) ?? 0) + q.pointsPossible,
     );
   }
-
-  const gradeRows = await db
-    .select({
-      takingId: gradeLines.takingId,
-      pointsEarned: gradeLines.pointsEarned,
-    })
-    .from(gradeLines)
-    .where(inArray(gradeLines.takingId, takingIds));
 
   const earnedByTaking = new Map<string, number>();
   for (const g of gradeRows) {
@@ -395,7 +368,12 @@ async function takingsForStudentCourse(
       category:
         row.weightCategory ??
         inferWeightCategory(row.title, settings.weightCategories),
-      dueDate: row.dueDate,
+      dueDate: resolveLessonDueDate(
+        row.lessonId,
+        studentUserId,
+        row.dueDate,
+        scheduledMap,
+      ),
       completedDate: row.completedDate,
       status: row.status,
       graded: row.graded,

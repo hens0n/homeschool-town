@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   parseThemePreference,
@@ -56,44 +57,44 @@ export type HouseholdSummary = {
   wizardCompletedAt: string | null;
 };
 
-export async function getSessionUser(
-  userId: string,
-): Promise<SessionUser | null> {
-  const [row] = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      role: users.role,
-      householdId: users.householdId,
-      themePreference: users.themePreference,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+export const getSessionUser = cache(
+  async (userId: string): Promise<SessionUser | null> => {
+    const [row] = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        householdId: users.householdId,
+        themePreference: users.themePreference,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
 
-  if (!row) return null;
-  if (row.role !== "parent" && row.role !== "student") return null;
-  return {
-    ...row,
-    themePreference: parseThemePreference(row.themePreference),
-  };
-}
+    if (!row) return null;
+    if (row.role !== "parent" && row.role !== "student") return null;
+    return {
+      ...row,
+      themePreference: parseThemePreference(row.themePreference),
+    };
+  },
+);
 
-export async function listHouseholdStudents(
-  parentUserId: string,
-): Promise<HouseholdStudent[]> {
-  const parent = await getSessionUser(parentUserId);
-  if (!parent || parent.role !== "parent") return [];
+export const listHouseholdStudents = cache(
+  async (parentUserId: string): Promise<HouseholdStudent[]> => {
+    const parent = await getSessionUser(parentUserId);
+    if (!parent || parent.role !== "parent") return [];
 
-  return db
-    .select({ id: users.id, name: users.name })
-    .from(users)
-    .where(
-      and(eq(users.householdId, parent.householdId), eq(users.role, "student")),
-    )
-    .orderBy(asc(users.sortOrder), asc(users.name));
-}
+    return db
+      .select({ id: users.id, name: users.name })
+      .from(users)
+      .where(
+        and(eq(users.householdId, parent.householdId), eq(users.role, "student")),
+      )
+      .orderBy(asc(users.sortOrder), asc(users.name));
+  },
+);
 
 /** Returns studentId if it belongs to the parent's household; else null. */
 export async function resolveStudentFilter(

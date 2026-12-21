@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   partitionCoursesForStudentDeletion,
   resolveEffectiveCourseStudents,
+  resolveLessonDueDate,
   selectTakingIdsForSkipChange,
 } from "@/domain/courses";
 
@@ -174,5 +175,30 @@ describe("resolveEffectiveCourseStudents", () => {
       "c-enrolled-reassigned",
       "c-enrolled-no-legacy",
     ]);
+  });
+});
+
+describe("resolveLessonDueDate", () => {
+  it("overrides legacy due date when an enrollment schedule entry exists (including null)", () => {
+    const scheduled = new Map<string, string | null>([
+      ["l1:s1", "2026-12-01"],
+      ["l2:s1", null],
+    ]);
+
+    expect(
+      resolveLessonDueDate("l1", "s1", "2026-11-10", scheduled),
+    ).toBe("2026-12-01");
+    expect(
+      resolveLessonDueDate("l2", "s1", "2026-11-10", scheduled),
+    ).toBeNull();
+    expect(
+      resolveLessonDueDate("l1", "s2", "2026-11-10", scheduled),
+    ).toBe("2026-11-10");
+    expect(
+      resolveLessonDueDate(null, "s1", "2026-11-10", scheduled),
+    ).toBe("2026-11-10");
+    expect(
+      resolveLessonDueDate("l1", null, "2026-11-10", scheduled),
+    ).toBe("2026-11-10");
   });
 });
