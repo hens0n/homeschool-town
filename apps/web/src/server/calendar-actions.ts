@@ -1,9 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { readSession } from "@/auth/session";
+import { readSession, requireParent } from "@/auth/session";
 import {
   createCalendarEventForUser,
   deleteCalendarEventForUser,
@@ -15,6 +14,7 @@ import {
   type RescheduleInput,
 } from "@/server/calendar";
 import { undoLastCalendarOperationForParent } from "@/server/calendar-undo";
+import { revalidateCalendarSurfaces } from "@/server/revalidate";
 
 const isoDateSchema = z
   .string()
@@ -28,22 +28,6 @@ const createEventSchema = z.object({
   recurrence: z.enum(["never", "daily", "weekly"]).optional(),
   shiftLessons: z.boolean().optional(),
 });
-
-async function requireParentSession() {
-  const session = await readSession();
-  if (!session || session.role !== "parent") {
-    redirect("/auth");
-  }
-  return session;
-}
-
-function revalidateCalendarSurfaces() {
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/courses");
-  revalidatePath("/assignments");
-  revalidatePath("/dashboard");
-}
 
 export async function createCalendarEventAction(input: {
   title: string;
@@ -76,7 +60,7 @@ export async function undoLastCalendarOperationAction(): Promise<
   | { ok: true; undoneLabel: string; restoredCount: number }
   | { ok: false; error: string }
 > {
-  const session = await requireParentSession();
+  const session = await requireParent();
   const res = await undoLastCalendarOperationForParent(session.userId);
   if (!res) {
     return { ok: false, error: "Nothing to undo." };
@@ -105,8 +89,7 @@ export async function updateCalendarEventAction(input: {
   });
   if (!ok) throw new Error("Event not found");
 
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
+  revalidateCalendarSurfaces();
 }
 
 export async function deleteCalendarEventAction(
@@ -119,14 +102,13 @@ export async function deleteCalendarEventAction(
   const ok = await deleteCalendarEventForUser(session.userId, id);
   if (!ok) throw new Error("Event not found");
 
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
+  revalidateCalendarSurfaces();
 }
 
 export async function moveLessonNextDayAction(
   lessonId: string,
 ): Promise<{ dueDate: string }> {
-  const session = await requireParentSession();
+  const session = await requireParent();
   const id = z.string().uuid().parse(lessonId);
   const result = await moveLessonNextDayForParent(session.userId, id);
   revalidateCalendarSurfaces();
@@ -137,7 +119,7 @@ export async function rescheduleLessonDateAction(input: {
   lessonId: string;
   dueDate: string;
 }): Promise<{ dueDate: string }> {
-  const session = await requireParentSession();
+  const session = await requireParent();
   const parsed = z
     .object({
       lessonId: z.string().uuid(),
@@ -157,7 +139,7 @@ export async function setLessonSkippedAction(input: {
   lessonId: string;
   skipped: boolean;
 }): Promise<{ updatedCount: number }> {
-  const session = await requireParentSession();
+  const session = await requireParent();
   const parsed = z
     .object({
       lessonId: z.string().uuid(),
@@ -204,7 +186,7 @@ const rescheduleSchema = z.discriminatedUnion("mode", [
 export async function rescheduleToolsAction(
   input: RescheduleInput,
 ): Promise<{ updatedCount: number }> {
-  const session = await requireParentSession();
+  const session = await requireParent();
   const parsed = rescheduleSchema.parse(input);
   const result = await rescheduleLessonsForParent(session.userId, parsed);
   revalidateCalendarSurfaces();

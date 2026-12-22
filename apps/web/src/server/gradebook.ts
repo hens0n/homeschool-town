@@ -7,8 +7,8 @@ import {
   gradeLines,
   lessons,
   questions,
-  users,
 } from "@/db/schema";
+import { householdIdForParent } from "@/server/auth-context";
 import {
   loadScheduledDueDateMap,
   resolveHouseholdCourseStudents,
@@ -107,17 +107,6 @@ async function loadCourseGradeSettingsMap(
     map.set(row.courseId, rowToCourseGradeSettings(row));
   }
   return map;
-}
-
-async function householdIdForParent(
-  parentUserId: string,
-): Promise<string | null> {
-  const [parent] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  return parent?.householdId ?? null;
 }
 
 async function loadGradedScoresByCourseStudent(

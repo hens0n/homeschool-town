@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { requireParent } from "@/auth/session";
 import { db } from "@/db/client";
@@ -9,6 +9,7 @@ import {
   assignments,
   courses,
   gradeLines,
+  questions,
   users,
 } from "@/db/schema";
 import { parseGradeSubmission } from "@/server/parse-grade-submission";
@@ -16,7 +17,7 @@ import { parseGradeSubmission } from "@/server/parse-grade-submission";
 async function assertParentOwnsTaking(
   parentUserId: string,
   takingId: string,
-): Promise<void> {
+): Promise<{ assignmentId: string }> {
   const [parent] = await db
     .select({
       householdId: users.householdId,
@@ -32,7 +33,10 @@ async function assertParentOwnsTaking(
   }
 
   const [taking] = await db
-    .select({ takingId: assignmentTakings.id })
+    .select({
+      takingId: assignmentTakings.id,
+      assignmentId: assignmentTakings.assignmentId,
+    })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
     .innerJoin(courses, eq(assignments.courseId, courses.id))
@@ -47,45 +51,56 @@ async function assertParentOwnsTaking(
   if (!taking) {
     throw new Error("Taking not found");
   }
+
+  return { assignmentId: taking.assignmentId };
 }
 
 export async function submitGradeAction(input: unknown): Promise<void> {
   const session = await requireParent();
   const submission = parseGradeSubmission(input);
-  await assertParentOwnsTaking(session.userId, submission.takingId);
+  const { assignmentId } = await assertParentOwnsTaking(
+    session.userId,
+    submission.takingId,
+  );
 
   await db.transaction(async (tx) => {
-    for (const line of submission.lines) {
-      const [existing] = await tx
-        .select({ id: gradeLines.id })
-        .from(gradeLines)
+    if (submission.lines.length > 0) {
+      const questionIds = submission.lines.map((line) => line.questionId);
+      const validQuestions = await tx
+        .select({ id: questions.id })
+        .from(questions)
         .where(
           and(
-            eq(gradeLines.takingId, submission.takingId),
-            eq(gradeLines.questionId, line.questionId),
+            eq(questions.assignmentId, assignmentId),
+            inArray(questions.id, questionIds),
           ),
-        )
-        .limit(1);
+        );
+      if (validQuestions.length !== new Set(questionIds).size) {
+        throw new Error("Invalid question in grade submission");
+      }
 
-      if (existing) {
-        await tx
-          .update(gradeLines)
-          .set({
+      const now = new Date();
+      await tx
+        .insert(gradeLines)
+        .values(
+          submission.lines.map((line) => ({
+            takingId: submission.takingId,
+            questionId: line.questionId,
             pointsEarned: line.pointsEarned,
             isCorrect: line.isCorrect,
             comment: line.comment || null,
-            updatedAt: new Date(),
-          })
-          .where(eq(gradeLines.id, existing.id));
-      } else {
-        await tx.insert(gradeLines).values({
-          takingId: submission.takingId,
-          questionId: line.questionId,
-          pointsEarned: line.pointsEarned,
-          isCorrect: line.isCorrect,
-          comment: line.comment || null,
+            updatedAt: now,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [gradeLines.takingId, gradeLines.questionId],
+          set: {
+            pointsEarned: sql`excluded.points_earned`,
+            isCorrect: sql`excluded.is_correct`,
+            comment: sql`excluded.comment`,
+            updatedAt: sql`excluded.updated_at`,
+          },
         });
-      }
     }
 
     await tx

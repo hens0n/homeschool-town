@@ -1,8 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
+import {
+  revalidateCourseListSurfaces,
+  revalidateCourseSurfaces,
+} from "@/server/revalidate";
 import {
   COURSE_COLORS,
   COURSE_GRADE_SCALES,
@@ -35,13 +38,7 @@ export async function createCourseAction(input: {
     throw new Error("Could not create course");
   }
 
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/profile");
+  revalidateCourseListSurfaces();
   return created;
 }
 
@@ -123,18 +120,12 @@ export async function updateCourseAction(input: {
     throw new Error("Course or student not found");
   }
 
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/courses/planner/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/gradebook");
-  revalidatePath(`/gradebook/${parsed.courseId}`);
-  revalidatePath("/student/gradebook");
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    includePlanner: true,
+    includeGradebook: true,
+    includeCalendar: true,
+    includeStudentDashboard: true,
+  });
 }
 
 const plannerUpdateSchema = z.object({
@@ -170,13 +161,11 @@ export async function saveCoursePlanAction(input: {
     parsed.enrollmentId,
   );
 
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/courses/planner/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/assignments");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    includePlanner: true,
+    includeCalendar: true,
+    includeAssignments: true,
+  });
   return result;
 }
 
@@ -198,17 +187,12 @@ export async function enrollStudentInCourseAction(input: {
     throw new Error("Course, student, or school year not found");
   }
 
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/courses/planner/${parsed.courseId}`);
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/gradebook");
-  revalidatePath(`/gradebook/${parsed.courseId}`);
-  revalidatePath("/student/gradebook");
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    includePlanner: true,
+    includeGradebook: true,
+    includeCalendar: true,
+    includeStudentDashboard: true,
+  });
   return created;
 }
 
@@ -225,10 +209,7 @@ export async function updateEnrollmentStatusAction(input: {
   );
   if (!ok) throw new Error("Enrollment not found");
 
-  revalidatePath(`/courses/${input.courseId}`);
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(input.courseId);
 }
 
 export async function removeEnrollmentAction(input: {
@@ -242,12 +223,10 @@ export async function removeEnrollmentAction(input: {
   );
   if (!ok) throw new Error("Enrollment not found");
 
-  revalidatePath(`/courses/${input.courseId}`);
-  revalidatePath(`/courses/planner/${input.courseId}`);
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/calendar");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(input.courseId, {
+    includePlanner: true,
+    includeCalendar: true,
+  });
 }
 
 export async function updateCourseStatusAction(
@@ -258,9 +237,6 @@ export async function updateCourseStatusAction(
   const ok = await updateCourseStatusForParent(session.userId, courseId, status);
   if (!ok) return { ok: false, error: "Course not found" };
 
-  revalidatePath(`/courses/${courseId}`);
-  revalidatePath("/courses");
-  revalidatePath("/student/courses");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(courseId);
   return { ok: true };
 }

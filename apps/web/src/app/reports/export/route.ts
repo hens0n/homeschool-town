@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readSession } from "@/auth/session";
 import { formatISODate } from "@/domain/calendar";
+import { formatCsv, sanitizeCsvFilename } from "@/domain/csv";
 import {
   computeReportRange,
   parseReportMonth,
@@ -9,14 +10,6 @@ import {
 import { parseStudentFilter } from "@/domain/student-filter";
 import { resolveStudentFilter } from "@/server/profile";
 import { getParentDateRangeReport } from "@/server/reports";
-
-function csvCell(value: string | number): string {
-  const s = String(value);
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
 
 export async function GET(request: NextRequest) {
   const session = await readSession();
@@ -49,54 +42,48 @@ export async function GET(request: NextRequest) {
     studentId,
   );
 
-  const lines: string[] = [
-    ["Section", "Title", "Course", "Student", "Date", "Status / Detail"]
-      .map(csvCell)
-      .join(","),
-    ...report.lessons.map((l) =>
-      [
-        "Lesson",
-        l.title,
-        l.courseTitle,
-        l.studentName,
-        l.dueDate,
-        `${l.progressPercent}%`,
-      ]
-        .map(csvCell)
-        .join(","),
-    ),
-    ...report.assignments.map((a) =>
-      [
-        "Assignment",
-        a.title,
-        a.courseTitle,
-        a.studentName,
-        a.dueDate,
-        a.gradeLabel,
-      ]
-        .map(csvCell)
-        .join(","),
-    ),
-    ...report.videos.map((v) =>
-      [
-        "Video",
-        v.videoTitle,
-        v.courseTitle,
-        v.studentName,
-        v.dueDate,
-        `${v.watchCount} watches · ${v.highestCompletionPct}%`,
-      ]
-        .map(csvCell)
-        .join(","),
-    ),
+  const rows = [
+    ...report.lessons.map((l) => [
+      "Lesson",
+      l.title,
+      l.courseTitle,
+      l.studentName,
+      l.dueDate,
+      `${l.progressPercent}%`,
+    ]),
+    ...report.assignments.map((a) => [
+      "Assignment",
+      a.title,
+      a.courseTitle,
+      a.studentName,
+      a.dueDate,
+      a.gradeLabel,
+    ]),
+    ...report.videos.map((v) => [
+      "Video",
+      v.videoTitle,
+      v.courseTitle,
+      v.studentName,
+      v.dueDate,
+      `${v.watchCount} watches · ${v.highestCompletionPct}%`,
+    ]),
   ];
 
-  const body = `\uFEFF${lines.join("\r\n")}\r\n`;
+  const body = formatCsv(
+    ["Section", "Title", "Course", "Student", "Date", "Status / Detail"],
+    rows,
+    { bom: true, lineEnding: "\r\n", trailingNewline: true },
+  );
+  const filename = sanitizeCsvFilename(
+    `report-${range.from}-to-${range.to}`,
+    "report",
+  );
+
   return new NextResponse(body, {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="report-${range.from}-to-${range.to}.csv"`,
+      "Content-Disposition": `attachment; filename="${filename}"`,
     },
   });
 }

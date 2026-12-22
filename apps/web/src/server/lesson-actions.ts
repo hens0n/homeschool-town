@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent, requireStudent } from "@/auth/session";
+import { revalidateCourseSurfaces } from "@/server/revalidate";
 import {
   completeAllAssignmentsOnLesson,
   createAssignmentForLesson,
@@ -52,13 +52,11 @@ export async function updateLessonAction(input: {
     throw new Error("Lesson not found");
   }
 
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/dashboard");
-  revalidatePath("/reports");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeCalendar: true,
+    includeReports: true,
+  });
 }
 
 const createAssignmentSchema = z.object({
@@ -91,16 +89,13 @@ export async function createLessonAssignmentAction(input: {
     throw new Error("Lesson not found");
   }
 
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeAssignments: true,
+    includeGradebook: true,
+    includeStudentDashboard: true,
+    includeReports: true,
+  });
 
   return created;
 }
@@ -135,13 +130,11 @@ export async function createLessonAction(input: {
     throw new Error("Course not found");
   }
 
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
+  revalidateCourseSurfaces(parsed.courseId, {
+    includeCalendar: true,
+    includeStudentDashboard: true,
+    includeReports: true,
+  });
   return created;
 }
 
@@ -210,21 +203,13 @@ export async function updateLessonAssignmentAction(input: {
   );
   if (!ok) throw new Error("Assignment not found");
 
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  if (targetLessonId !== parsed.lessonId) {
-    revalidatePath(`/courses/${parsed.courseId}/${targetLessonId}`);
-  }
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/gradebook");
-  revalidatePath(`/gradebook/${parsed.courseId}`);
-  revalidatePath("/student/gradebook");
-  revalidatePath(`/student/gradebook/${parsed.courseId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId, targetLessonId],
+    includeAssignments: true,
+    includeGradebook: true,
+    includeStudentDashboard: true,
+    includeReports: true,
+  });
 }
 
 export async function deleteLessonAssignmentAction(input: {
@@ -249,15 +234,12 @@ export async function deleteLessonAssignmentAction(input: {
   );
   if (!ok) throw new Error("Assignment not found");
 
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/gradebook");
-  revalidatePath(`/gradebook/${parsed.courseId}`);
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeAssignments: true,
+    includeGradebook: true,
+    includeStudentDashboard: true,
+  });
 }
 
 export async function deleteLessonAction(input: {
@@ -279,15 +261,12 @@ export async function deleteLessonAction(input: {
   );
   if (!ok) throw new Error("Lesson not found");
 
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
+  revalidateCourseSurfaces(parsed.courseId, {
+    includeCalendar: true,
+    includeAssignments: true,
+    includeStudentDashboard: true,
+    includeReports: true,
+  });
 }
 
 export async function toggleStudentTaskAction(input: {
@@ -313,12 +292,11 @@ export async function toggleStudentTaskAction(input: {
   );
   if (!ok) throw new Error("Task not found");
 
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/student/assignments");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeAssignments: true,
+    includeStudentDashboard: true,
+  });
 }
 
 export async function completeLessonAssignmentsAction(
@@ -338,13 +316,11 @@ export async function completeLessonAssignmentsAction(
     parsed.courseId,
     parsed.lessonId,
   );
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeAssignments: true,
+    includeStudentDashboard: true,
+  });
   return result;
 }
 
@@ -368,12 +344,10 @@ export async function toggleLessonSkippedAction(
     parsed.lessonId,
     parsed.skip,
   );
-  revalidatePath(`/courses/${parsed.courseId}/${parsed.lessonId}`);
-  revalidatePath(`/courses/${parsed.courseId}`);
-  revalidatePath(`/student/courses/${parsed.courseId}`);
-  revalidatePath("/calendar");
-  revalidatePath("/student/calendar");
-  revalidatePath("/assignments");
-  revalidatePath("/dashboard");
+  revalidateCourseSurfaces(parsed.courseId, {
+    lessonIds: [parsed.lessonId],
+    includeCalendar: true,
+    includeAssignments: true,
+  });
   return result;
 }

@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { schoolYears, users } from "@/db/schema";
+import { schoolYears } from "@/db/schema";
+import { householdIdForParent } from "@/server/auth-context";
 
 export type SchoolYearItem = {
   id: string;
@@ -9,18 +10,6 @@ export type SchoolYearItem = {
   endDate: string;
   isActive: boolean;
 };
-
-async function householdIdForParent(
-  parentUserId: string,
-): Promise<string | null> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  if (!parent || parent.role !== "parent") return null;
-  return parent.householdId;
-}
 
 export async function listSchoolYearsForParent(
   parentUserId: string,

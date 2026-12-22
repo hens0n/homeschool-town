@@ -1,3 +1,5 @@
+import { formatCsv } from "@/domain/csv";
+
 export type CourseDetailTab =
   | "lessons"
   | "notes"
@@ -97,30 +99,20 @@ export function countUnreadNoteAlerts(items: NoteItem[]): number {
     .length;
 }
 
-function escapeCsvCell(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
-
 export function formatNotesCsv(items: NoteItem[]): string {
   const header = ["Title", "Course", "Lesson", "Tags", "Alert", "Body", "Created"];
-  const lines = [header.join(",")];
-  for (const note of items) {
-    lines.push(
-      [
-        note.title,
-        note.courseTitle ?? "",
-        note.lessonTitle ?? "",
-        note.tags.map((t) => t.name).join("; "),
-        note.enableAlert ? (note.alertRead ? "Read" : "Unread") : "Off",
-        note.body,
-        note.createdAt.slice(0, 10),
-      ]
-        .map(escapeCsvCell)
-        .join(","),
-    );
-  }
-  return `\uFEFF${lines.join("\r\n")}`;
+  const rows = items.map((note) => [
+    note.title,
+    note.courseTitle ?? "",
+    note.lessonTitle ?? "",
+    note.tags.map((t) => t.name).join("; "),
+    note.enableAlert ? (note.alertRead ? "Read" : "Unread") : "Off",
+    note.body,
+    note.createdAt.slice(0, 10),
+  ]);
+  return formatCsv(header, rows, {
+    bom: true,
+    lineEnding: "\r\n",
+    trailingNewline: false,
+  });
 }

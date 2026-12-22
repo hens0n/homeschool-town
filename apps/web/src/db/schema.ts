@@ -2,11 +2,13 @@ import {
   boolean,
   date,
   doublePrecision,
+  index,
   integer,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -51,132 +53,196 @@ export const users = pgTable("users", {
   themePreference: text("theme_preference").notNull().default("default"),
 });
 
-export const courses = pgTable("courses", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id),
-  studentUserId: uuid("student_user_id").references(() => users.id),
-  title: text("title").notNull(),
-  status: text("status").notNull().default("active"),
-  dailyOrder: integer("daily_order").notNull().default(1),
-  color: text("color").notNull().default("blue"),
-  changeScheduleAfterStarting: boolean("change_schedule_after_starting")
-    .notNull()
-    .default(false),
-  startDate: date("start_date"),
-  scheduleType: text("schedule_type").notNull().default("same_every_week"),
-  scheduleDays: text("schedule_days").notNull().default("Mon,Tue,Wed,Thu,Fri"),
-  lessonsPerDay: integer("lessons_per_day").notNull().default(1),
-  reportPeriodType: text("report_period_type").notNull().default("semester"),
-  manuallyManageDates: boolean("manually_manage_dates")
-    .notNull()
-    .default(false),
-  reportPeriodEndDatesJson: text("report_period_end_dates_json"),
-  productExpiresAt: date("product_expires_at"),
-  teacherName: text("teacher_name"),
-  teacherBio: text("teacher_bio"),
-  courseInfo: text("course_info"),
-  resourcesJson: text("resources_json"),
-});
+export const courses = pgTable(
+  "courses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id),
+    studentUserId: uuid("student_user_id").references(() => users.id),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("active"),
+    dailyOrder: integer("daily_order").notNull().default(1),
+    color: text("color").notNull().default("blue"),
+    changeScheduleAfterStarting: boolean("change_schedule_after_starting")
+      .notNull()
+      .default(false),
+    startDate: date("start_date"),
+    scheduleType: text("schedule_type").notNull().default("same_every_week"),
+    scheduleDays: text("schedule_days").notNull().default("Mon,Tue,Wed,Thu,Fri"),
+    lessonsPerDay: integer("lessons_per_day").notNull().default(1),
+    reportPeriodType: text("report_period_type").notNull().default("semester"),
+    manuallyManageDates: boolean("manually_manage_dates")
+      .notNull()
+      .default(false),
+    reportPeriodEndDatesJson: text("report_period_end_dates_json"),
+    productExpiresAt: date("product_expires_at"),
+    teacherName: text("teacher_name"),
+    teacherBio: text("teacher_bio"),
+    courseInfo: text("course_info"),
+    resourcesJson: text("resources_json"),
+  },
+  (table) => [
+    index("courses_household_id_idx").on(table.householdId),
+    index("courses_student_user_id_idx").on(table.studentUserId),
+  ],
+);
 
-export const lessons = pgTable("lessons", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id),
-  title: text("title").notNull(),
-  sortOrder: doublePrecision("sort_order").notNull(),
-  dueLabel: text("due_label"),
-  dueDate: date("due_date"),
-  overview: text("overview"),
-  videoTitle: text("video_title"),
-  videoDurationSeconds: doublePrecision("video_duration_seconds"),
-});
+export const lessons = pgTable(
+  "lessons",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    title: text("title").notNull(),
+    sortOrder: doublePrecision("sort_order").notNull(),
+    dueLabel: text("due_label"),
+    dueDate: date("due_date"),
+    overview: text("overview"),
+    videoTitle: text("video_title"),
+    videoDurationSeconds: doublePrecision("video_duration_seconds"),
+  },
+  (table) => [
+    index("lessons_course_id_idx").on(table.courseId),
+    index("lessons_due_date_idx").on(table.dueDate),
+  ],
+);
 
-export const assignments = pgTable("assignments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id),
-  lessonId: uuid("lesson_id").references(() => lessons.id),
-  title: text("title").notNull(),
-  gradebookTitle: text("gradebook_title"),
-  sortOrder: integer("sort_order").notNull().default(1),
-  expectedDurationSeconds: integer("expected_duration_seconds"),
-  flow: takingFlowEnum("flow").notNull(),
-  weightCategory: text("weight_category"),
-});
+export const assignments = pgTable(
+  "assignments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    lessonId: uuid("lesson_id").references(() => lessons.id),
+    title: text("title").notNull(),
+    gradebookTitle: text("gradebook_title"),
+    sortOrder: integer("sort_order").notNull().default(1),
+    expectedDurationSeconds: integer("expected_duration_seconds"),
+    flow: takingFlowEnum("flow").notNull(),
+    weightCategory: text("weight_category"),
+  },
+  (table) => [
+    index("assignments_course_id_idx").on(table.courseId),
+    index("assignments_lesson_id_idx").on(table.lessonId),
+  ],
+);
 
-export const assignmentTakings = pgTable("assignment_takings", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  assignmentId: uuid("assignment_id")
-    .notNull()
-    .references(() => assignments.id),
-  studentUserId: uuid("student_user_id")
-    .notNull()
-    .references(() => users.id),
-  status: takingStatusEnum("status").notNull(),
-  graded: boolean("graded").notNull().default(false),
-  readyForReview: boolean("ready_for_review").notNull().default(false),
-  completedDate: date("completed_date"),
-});
+export const assignmentTakings = pgTable(
+  "assignment_takings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id),
+    status: takingStatusEnum("status").notNull(),
+    graded: boolean("graded").notNull().default(false),
+    readyForReview: boolean("ready_for_review").notNull().default(false),
+    completedDate: date("completed_date"),
+  },
+  (table) => [
+    uniqueIndex("assignment_takings_assignment_student_uidx").on(
+      table.assignmentId,
+      table.studentUserId,
+    ),
+    index("assignment_takings_student_user_id_idx").on(table.studentUserId),
+  ],
+);
 
-export const questions = pgTable("questions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  assignmentId: uuid("assignment_id")
-    .notNull()
-    .references(() => assignments.id),
-  sortOrder: doublePrecision("sort_order").notNull(),
-  prompt: text("prompt").notNull(),
-  correctAnswer: text("correct_answer").notNull(),
-  pointsPossible: doublePrecision("points_possible").notNull(),
-  choices: text("choices"),
-});
+export const questions = pgTable(
+  "questions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id),
+    sortOrder: doublePrecision("sort_order").notNull(),
+    prompt: text("prompt").notNull(),
+    correctAnswer: text("correct_answer").notNull(),
+    pointsPossible: doublePrecision("points_possible").notNull(),
+    choices: text("choices"),
+  },
+  (table) => [index("questions_assignment_id_idx").on(table.assignmentId)],
+);
 
-export const studentAnswers = pgTable("student_answers", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  takingId: uuid("taking_id")
-    .notNull()
-    .references(() => assignmentTakings.id),
-  questionId: uuid("question_id")
-    .notNull()
-    .references(() => questions.id),
-  value: text("value").notNull(),
-  isCorrect: boolean("is_correct").notNull(),
-});
+export const studentAnswers = pgTable(
+  "student_answers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    takingId: uuid("taking_id")
+      .notNull()
+      .references(() => assignmentTakings.id),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => questions.id),
+    value: text("value").notNull(),
+    isCorrect: boolean("is_correct").notNull(),
+  },
+  (table) => [
+    uniqueIndex("student_answers_taking_question_uidx").on(
+      table.takingId,
+      table.questionId,
+    ),
+  ],
+);
 
-export const gradeLines = pgTable("grade_lines", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  takingId: uuid("taking_id")
-    .notNull()
-    .references(() => assignmentTakings.id),
-  questionId: uuid("question_id")
-    .notNull()
-    .references(() => questions.id),
-  pointsEarned: doublePrecision("points_earned").notNull(),
-  isCorrect: boolean("is_correct").notNull(),
-  comment: text("comment"),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const gradeLines = pgTable(
+  "grade_lines",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    takingId: uuid("taking_id")
+      .notNull()
+      .references(() => assignmentTakings.id),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => questions.id),
+    pointsEarned: doublePrecision("points_earned").notNull(),
+    isCorrect: boolean("is_correct").notNull(),
+    comment: text("comment"),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("grade_lines_taking_question_uidx").on(
+      table.takingId,
+      table.questionId,
+    ),
+  ],
+);
 
-export const notes = pgTable("notes", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id),
-  authorUserId: uuid("author_user_id")
-    .notNull()
-    .references(() => users.id),
-  courseId: uuid("course_id").references(() => courses.id),
-  lessonId: uuid("lesson_id").references(() => lessons.id),
-  title: text("title").notNull(),
-  body: text("body").notNull().default(""),
-  enableAlert: boolean("enable_alert").notNull().default(false),
-  alertRead: boolean("alert_read").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const notes = pgTable(
+  "notes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id),
+    authorUserId: uuid("author_user_id")
+      .notNull()
+      .references(() => users.id),
+    courseId: uuid("course_id").references(() => courses.id),
+    lessonId: uuid("lesson_id").references(() => lessons.id),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    enableAlert: boolean("enable_alert").notNull().default(false),
+    alertRead: boolean("alert_read").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("notes_household_author_idx").on(
+      table.householdId,
+      table.authorUserId,
+    ),
+    index("notes_course_id_idx").on(table.courseId),
+    index("notes_lesson_id_idx").on(table.lessonId),
+  ],
+);
 
 export const noteTags = pgTable("note_tags", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -189,27 +255,43 @@ export const noteTags = pgTable("note_tags", {
   name: text("name").notNull(),
 });
 
-export const noteTagLinks = pgTable("note_tag_links", {
-  noteId: uuid("note_id")
-    .notNull()
-    .references(() => notes.id, { onDelete: "cascade" }),
-  tagId: uuid("tag_id")
-    .notNull()
-    .references(() => noteTags.id, { onDelete: "cascade" }),
-});
+export const noteTagLinks = pgTable(
+  "note_tag_links",
+  {
+    noteId: uuid("note_id")
+      .notNull()
+      .references(() => notes.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => noteTags.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("note_tag_links_note_tag_uidx").on(table.noteId, table.tagId),
+    index("note_tag_links_tag_id_idx").on(table.tagId),
+  ],
+);
 
-export const calendarEvents = pgTable("calendar_events", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id),
-  studentUserId: uuid("student_user_id").references(() => users.id),
-  title: text("title").notNull(),
-  eventDate: date("event_date").notNull(),
-  color: text("color").notNull().default("indigo"),
-  recurrence: text("recurrence").notNull().default("never"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id),
+    studentUserId: uuid("student_user_id").references(() => users.id),
+    title: text("title").notNull(),
+    eventDate: date("event_date").notNull(),
+    color: text("color").notNull().default("indigo"),
+    recurrence: text("recurrence").notNull().default("never"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("calendar_events_household_date_idx").on(
+      table.householdId,
+      table.eventDate,
+    ),
+  ],
+);
 
 export const courseGradeSettings = pgTable("course_grade_settings", {
   courseId: uuid("course_id")
@@ -252,39 +334,60 @@ export const userSettings = pgTable("user_settings", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const lessonVideoProgress = pgTable("lesson_video_progress", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  lessonId: uuid("lesson_id")
-    .notNull()
-    .references(() => lessons.id, { onDelete: "cascade" }),
-  studentUserId: uuid("student_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  watchCount: doublePrecision("watch_count").notNull().default(0),
-  watchSeconds: doublePrecision("watch_seconds").notNull().default(0),
-  highestCompletionPct: doublePrecision("highest_completion_pct")
-    .notNull()
-    .default(0),
-  lastPositionSeconds: doublePrecision("last_position_seconds")
-    .notNull()
-    .default(0),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const lessonVideoProgress = pgTable(
+  "lesson_video_progress",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    watchCount: doublePrecision("watch_count").notNull().default(0),
+    watchSeconds: doublePrecision("watch_seconds").notNull().default(0),
+    highestCompletionPct: doublePrecision("highest_completion_pct")
+      .notNull()
+      .default(0),
+    lastPositionSeconds: doublePrecision("last_position_seconds")
+      .notNull()
+      .default(0),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("lesson_video_progress_lesson_student_uidx").on(
+      table.lessonId,
+      table.studentUserId,
+    ),
+    index("lesson_video_progress_student_user_id_idx").on(table.studentUserId),
+  ],
+);
 
-export const bookAssignments = pgTable("book_assignments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id, { onDelete: "cascade" }),
-  bookId: text("book_id").notNull(),
-  studentUserId: uuid("student_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  readSeconds: doublePrecision("read_seconds").notNull().default(0),
-  lastPage: doublePrecision("last_page").notNull().default(1),
-  bookmarksJson: text("bookmarks_json").notNull().default("[]"),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const bookAssignments = pgTable(
+  "book_assignments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    bookId: text("book_id").notNull(),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    readSeconds: doublePrecision("read_seconds").notNull().default(0),
+    lastPage: doublePrecision("last_page").notNull().default(1),
+    bookmarksJson: text("bookmarks_json").notNull().default("[]"),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("book_assignments_household_book_student_uidx").on(
+      table.householdId,
+      table.bookId,
+      table.studentUserId,
+    ),
+    index("book_assignments_student_user_id_idx").on(table.studentUserId),
+  ],
+);
 
 export const calendarOperations = pgTable("calendar_operations", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -296,77 +399,123 @@ export const calendarOperations = pgTable("calendar_operations", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const dismissedAlerts = pgTable("dismissed_alerts", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  alertKey: text("alert_key").notNull(),
-  dismissedAt: timestamp("dismissed_at").defaultNow().notNull(),
-});
+export const dismissedAlerts = pgTable(
+  "dismissed_alerts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    alertKey: text("alert_key").notNull(),
+    dismissedAt: timestamp("dismissed_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("dismissed_alerts_user_key_uidx").on(
+      table.userId,
+      table.alertKey,
+    ),
+  ],
+);
 
-export const reportPeriods = pgTable("report_periods", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  startDate: date("start_date").notNull(),
-  endDate: date("end_date").notNull(),
-  sortOrder: doublePrecision("sort_order").notNull().default(0),
-});
+export const reportPeriods = pgTable(
+  "report_periods",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    sortOrder: doublePrecision("sort_order").notNull().default(0),
+  },
+  (table) => [index("report_periods_course_id_idx").on(table.courseId)],
+);
 
-export const schoolYears = pgTable("school_years", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  startDate: date("start_date").notNull(),
-  endDate: date("end_date").notNull(),
-  isActive: boolean("is_active").notNull().default(false),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const schoolYears = pgTable(
+  "school_years",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("school_years_household_id_idx").on(table.householdId)],
+);
 
-export const courseEnrollments = pgTable("course_enrollments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  courseId: uuid("course_id")
-    .notNull()
-    .references(() => courses.id, { onDelete: "cascade" }),
-  studentUserId: uuid("student_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  schoolYearId: uuid("school_year_id")
-    .notNull()
-    .references(() => schoolYears.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("active"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const courseEnrollments = pgTable(
+  "course_enrollments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    schoolYearId: uuid("school_year_id")
+      .notNull()
+      .references(() => schoolYears.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("course_enrollments_course_student_year_uidx").on(
+      table.courseId,
+      table.studentUserId,
+      table.schoolYearId,
+    ),
+    index("course_enrollments_student_user_id_idx").on(table.studentUserId),
+    index("course_enrollments_school_year_id_idx").on(table.schoolYearId),
+  ],
+);
 
-export const lessonSchedules = pgTable("lesson_schedules", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  enrollmentId: uuid("enrollment_id")
-    .notNull()
-    .references(() => courseEnrollments.id, { onDelete: "cascade" }),
-  lessonId: uuid("lesson_id")
-    .notNull()
-    .references(() => lessons.id, { onDelete: "cascade" }),
-  dueDate: date("due_date"),
-  skipped: boolean("skipped").notNull().default(false),
-});
+export const lessonSchedules = pgTable(
+  "lesson_schedules",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    enrollmentId: uuid("enrollment_id")
+      .notNull()
+      .references(() => courseEnrollments.id, { onDelete: "cascade" }),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    dueDate: date("due_date"),
+    skipped: boolean("skipped").notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex("lesson_schedules_enrollment_lesson_uidx").on(
+      table.enrollmentId,
+      table.lessonId,
+    ),
+    index("lesson_schedules_lesson_id_idx").on(table.lessonId),
+    index("lesson_schedules_due_date_idx").on(table.dueDate),
+  ],
+);
 
-export const highSchoolCoursePool = pgTable("high_school_course_pool", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  householdId: uuid("household_id")
-    .notNull()
-    .references(() => households.id, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  subjectArea: text("subject_area").notNull(),
-  defaultCredits: doublePrecision("default_credits").notNull().default(1),
-  recommendedGrade: integer("recommended_grade"),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const highSchoolCoursePool = pgTable(
+  "high_school_course_pool",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    subjectArea: text("subject_area").notNull(),
+    defaultCredits: doublePrecision("default_credits").notNull().default(1),
+    recommendedGrade: integer("recommended_grade"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("high_school_course_pool_household_id_idx").on(table.householdId),
+  ],
+);
 
 export const highSchoolPlans = pgTable("high_school_plans", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -384,21 +533,27 @@ export const highSchoolPlans = pgTable("high_school_plans", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const highSchoolPlannedCourses = pgTable("high_school_planned_courses", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  planId: uuid("plan_id")
-    .notNull()
-    .references(() => highSchoolPlans.id, { onDelete: "cascade" }),
-  poolCourseId: uuid("pool_course_id").references(
-    () => highSchoolCoursePool.id,
-    { onDelete: "set null" },
-  ),
-  title: text("title").notNull(),
-  subjectArea: text("subject_area").notNull(),
-  gradeLevel: integer("grade_level").notNull(),
-  credits: doublePrecision("credits").notNull().default(1),
-  status: text("status").notNull().default("planned"),
-  notes: text("notes"),
-  sortOrder: doublePrecision("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const highSchoolPlannedCourses = pgTable(
+  "high_school_planned_courses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => highSchoolPlans.id, { onDelete: "cascade" }),
+    poolCourseId: uuid("pool_course_id").references(
+      () => highSchoolCoursePool.id,
+      { onDelete: "set null" },
+    ),
+    title: text("title").notNull(),
+    subjectArea: text("subject_area").notNull(),
+    gradeLevel: integer("grade_level").notNull(),
+    credits: doublePrecision("credits").notNull().default(1),
+    status: text("status").notNull().default("planned"),
+    notes: text("notes"),
+    sortOrder: doublePrecision("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("high_school_planned_courses_plan_id_idx").on(table.planId),
+  ],
+);

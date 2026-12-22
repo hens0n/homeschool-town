@@ -1,3 +1,5 @@
+import { formatCsv, sanitizeCsvFilename } from "@/domain/csv";
+
 export type GradeScore = {
   earned: number;
   possible: number;
@@ -407,11 +409,6 @@ export type GradebookCsvRow = {
   pointsPossible: number | null;
 };
 
-function csvField(value: string): string {
-  if (/[",\n\r]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
-  return value;
-}
-
 function rowGrade(
   row: GradebookCsvRow,
   gradeScale: string = "10-point",
@@ -435,28 +432,38 @@ export function gradebookCsv(
   rows: GradebookCsvRow[],
   gradeScale: string = "10-point",
 ): string {
-  const header =
-    "Assignment,Status,Points Earned,Possible Points,Percentage,Grade";
-  const lines = rows.map((row) => {
+  const header = [
+    "Assignment",
+    "Status",
+    "Points Earned",
+    "Possible Points",
+    "Percentage",
+    "Grade",
+  ];
+  const bodyRows = rows.map((row) => {
     const grade = rowGrade(row, gradeScale);
     const status = row.graded ? "Graded" : row.status;
     return [
       row.title,
       status,
-      row.graded && row.pointsEarned != null ? String(row.pointsEarned) : "",
-      row.pointsPossible != null ? String(row.pointsPossible) : "",
+      row.graded && row.pointsEarned != null ? row.pointsEarned : "",
+      row.pointsPossible != null ? row.pointsPossible : "",
       grade.percent,
       grade.grade,
-    ]
-      .map(csvField)
-      .join(",");
+    ];
   });
-  return `\uFEFF${[header, ...lines].join("\n")}\n`;
+  return formatCsv(header, bodyRows, {
+    bom: true,
+    lineEnding: "\n",
+    trailingNewline: true,
+  });
 }
 
-export function gradebookCsvFilename(courseTitle: string, studentName: string): string {
-  const safe = `${courseTitle}-${studentName}`.replace(/[\\/:*?"<>|]/g, "");
-  return `${safe}.csv`;
+export function gradebookCsvFilename(
+  courseTitle: string,
+  studentName: string,
+): string {
+  return sanitizeCsvFilename(`${courseTitle}-${studentName}`, "gradebook");
 }
 
 export function canInlineEditGradebookRow(row: {

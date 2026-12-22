@@ -6,8 +6,8 @@ import {
   noteTagLinks,
   noteTags,
   notes,
-  users,
 } from "@/db/schema";
+import { loadUserContext } from "@/server/auth-context";
 import {
   resolveHouseholdCourseStudents,
   resolveStudentEffectiveCourses,
@@ -18,19 +18,6 @@ import {
   type NoteItem,
   type NoteTag,
 } from "@/domain/notes";
-
-async function loadUserContext(userId: string) {
-  const [user] = await db
-    .select({
-      id: users.id,
-      householdId: users.householdId,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  return user ?? null;
-}
 
 export async function listNoteTagsForUser(userId: string): Promise<NoteTag[]> {
   const user = await loadUserContext(userId);
