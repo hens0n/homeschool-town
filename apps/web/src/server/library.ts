@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { bookAssignments, users } from "@/db/schema";
 import { LIBRARY_BOOKS, type LibraryBook } from "@/domain/library";
@@ -91,25 +91,20 @@ export async function assignBookForHousehold(
     .limit(1);
   if (!parent || parent.role !== "parent") return false;
 
-  const [existing] = await db
-    .select({ id: bookAssignments.id })
-    .from(bookAssignments)
-    .where(
-      and(
-        eq(bookAssignments.householdId, parent.householdId),
-        eq(bookAssignments.bookId, bookId),
-        eq(bookAssignments.studentUserId, studentUserId),
-      ),
-    )
-    .limit(1);
-
-  if (!existing) {
-    await db.insert(bookAssignments).values({
+  await db
+    .insert(bookAssignments)
+    .values({
       householdId: parent.householdId,
       bookId,
       studentUserId,
+    })
+    .onConflictDoNothing({
+      target: [
+        bookAssignments.householdId,
+        bookAssignments.bookId,
+        bookAssignments.studentUserId,
+      ],
     });
-  }
   return true;
 }
 
@@ -153,43 +148,42 @@ export async function saveBookReaderState(
     .limit(1);
   if (!user) return null;
 
-  const [existing] = await db
-    .select()
-    .from(bookAssignments)
-    .where(
-      and(
-        eq(bookAssignments.householdId, user.householdId),
-        eq(bookAssignments.bookId, input.bookId),
-        eq(bookAssignments.studentUserId, userId),
-      ),
-    )
-    .limit(1);
-
   const safePage = Math.max(1, Math.min(200, Math.round(input.lastPage)));
   const safeBookmarks = [...new Set(input.bookmarks)].sort((a, b) => a - b);
   const delta = Math.max(0, Math.round(input.readDeltaSeconds));
+  const bookmarksJson = JSON.stringify(safeBookmarks);
 
-  if (existing) {
-    const nextRead = existing.readSeconds + delta;
-    await db
-      .update(bookAssignments)
-      .set({
+  const [saved] = await db
+    .insert(bookAssignments)
+    .values({
+      householdId: user.householdId,
+      bookId: input.bookId,
+      studentUserId: userId,
+      lastPage: safePage,
+      readSeconds: delta,
+      bookmarksJson,
+    })
+    .onConflictDoUpdate({
+      target: [
+        bookAssignments.householdId,
+        bookAssignments.bookId,
+        bookAssignments.studentUserId,
+      ],
+      set: {
         lastPage: safePage,
-        readSeconds: nextRead,
-        bookmarksJson: JSON.stringify(safeBookmarks),
+        readSeconds: sql`${bookAssignments.readSeconds} + ${delta}`,
+        bookmarksJson,
         updatedAt: new Date(),
-      })
-      .where(eq(bookAssignments.id, existing.id));
-    return { readSeconds: nextRead, lastPage: safePage, bookmarks: safeBookmarks };
-  }
+      },
+    })
+    .returning({
+      readSeconds: bookAssignments.readSeconds,
+      lastPage: bookAssignments.lastPage,
+    });
 
-  await db.insert(bookAssignments).values({
-    householdId: user.householdId,
-    bookId: input.bookId,
-    studentUserId: userId,
-    lastPage: safePage,
-    readSeconds: delta,
-    bookmarksJson: JSON.stringify(safeBookmarks),
-  });
-  return { readSeconds: delta, lastPage: safePage, bookmarks: safeBookmarks };
+  return {
+    readSeconds: saved.readSeconds,
+    lastPage: saved.lastPage,
+    bookmarks: safeBookmarks,
+  };
 }

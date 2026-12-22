@@ -3,6 +3,7 @@
 import { hashPassword, verifyPassword } from "@/auth/password";
 import { clearSession, createSession } from "@/auth/session";
 import { db } from "@/db/client";
+import { isPgUniqueViolation } from "@/db/errors";
 import { households, users } from "@/db/schema";
 import { MIN_PASSWORD_LENGTH } from "@/domain/password-reset";
 import { eq } from "drizzle-orm";
@@ -89,27 +90,40 @@ export async function registerParentAction(input: {
 
   const fullName = `${parsed.data.firstName} ${parsed.data.lastName}`;
   const accountNumber = `ht-${Date.now().toString().slice(-8)}`;
-  const [household] = await db
-    .insert(households)
-    .values({
-      name: `${parsed.data.lastName} Household`,
-      accountNumber,
-    })
-    .returning({ id: households.id });
-
   const passwordHash = await hashPassword(parsed.data.password);
-  const [created] = await db
-    .insert(users)
-    .values({
-      householdId: household.id,
-      role: "parent",
-      name: fullName,
-      email,
-      passwordHash,
-      canGrade: true,
-    })
-    .returning({ id: users.id });
 
-  await createSession({ userId: created.id, role: "parent" });
+  let createdId: string;
+  try {
+    createdId = await db.transaction(async (tx) => {
+      const [household] = await tx
+        .insert(households)
+        .values({
+          name: `${parsed.data.lastName} Household`,
+          accountNumber,
+        })
+        .returning({ id: households.id });
+
+      const [created] = await tx
+        .insert(users)
+        .values({
+          householdId: household.id,
+          role: "parent",
+          name: fullName,
+          email,
+          passwordHash,
+          canGrade: true,
+        })
+        .returning({ id: users.id });
+
+      return created.id;
+    });
+  } catch (error) {
+    if (isPgUniqueViolation(error)) {
+      return { ok: false, error: "An account with this email already exists" };
+    }
+    throw error;
+  }
+
+  await createSession({ userId: createdId, role: "parent" });
   redirect("/dashboard");
 }

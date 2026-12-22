@@ -262,41 +262,50 @@ export async function createNoteForUser(
     }
   }
 
-  const [created] = await db
-    .insert(notes)
-    .values({
-      householdId: user.householdId,
-      authorUserId: user.id,
-      courseId,
-      lessonId,
-      title,
-      body: input.body.trim(),
-      enableAlert: input.enableAlert ?? false,
-      alertRead: false,
-    })
-    .returning({ id: notes.id });
+  const created = await db.transaction(async (tx) => {
+    const [noteRow] = await tx
+      .insert(notes)
+      .values({
+        householdId: user.householdId,
+        authorUserId: user.id,
+        courseId,
+        lessonId,
+        title,
+        body: input.body.trim(),
+        enableAlert: input.enableAlert ?? false,
+        alertRead: false,
+      })
+      .returning({ id: notes.id });
 
-  const requestedTagIds = Array.from(new Set(input.tagIds ?? []));
-  if (requestedTagIds.length > 0) {
-    const ownedTags = await db
-      .select({ id: noteTags.id })
-      .from(noteTags)
-      .where(
-        and(
-          eq(noteTags.householdId, user.householdId),
-          eq(noteTags.authorUserId, user.id),
-          inArray(noteTags.id, requestedTagIds),
-        ),
-      );
-    if (ownedTags.length > 0) {
-      await db.insert(noteTagLinks).values(
-        ownedTags.map((tag) => ({
-          noteId: created.id,
-          tagId: tag.id,
-        })),
-      );
+    const requestedTagIds = Array.from(new Set(input.tagIds ?? []));
+    if (requestedTagIds.length > 0) {
+      const ownedTags = await tx
+        .select({ id: noteTags.id })
+        .from(noteTags)
+        .where(
+          and(
+            eq(noteTags.householdId, user.householdId),
+            eq(noteTags.authorUserId, user.id),
+            inArray(noteTags.id, requestedTagIds),
+          ),
+        );
+      if (ownedTags.length > 0) {
+        await tx
+          .insert(noteTagLinks)
+          .values(
+            ownedTags.map((tag) => ({
+              noteId: noteRow.id,
+              tagId: tag.id,
+            })),
+          )
+          .onConflictDoNothing({
+            target: [noteTagLinks.noteId, noteTagLinks.tagId],
+          });
+      }
     }
-  }
+
+    return noteRow;
+  });
 
   return { id: created.id };
 }

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { courses, lessonVideoProgress, lessons, users } from "@/db/schema";
 import { resolvePrimaryStudentForCourse } from "@/server/course-enrollments";
@@ -124,61 +124,44 @@ export async function recordLessonVideoProgress(
     };
   }
 
-  const [existing] = await db
-    .select()
-    .from(lessonVideoProgress)
-    .where(
-      and(
-        eq(lessonVideoProgress.lessonId, lessonId),
-        eq(lessonVideoProgress.studentUserId, row.targetStudentUserId),
-      ),
-    )
-    .limit(1);
-
-  if (existing) {
-    const nextWatchCount = existing.watchCount + 1;
-    const nextWatchSeconds = existing.watchSeconds + delta;
-    const nextHighest = Math.max(existing.highestCompletionPct, pct);
-    await db
-      .update(lessonVideoProgress)
-      .set({
-        watchCount: nextWatchCount,
-        watchSeconds: nextWatchSeconds,
-        highestCompletionPct: nextHighest,
+  const [saved] = await db
+    .insert(lessonVideoProgress)
+    .values({
+      lessonId,
+      studentUserId: row.targetStudentUserId,
+      watchCount: 1,
+      watchSeconds: delta,
+      highestCompletionPct: pct,
+      lastPositionSeconds: clampedPos,
+    })
+    .onConflictDoUpdate({
+      target: [
+        lessonVideoProgress.lessonId,
+        lessonVideoProgress.studentUserId,
+      ],
+      set: {
+        watchCount: sql`${lessonVideoProgress.watchCount} + 1`,
+        watchSeconds: sql`${lessonVideoProgress.watchSeconds} + ${delta}`,
+        highestCompletionPct: sql`GREATEST(${lessonVideoProgress.highestCompletionPct}, ${pct})`,
         lastPositionSeconds: clampedPos,
         updatedAt: new Date(),
-      })
-      .where(eq(lessonVideoProgress.id, existing.id));
-
-    return {
-      lessonId: row.lessonId,
-      courseId: row.courseId,
-      videoTitle: row.videoTitle ?? `Watch Video — ${row.lessonTitle}`,
-      durationSeconds: duration,
-      watchCount: nextWatchCount,
-      watchSeconds: nextWatchSeconds,
-      highestCompletionPct: nextHighest,
-      lastPositionSeconds: clampedPos,
-    };
-  }
-
-  await db.insert(lessonVideoProgress).values({
-    lessonId,
-    studentUserId: row.targetStudentUserId,
-    watchCount: 1,
-    watchSeconds: delta,
-    highestCompletionPct: pct,
-    lastPositionSeconds: clampedPos,
-  });
+      },
+    })
+    .returning({
+      watchCount: lessonVideoProgress.watchCount,
+      watchSeconds: lessonVideoProgress.watchSeconds,
+      highestCompletionPct: lessonVideoProgress.highestCompletionPct,
+      lastPositionSeconds: lessonVideoProgress.lastPositionSeconds,
+    });
 
   return {
     lessonId: row.lessonId,
     courseId: row.courseId,
     videoTitle: row.videoTitle ?? `Watch Video — ${row.lessonTitle}`,
     durationSeconds: duration,
-    watchCount: 1,
-    watchSeconds: delta,
-    highestCompletionPct: pct,
-    lastPositionSeconds: clampedPos,
+    watchCount: saved.watchCount,
+    watchSeconds: saved.watchSeconds,
+    highestCompletionPct: saved.highestCompletionPct,
+    lastPositionSeconds: saved.lastPositionSeconds,
   };
 }

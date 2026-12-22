@@ -142,14 +142,16 @@ export const assignmentTakings = pgTable(
       .notNull()
       .references(() => users.id),
     status: takingStatusEnum("status").notNull(),
+    attemptNumber: integer("attempt_number").notNull().default(1),
     graded: boolean("graded").notNull().default(false),
     readyForReview: boolean("ready_for_review").notNull().default(false),
     completedDate: date("completed_date"),
   },
   (table) => [
-    uniqueIndex("assignment_takings_assignment_student_uidx").on(
+    uniqueIndex("assignment_takings_assignment_student_attempt_uidx").on(
       table.assignmentId,
       table.studentUserId,
+      table.attemptNumber,
     ),
     index("assignment_takings_student_user_id_idx").on(table.studentUserId),
   ],

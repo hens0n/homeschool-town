@@ -172,49 +172,65 @@ export async function submitStudentAssessment(
   const dto = await getStudentTakeAssessment(takingId, studentUserId);
   if (!dto) return { ok: false, error: "Assessment not available" };
 
-  const questionRows = await db
-    .select({
-      id: questions.id,
-      correctAnswer: questions.correctAnswer,
-    })
-    .from(questions)
-    .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
-    .innerJoin(
-      assignmentTakings,
-      eq(assignments.id, assignmentTakings.assignmentId),
-    )
-    .where(eq(assignmentTakings.id, takingId));
+  const submitted = await db.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(assignmentTakings)
+      .set({
+        status: "Done",
+        readyForReview: true,
+        graded: false,
+        completedDate: formatISODate(new Date()),
+      })
+      .where(
+        and(
+          eq(assignmentTakings.id, takingId),
+          eq(assignmentTakings.studentUserId, studentUserId),
+          eq(assignmentTakings.status, "Incomplete"),
+        ),
+      )
+      .returning({ id: assignmentTakings.id });
 
-  await db.delete(studentAnswers).where(eq(studentAnswers.takingId, takingId));
+    if (!claimed) {
+      return false;
+    }
 
-  if (questionRows.length > 0) {
-    await db.insert(studentAnswers).values(
-      questionRows.map((q) => {
-        const value = (answers[q.id] ?? "").trim();
-        return {
-          takingId,
-          questionId: q.id,
-          value,
-          isCorrect: value === q.correctAnswer,
-        };
-      }),
-    );
+    const questionRows = await tx
+      .select({
+        id: questions.id,
+        correctAnswer: questions.correctAnswer,
+      })
+      .from(questions)
+      .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
+      .innerJoin(
+        assignmentTakings,
+        eq(assignments.id, assignmentTakings.assignmentId),
+      )
+      .where(eq(assignmentTakings.id, takingId));
+
+    await tx
+      .delete(studentAnswers)
+      .where(eq(studentAnswers.takingId, takingId));
+
+    if (questionRows.length > 0) {
+      await tx.insert(studentAnswers).values(
+        questionRows.map((q) => {
+          const value = (answers[q.id] ?? "").trim();
+          return {
+            takingId,
+            questionId: q.id,
+            value,
+            isCorrect: value === q.correctAnswer,
+          };
+        }),
+      );
+    }
+
+    return true;
+  });
+
+  if (!submitted) {
+    return { ok: false, error: "Assessment not available" };
   }
-
-  await db
-    .update(assignmentTakings)
-    .set({
-      status: "Done",
-      readyForReview: true,
-      graded: false,
-      completedDate: formatISODate(new Date()),
-    })
-    .where(
-      and(
-        eq(assignmentTakings.id, takingId),
-        eq(assignmentTakings.studentUserId, studentUserId),
-      ),
-    );
 
   return { ok: true };
 }

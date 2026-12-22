@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   highSchoolCoursePool,
@@ -75,24 +75,30 @@ async function assertStudentInHousehold(
 }
 
 async function ensureHouseholdCoursePoolSeeded(householdId: string): Promise<void> {
-  const existing = await db
-    .select({ id: highSchoolCoursePool.id })
-    .from(highSchoolCoursePool)
-    .where(eq(highSchoolCoursePool.householdId, householdId))
-    .limit(1);
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext(${`hs_pool:${householdId}`}))`,
+    );
 
-  if (existing.length > 0) return;
+    const existing = await tx
+      .select({ id: highSchoolCoursePool.id })
+      .from(highSchoolCoursePool)
+      .where(eq(highSchoolCoursePool.householdId, householdId))
+      .limit(1);
 
-  await db.insert(highSchoolCoursePool).values(
-    DEFAULT_ALABAMA_COURSE_POOL.map((course) => ({
-      householdId,
-      title: course.title,
-      subjectArea: course.subjectArea,
-      defaultCredits: course.defaultCredits,
-      recommendedGrade: course.recommendedGrade,
-      notes: course.notes,
-    })),
-  );
+    if (existing.length > 0) return;
+
+    await tx.insert(highSchoolCoursePool).values(
+      DEFAULT_ALABAMA_COURSE_POOL.map((course) => ({
+        householdId,
+        title: course.title,
+        subjectArea: course.subjectArea,
+        defaultCredits: course.defaultCredits,
+        recommendedGrade: course.recommendedGrade,
+        notes: course.notes,
+      })),
+    );
+  });
 }
 
 async function listPoolCoursesForHousehold(
@@ -128,6 +134,23 @@ async function ensurePlanRowForStudent(
   householdId: string,
   studentUserId: string,
 ) {
+  const [created] = await db
+    .insert(highSchoolPlans)
+    .values({
+      householdId,
+      studentUserId,
+      trackName: ALABAMA_TRACK_PRESETS.alabama_option_a.name,
+      graduationYear: null,
+      subjectTargetsJson: JSON.stringify(defaultSubjectTargets("alabama_option_a")),
+      milestonesJson: JSON.stringify(defaultMilestones()),
+    })
+    .onConflictDoNothing({
+      target: highSchoolPlans.studentUserId,
+    })
+    .returning();
+
+  if (created) return created;
+
   const [existing] = await db
     .select()
     .from(highSchoolPlans)
@@ -139,21 +162,11 @@ async function ensurePlanRowForStudent(
     )
     .limit(1);
 
-  if (existing) return existing;
+  if (!existing) {
+    throw new Error("Unable to load high school plan");
+  }
 
-  const [created] = await db
-    .insert(highSchoolPlans)
-    .values({
-      householdId,
-      studentUserId,
-      trackName: ALABAMA_TRACK_PRESETS.alabama_option_a.name,
-      graduationYear: null,
-      subjectTargetsJson: JSON.stringify(defaultSubjectTargets("alabama_option_a")),
-      milestonesJson: JSON.stringify(defaultMilestones()),
-    })
-    .returning();
-
-  return created;
+  return existing;
 }
 
 async function loadPlanRecord(

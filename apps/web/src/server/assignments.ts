@@ -249,61 +249,64 @@ export async function saveInlineGradesForParent(
 
   if (!parent || parent.role !== "parent") return;
 
-  for (const update of updates) {
-    const [taking] = await db
-      .select({
-        id: assignmentTakings.id,
-        assignmentId: assignmentTakings.assignmentId,
-      })
-      .from(assignmentTakings)
-      .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
-      .innerJoin(courses, eq(assignments.courseId, courses.id))
-      .where(
-        and(
-          eq(assignmentTakings.id, update.takingId),
-          eq(courses.householdId, parent.householdId),
-        ),
-      )
-      .limit(1);
+  await db.transaction(async (tx) => {
+    for (const update of updates) {
+      const [taking] = await tx
+        .select({
+          id: assignmentTakings.id,
+          assignmentId: assignmentTakings.assignmentId,
+        })
+        .from(assignmentTakings)
+        .innerJoin(
+          assignments,
+          eq(assignmentTakings.assignmentId, assignments.id),
+        )
+        .innerJoin(courses, eq(assignments.courseId, courses.id))
+        .where(
+          and(
+            eq(assignmentTakings.id, update.takingId),
+            eq(courses.householdId, parent.householdId),
+          ),
+        )
+        .limit(1);
 
-    if (!taking) continue;
+      if (!taking) continue;
 
-    const questionRows = await db
-      .select({
-        id: questions.id,
-        pointsPossible: questions.pointsPossible,
-      })
-      .from(questions)
-      .where(eq(questions.assignmentId, taking.assignmentId))
-      .orderBy(asc(questions.sortOrder));
+      const questionRows = await tx
+        .select({
+          id: questions.id,
+          pointsPossible: questions.pointsPossible,
+        })
+        .from(questions)
+        .where(eq(questions.assignmentId, taking.assignmentId))
+        .orderBy(asc(questions.sortOrder));
 
-    if (questionRows.length === 0) continue;
+      if (questionRows.length === 0) continue;
 
-    const distributed = distributePointsAcrossQuestions(
-      questionRows,
-      update.pointsEarned,
-    );
+      const distributed = distributePointsAcrossQuestions(
+        questionRows,
+        update.pointsEarned,
+      );
 
-    await db
-      .delete(gradeLines)
-      .where(eq(gradeLines.takingId, taking.id));
+      await tx.delete(gradeLines).where(eq(gradeLines.takingId, taking.id));
 
-    await db.insert(gradeLines).values(
-      distributed.map((line) => ({
-        takingId: taking.id,
-        questionId: line.questionId,
-        pointsEarned: line.pointsEarned,
-        isCorrect: line.isCorrect,
-      })),
-    );
+      await tx.insert(gradeLines).values(
+        distributed.map((line) => ({
+          takingId: taking.id,
+          questionId: line.questionId,
+          pointsEarned: line.pointsEarned,
+          isCorrect: line.isCorrect,
+        })),
+      );
 
-    await db
-      .update(assignmentTakings)
-      .set({
-        graded: true,
-        readyForReview: false,
-        status: "Done",
-      })
-      .where(eq(assignmentTakings.id, taking.id));
-  }
+      await tx
+        .update(assignmentTakings)
+        .set({
+          graded: true,
+          readyForReview: false,
+          status: "Done",
+        })
+        .where(eq(assignmentTakings.id, taking.id));
+    }
+  });
 }

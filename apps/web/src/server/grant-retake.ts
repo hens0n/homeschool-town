@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   assignmentTakings,
@@ -56,16 +56,39 @@ export async function grantRetakeForParent(
     return { ok: false, error: "Retake not available for this assignment" };
   }
 
-  const [created] = await db
-    .insert(assignmentTakings)
-    .values({
-      assignmentId: source.assignmentId,
-      studentUserId: source.studentUserId,
-      status: "Incomplete",
-      graded: false,
-      readyForReview: false,
-    })
-    .returning({ id: assignmentTakings.id });
+  const created = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext(${`retake:${source.assignmentId}:${source.studentUserId}`}))`,
+    );
+
+    const [latest] = await tx
+      .select({ attemptNumber: assignmentTakings.attemptNumber })
+      .from(assignmentTakings)
+      .where(
+        and(
+          eq(assignmentTakings.assignmentId, source.assignmentId),
+          eq(assignmentTakings.studentUserId, source.studentUserId),
+        ),
+      )
+      .orderBy(desc(assignmentTakings.attemptNumber))
+      .limit(1);
+
+    const nextAttempt = (latest?.attemptNumber ?? 0) + 1;
+
+    const [row] = await tx
+      .insert(assignmentTakings)
+      .values({
+        assignmentId: source.assignmentId,
+        studentUserId: source.studentUserId,
+        attemptNumber: nextAttempt,
+        status: "Incomplete",
+        graded: false,
+        readyForReview: false,
+      })
+      .returning({ id: assignmentTakings.id });
+
+    return row;
+  });
 
   if (!created) {
     return { ok: false, error: "Could not create retake" };

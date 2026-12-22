@@ -59,89 +59,100 @@ export async function enrollStudentInCourseForParent(
 
   if (!course || !student || !schoolYear) return null;
 
-  const [existing] = await db
-    .select({ id: courseEnrollments.id })
-    .from(courseEnrollments)
-    .where(
-      and(
-        eq(courseEnrollments.courseId, course.id),
-        eq(courseEnrollments.studentUserId, student.id),
-        eq(courseEnrollments.schoolYearId, schoolYear.id),
-      ),
-    )
-    .limit(1);
+  const enrollmentId = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(courseEnrollments)
+      .values({
+        courseId: course.id,
+        studentUserId: student.id,
+        schoolYearId: schoolYear.id,
+        status: "active",
+      })
+      .onConflictDoNothing({
+        target: [
+          courseEnrollments.courseId,
+          courseEnrollments.studentUserId,
+          courseEnrollments.schoolYearId,
+        ],
+      })
+      .returning({ id: courseEnrollments.id });
 
-  if (existing) {
-    throw new Error(
-      "This student is already assigned to this course for that school year",
-    );
-  }
-
-  const [created] = await db
-    .insert(courseEnrollments)
-    .values({
-      courseId: course.id,
-      studentUserId: student.id,
-      schoolYearId: schoolYear.id,
-      status: "active",
-    })
-    .returning({ id: courseEnrollments.id });
-
-  const enrollmentId = created.id;
-
-  if (!course.studentUserId) {
-    await db
-      .update(courses)
-      .set({ studentUserId: student.id })
-      .where(eq(courses.id, course.id));
-  }
-
-  const courseLessons = await db
-    .select({ id: lessons.id })
-    .from(lessons)
-    .where(eq(lessons.courseId, course.id));
-
-  if (courseLessons.length > 0) {
-    await db.insert(lessonSchedules).values(
-      courseLessons.map((lesson) => ({
-        enrollmentId,
-        lessonId: lesson.id,
-        dueDate: null,
-        skipped: false,
-      })),
-    );
-  }
-
-  const courseAssignments = await db
-    .select({ id: assignments.id })
-    .from(assignments)
-    .where(eq(assignments.courseId, course.id));
-
-  if (courseAssignments.length > 0) {
-    const assignmentIds = courseAssignments.map((a) => a.id);
-    const existingTakings = await db
-      .select({ assignmentId: assignmentTakings.assignmentId })
-      .from(assignmentTakings)
-      .where(
-        and(
-          inArray(assignmentTakings.assignmentId, assignmentIds),
-          eq(assignmentTakings.studentUserId, student.id),
-        ),
-      );
-    const existingSet = new Set(existingTakings.map((t) => t.assignmentId));
-    const missing = assignmentIds.filter((id) => !existingSet.has(id));
-    if (missing.length > 0) {
-      await db.insert(assignmentTakings).values(
-        missing.map((assignmentId) => ({
-          assignmentId,
-          studentUserId: student.id,
-          status: "Incomplete" as const,
-          graded: false,
-          readyForReview: false,
-        })),
+    if (!created) {
+      throw new Error(
+        "This student is already assigned to this course for that school year",
       );
     }
-  }
+
+    if (!course.studentUserId) {
+      await tx
+        .update(courses)
+        .set({ studentUserId: student.id })
+        .where(eq(courses.id, course.id));
+    }
+
+    const courseLessons = await tx
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(eq(lessons.courseId, course.id));
+
+    if (courseLessons.length > 0) {
+      await tx
+        .insert(lessonSchedules)
+        .values(
+          courseLessons.map((lesson) => ({
+            enrollmentId: created.id,
+            lessonId: lesson.id,
+            dueDate: null,
+            skipped: false,
+          })),
+        )
+        .onConflictDoNothing({
+          target: [lessonSchedules.enrollmentId, lessonSchedules.lessonId],
+        });
+    }
+
+    const courseAssignments = await tx
+      .select({ id: assignments.id })
+      .from(assignments)
+      .where(eq(assignments.courseId, course.id));
+
+    if (courseAssignments.length > 0) {
+      const assignmentIds = courseAssignments.map((a) => a.id);
+      const existingTakings = await tx
+        .select({ assignmentId: assignmentTakings.assignmentId })
+        .from(assignmentTakings)
+        .where(
+          and(
+            inArray(assignmentTakings.assignmentId, assignmentIds),
+            eq(assignmentTakings.studentUserId, student.id),
+          ),
+        );
+      const existingSet = new Set(existingTakings.map((t) => t.assignmentId));
+      const missing = assignmentIds.filter((id) => !existingSet.has(id));
+      if (missing.length > 0) {
+        await tx
+          .insert(assignmentTakings)
+          .values(
+            missing.map((assignmentId) => ({
+              assignmentId,
+              studentUserId: student.id,
+              status: "Incomplete" as const,
+              graded: false,
+              readyForReview: false,
+            })),
+          )
+          .onConflictDoNothing({
+            target: [
+              assignmentTakings.assignmentId,
+              assignmentTakings.studentUserId,
+              assignmentTakings.attemptNumber,
+            ],
+          });
+      }
+    }
+
+    return created.id;
+  });
 
   return { id: enrollmentId };
 }

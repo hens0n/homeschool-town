@@ -429,111 +429,115 @@ export async function deleteStudentForParent(
   const student = await getHouseholdStudentProfile(parentUserId, studentId);
   if (!student) return { ok: false, error: "Student not found" };
 
-  const studentCourses = await db
-    .select({ id: courses.id })
-    .from(courses)
-    .where(eq(courses.studentUserId, student.id));
-  const legacyCourseIds = studentCourses.map((c) => c.id);
+  await db.transaction(async (tx) => {
+    const studentCourses = await tx
+      .select({ id: courses.id })
+      .from(courses)
+      .where(eq(courses.studentUserId, student.id));
+    const legacyCourseIds = studentCourses.map((c) => c.id);
 
-  let courseIds: string[] = [];
-  if (legacyCourseIds.length > 0) {
-    const enrollmentRows = await db
-      .select({
-        courseId: courseEnrollments.courseId,
-        studentUserId: courseEnrollments.studentUserId,
-      })
-      .from(courseEnrollments)
-      .where(inArray(courseEnrollments.courseId, legacyCourseIds));
+    let courseIds: string[] = [];
+    if (legacyCourseIds.length > 0) {
+      const enrollmentRows = await tx
+        .select({
+          courseId: courseEnrollments.courseId,
+          studentUserId: courseEnrollments.studentUserId,
+        })
+        .from(courseEnrollments)
+        .where(inArray(courseEnrollments.courseId, legacyCourseIds));
 
-    const enrolledByCourse = new Map<string, string[]>();
-    for (const row of enrollmentRows) {
-      const list = enrolledByCourse.get(row.courseId) ?? [];
-      list.push(row.studentUserId);
-      enrolledByCourse.set(row.courseId, list);
-    }
-
-    const partitioned = partitionCoursesForStudentDeletion(
-      legacyCourseIds.map((id) => ({
-        id,
-        enrollmentStudentIds: enrolledByCourse.get(id) ?? [],
-      })),
-      student.id,
-    );
-    courseIds = partitioned.deleteCourseIds;
-
-    if (partitioned.clearLegacyStudentCourseIds.length > 0) {
-      await db
-        .update(courses)
-        .set({ studentUserId: null })
-        .where(inArray(courses.id, partitioned.clearLegacyStudentCourseIds));
-    }
-  }
-
-  if (courseIds.length > 0) {
-    const courseAssignments = await db
-      .select({ id: assignments.id })
-      .from(assignments)
-      .where(inArray(assignments.courseId, courseIds));
-    const assignmentIds = courseAssignments.map((a) => a.id);
-
-    if (assignmentIds.length > 0) {
-      const takings = await db
-        .select({ id: assignmentTakings.id })
-        .from(assignmentTakings)
-        .where(inArray(assignmentTakings.assignmentId, assignmentIds));
-      const takingIds = takings.map((t) => t.id);
-
-      if (takingIds.length > 0) {
-        await db
-          .delete(gradeLines)
-          .where(inArray(gradeLines.takingId, takingIds));
-        await db
-          .delete(studentAnswers)
-          .where(inArray(studentAnswers.takingId, takingIds));
-        await db
-          .delete(assignmentTakings)
-          .where(inArray(assignmentTakings.id, takingIds));
+      const enrolledByCourse = new Map<string, string[]>();
+      for (const row of enrollmentRows) {
+        const list = enrolledByCourse.get(row.courseId) ?? [];
+        list.push(row.studentUserId);
+        enrolledByCourse.set(row.courseId, list);
       }
-      await db
-        .delete(questions)
-        .where(inArray(questions.assignmentId, assignmentIds));
-      await db
-        .delete(assignments)
-        .where(inArray(assignments.id, assignmentIds));
+
+      const partitioned = partitionCoursesForStudentDeletion(
+        legacyCourseIds.map((id) => ({
+          id,
+          enrollmentStudentIds: enrolledByCourse.get(id) ?? [],
+        })),
+        student.id,
+      );
+      courseIds = partitioned.deleteCourseIds;
+
+      if (partitioned.clearLegacyStudentCourseIds.length > 0) {
+        await tx
+          .update(courses)
+          .set({ studentUserId: null })
+          .where(inArray(courses.id, partitioned.clearLegacyStudentCourseIds));
+      }
     }
 
-    await db.delete(notes).where(inArray(notes.courseId, courseIds));
-    await db.delete(lessons).where(inArray(lessons.courseId, courseIds));
-    await db.delete(courses).where(inArray(courses.id, courseIds));
-  }
+    if (courseIds.length > 0) {
+      const courseAssignments = await tx
+        .select({ id: assignments.id })
+        .from(assignments)
+        .where(inArray(assignments.courseId, courseIds));
+      const assignmentIds = courseAssignments.map((a) => a.id);
 
-  const remainingTakings = await db
-    .select({ id: assignmentTakings.id })
-    .from(assignmentTakings)
-    .where(eq(assignmentTakings.studentUserId, student.id));
-  if (remainingTakings.length > 0) {
-    const ids = remainingTakings.map((t) => t.id);
-    await db.delete(gradeLines).where(inArray(gradeLines.takingId, ids));
-    await db.delete(studentAnswers).where(inArray(studentAnswers.takingId, ids));
-    await db
-      .delete(assignmentTakings)
-      .where(inArray(assignmentTakings.id, ids));
-  }
+      if (assignmentIds.length > 0) {
+        const takings = await tx
+          .select({ id: assignmentTakings.id })
+          .from(assignmentTakings)
+          .where(inArray(assignmentTakings.assignmentId, assignmentIds));
+        const takingIds = takings.map((t) => t.id);
 
-  const authoredNotes = await db
-    .select({ id: notes.id })
-    .from(notes)
-    .where(eq(notes.authorUserId, student.id));
-  if (authoredNotes.length > 0) {
-    const nIds = authoredNotes.map((n) => n.id);
-    await db.delete(noteTagLinks).where(inArray(noteTagLinks.noteId, nIds));
-    await db.delete(notes).where(inArray(notes.id, nIds));
-  }
-  await db.delete(noteTags).where(eq(noteTags.authorUserId, student.id));
-  await db
-    .delete(calendarEvents)
-    .where(eq(calendarEvents.studentUserId, student.id));
+        if (takingIds.length > 0) {
+          await tx
+            .delete(gradeLines)
+            .where(inArray(gradeLines.takingId, takingIds));
+          await tx
+            .delete(studentAnswers)
+            .where(inArray(studentAnswers.takingId, takingIds));
+          await tx
+            .delete(assignmentTakings)
+            .where(inArray(assignmentTakings.id, takingIds));
+        }
+        await tx
+          .delete(questions)
+          .where(inArray(questions.assignmentId, assignmentIds));
+        await tx
+          .delete(assignments)
+          .where(inArray(assignments.id, assignmentIds));
+      }
 
-  await db.delete(users).where(eq(users.id, student.id));
+      await tx.delete(notes).where(inArray(notes.courseId, courseIds));
+      await tx.delete(lessons).where(inArray(lessons.courseId, courseIds));
+      await tx.delete(courses).where(inArray(courses.id, courseIds));
+    }
+
+    const remainingTakings = await tx
+      .select({ id: assignmentTakings.id })
+      .from(assignmentTakings)
+      .where(eq(assignmentTakings.studentUserId, student.id));
+    if (remainingTakings.length > 0) {
+      const ids = remainingTakings.map((t) => t.id);
+      await tx.delete(gradeLines).where(inArray(gradeLines.takingId, ids));
+      await tx
+        .delete(studentAnswers)
+        .where(inArray(studentAnswers.takingId, ids));
+      await tx
+        .delete(assignmentTakings)
+        .where(inArray(assignmentTakings.id, ids));
+    }
+
+    const authoredNotes = await tx
+      .select({ id: notes.id })
+      .from(notes)
+      .where(eq(notes.authorUserId, student.id));
+    if (authoredNotes.length > 0) {
+      const nIds = authoredNotes.map((n) => n.id);
+      await tx.delete(noteTagLinks).where(inArray(noteTagLinks.noteId, nIds));
+      await tx.delete(notes).where(inArray(notes.id, nIds));
+    }
+    await tx.delete(noteTags).where(eq(noteTags.authorUserId, student.id));
+    await tx
+      .delete(calendarEvents)
+      .where(eq(calendarEvents.studentUserId, student.id));
+
+    await tx.delete(users).where(eq(users.id, student.id));
+  });
   return { ok: true };
 }
