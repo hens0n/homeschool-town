@@ -17,6 +17,7 @@ import {
 } from "@/domain/courses";
 import type { ReportPeriodDto } from "@/domain/gradebook";
 import type { NoteItem, NoteTag } from "@/domain/notes";
+import { isUuid } from "@/domain/uuid";
 import {
   getLessonForParent,
   getLessonForStudent,
@@ -255,6 +256,7 @@ export default async function LessonPage({
     params,
     searchParams,
   ]);
+  if (!isUuid(courseId) || !isUuid(lessonId)) notFound();
   const activeTab = parseLessonTab(query.tab);
 
   if (session.role === "parent") {

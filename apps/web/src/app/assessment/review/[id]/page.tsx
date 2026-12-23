@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { GradeAssessmentForm } from "@/components/grade-assessment/grade-assessment-form";
 import { StudentShell } from "@/components/student-shell";
+import { isUuid } from "@/domain/uuid";
 import { readSession } from "@/auth/session";
 import {
   getGradeAssessment,
@@ -20,6 +21,7 @@ export default async function ReviewAssessmentPage({
   if (!session) redirect("/auth");
 
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   if (session.role === "student") {
     const review = await getStudentReviewAssessment(id, session.userId);

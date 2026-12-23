@@ -91,12 +91,25 @@ export async function assignBookForHousehold(
     .limit(1);
   if (!parent || parent.role !== "parent") return false;
 
+  const [student] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(
+        eq(users.id, studentUserId),
+        eq(users.householdId, parent.householdId),
+        eq(users.role, "student"),
+      ),
+    )
+    .limit(1);
+  if (!student) return false;
+
   await db
     .insert(bookAssignments)
     .values({
       householdId: parent.householdId,
       bookId,
-      studentUserId,
+      studentUserId: student.id,
     })
     .onConflictDoNothing({
       target: [

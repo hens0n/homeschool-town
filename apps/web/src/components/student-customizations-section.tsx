@@ -28,15 +28,18 @@ export function StudentCustomizationsSection({
   );
   const [workAhead, setWorkAhead] = useState(initialSettings.workAhead);
   const [showTimer, setShowTimer] = useState(initialSettings.showTimer);
-  const [assessmentPassword, setAssessmentPassword] = useState(
-    initialSettings.assessmentPassword,
+  const [assessmentPassword, setAssessmentPassword] = useState("");
+  const [hasAssessmentPassword, setHasAssessmentPassword] = useState(
+    initialSettings.hasAssessmentPassword,
   );
+  const [clearAssessmentPassword, setClearAssessmentPassword] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function handleSave(event: React.FormEvent) {
     event.preventDefault();
     setStatus(null);
+    const trimmedPassword = assessmentPassword.trim();
     startTransition(async () => {
       const result = await updateStudentCustomizationsAction({
         studentId,
@@ -47,8 +50,21 @@ export function StudentCustomizationsSection({
         allowSeeGrades,
         workAhead,
         showTimer,
-        assessmentPassword,
+        ...(clearAssessmentPassword
+          ? { clearAssessmentPassword: true }
+          : trimmedPassword.length > 0
+            ? { assessmentPassword: trimmedPassword }
+            : {}),
       });
+      if (result.ok) {
+        if (clearAssessmentPassword) {
+          setHasAssessmentPassword(false);
+          setClearAssessmentPassword(false);
+        } else if (trimmedPassword.length > 0) {
+          setHasAssessmentPassword(true);
+        }
+        setAssessmentPassword("");
+      }
       setStatus(result.ok ? "Student customizations saved." : result.error);
     });
   }
@@ -129,14 +145,46 @@ export function StudentCustomizationsSection({
           >
             Student Assessment Password (used when per-student mode is active)
           </label>
-          <input
-            id="student-assessment-password"
-            type="text"
-            value={assessmentPassword}
-            onChange={(e) => setAssessmentPassword(e.target.value)}
-            placeholder="Optional student password"
-            className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
-          />
+          <div className="mt-1 flex gap-2">
+            <input
+              id="student-assessment-password"
+              type="password"
+              value={assessmentPassword}
+              onChange={(e) => {
+                setAssessmentPassword(e.target.value);
+                if (e.target.value.length > 0) {
+                  setClearAssessmentPassword(false);
+                }
+              }}
+              placeholder={
+                hasAssessmentPassword && !clearAssessmentPassword
+                  ? "Enter new password (leave blank to keep current)"
+                  : "Optional student password"
+              }
+              className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+            />
+            {hasAssessmentPassword ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAssessmentPassword("");
+                  setClearAssessmentPassword(true);
+                }}
+                className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+          {hasAssessmentPassword && !clearAssessmentPassword ? (
+            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+              A student assessment password is currently set.
+            </p>
+          ) : clearAssessmentPassword ? (
+            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+              Password will be cleared when you save.
+            </p>
+          ) : null}
         </div>
 
         <div className="flex items-center gap-3 pt-1">

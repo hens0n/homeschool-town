@@ -7,6 +7,7 @@ import { EditStudentButton } from "@/components/edit-student-button";
 import { StudentCoopAheSection } from "@/components/student-coop-ahe-section";
 import { StudentCustomizationsSection } from "@/components/student-customizations-section";
 import { appendStudentParam } from "@/domain/student-filter";
+import { isUuid } from "@/domain/uuid";
 import { listCourseProgressOverview } from "@/server/dashboard";
 import { getHouseholdStudentProfile } from "@/server/profile";
 import { getUserSettings } from "@/server/settings";
@@ -18,6 +19,7 @@ type Props = {
 export default async function StudentProfileDetailPage({ params }: Props) {
   const session = await requireParent();
   const { studentId } = await params;
+  if (!isUuid(studentId)) notFound();
   const student = await getHouseholdStudentProfile(session.userId, studentId);
 
   if (!student) {

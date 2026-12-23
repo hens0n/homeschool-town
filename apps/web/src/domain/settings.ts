@@ -14,7 +14,7 @@ export type UserSettingsDto = {
   colorTheme: ColorThemeOption;
   timeTracking: boolean;
   assessmentPasswordMode: AssessmentPasswordMode;
-  assessmentPassword: string;
+  hasAssessmentPassword: boolean;
   lateLessonsAlert: boolean;
   upcomingAssessmentsAlert: boolean;
   allowImmediateReview: boolean;
@@ -29,7 +29,7 @@ export const DEFAULT_USER_SETTINGS: UserSettingsDto = {
   colorTheme: "default",
   timeTracking: true,
   assessmentPasswordMode: "none",
-  assessmentPassword: "",
+  hasAssessmentPassword: false,
   lateLessonsAlert: true,
   upcomingAssessmentsAlert: true,
   allowImmediateReview: false,
@@ -58,23 +58,21 @@ export function parseAssessmentPasswordMode(
 }
 
 /**
- * Resolve the required assessment password for a student based on parent mode
- * and optional per-student password. Returns null when no password is required.
+ * Resolve which assessment password (if any) applies to a student based on
+ * parent mode and whether a password has been configured.
  */
 export function resolveRequiredAssessmentPassword(
   parentSettings: Pick<
     UserSettingsDto,
-    "assessmentPasswordMode" | "assessmentPassword"
+    "assessmentPasswordMode" | "hasAssessmentPassword"
   >,
-  studentSettings: Pick<UserSettingsDto, "assessmentPassword">,
-): string | null {
+  studentSettings: Pick<UserSettingsDto, "hasAssessmentPassword">,
+): "parent" | "student" | null {
   if (parentSettings.assessmentPasswordMode === "same") {
-    const pw = parentSettings.assessmentPassword.trim();
-    return pw.length > 0 ? pw : null;
+    return parentSettings.hasAssessmentPassword ? "parent" : null;
   }
   if (parentSettings.assessmentPasswordMode === "per_student") {
-    const pw = studentSettings.assessmentPassword.trim();
-    return pw.length > 0 ? pw : null;
+    return studentSettings.hasAssessmentPassword ? "student" : null;
   }
   return null;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { hashPassword, verifyPassword } from "@/auth/password";
 import { clearSession, createSession } from "@/auth/session";
 import { db } from "@/db/client";
@@ -89,7 +90,7 @@ export async function registerParentAction(input: {
   }
 
   const fullName = `${parsed.data.firstName} ${parsed.data.lastName}`;
-  const accountNumber = `ht-${Date.now().toString().slice(-8)}`;
+  const accountNumber = `ht-${randomInt(10_000_000, 100_000_000)}`;
   const passwordHash = await hashPassword(parsed.data.password);
 
   let createdId: string;

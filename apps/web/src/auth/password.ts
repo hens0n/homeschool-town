@@ -1,4 +1,9 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 
 const scryptAsync = promisify(scrypt);
@@ -23,4 +28,20 @@ export async function verifyPassword(
   const derived = (await scryptAsync(password, salt, expected.length)) as Buffer;
   if (derived.length !== expected.length) return false;
   return timingSafeEqual(derived, expected);
+}
+
+/**
+ * Verifies a user-supplied secret against either an scrypt hash or a legacy
+ * plaintext value without leaking length via timing.
+ */
+export async function verifyAssessmentSecret(
+  candidate: string,
+  stored: string,
+): Promise<boolean> {
+  if (stored.startsWith("scrypt:")) {
+    return verifyPassword(candidate, stored);
+  }
+  const a = createHash("sha256").update(candidate).digest();
+  const b = createHash("sha256").update(stored).digest();
+  return timingSafeEqual(a, b);
 }

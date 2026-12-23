@@ -1,14 +1,22 @@
 "use server";
 
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { requireStudent } from "@/auth/session";
 import { submitStudentAssessment } from "@/server/student-assignments";
-import { redirect } from "next/navigation";
+
+const takingIdSchema = z.string().uuid();
 
 export async function submitStudentAssessmentAction(
   takingId: string,
   formData: FormData,
 ): Promise<void> {
   const session = await requireStudent();
+  const parsedTakingId = takingIdSchema.safeParse(takingId);
+  if (!parsedTakingId.success) {
+    throw new Error("Invalid assessment");
+  }
+
   const answers: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("answer_")) {
@@ -17,7 +25,7 @@ export async function submitStudentAssessmentAction(
   }
 
   const result = await submitStudentAssessment(
-    takingId,
+    parsedTakingId.data,
     session.userId,
     answers,
   );

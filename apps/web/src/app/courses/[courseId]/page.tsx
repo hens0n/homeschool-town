@@ -27,6 +27,7 @@ import {
   parentCourseGradebookLabel,
 } from "@/domain/gradebook";
 import { parseCourseDetailTab } from "@/domain/notes";
+import { isUuid } from "@/domain/uuid";
 import {
   getCourseForParent,
   listEnrollmentsForCourse,
@@ -47,6 +48,7 @@ export default async function CourseDetailPage({
 }: CourseDetailPageProps) {
   const session = await requireParent();
   const [{ courseId }, query] = await Promise.all([params, searchParams]);
+  if (!isUuid(courseId)) notFound();
   const activeTab = parseCourseDetailTab(query.tab);
   const course = await getCourseForParent(session.userId, courseId);
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StudentShell } from "@/components/student-shell";
 import { StudentTakeForm } from "@/components/student-take-form";
+import { isUuid } from "@/domain/uuid";
 import { requireStudent } from "@/auth/session";
 import { getStudentTakeAssessment } from "@/server/student-assignments";
 
@@ -10,6 +11,7 @@ type Props = { params: Promise<{ id: string }> };
 export default async function TakeAssessmentPage({ params }: Props) {
   const session = await requireStudent();
   const { id } = await params;
+  if (!isUuid(id)) notFound();
   const assessment = await getStudentTakeAssessment(id, session.userId);
   if (!assessment) notFound();
 

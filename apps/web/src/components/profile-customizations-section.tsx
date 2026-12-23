@@ -22,9 +22,11 @@ export function ProfileCustomizationsSection({
   const [assessmentPasswordMode, setAssessmentPasswordMode] = useState(
     initialSettings.assessmentPasswordMode,
   );
-  const [assessmentPassword, setAssessmentPassword] = useState(
-    initialSettings.assessmentPassword,
+  const [assessmentPassword, setAssessmentPassword] = useState("");
+  const [hasAssessmentPassword, setHasAssessmentPassword] = useState(
+    initialSettings.hasAssessmentPassword,
   );
+  const [clearAssessmentPassword, setClearAssessmentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -32,16 +34,31 @@ export function ProfileCustomizationsSection({
   function handleSave(event: React.FormEvent) {
     event.preventDefault();
     setStatus(null);
+    const trimmedPassword = assessmentPassword.trim();
     startTransition(async () => {
       const result = await updateProfileCustomizationsAction({
         fontSize,
         colorTheme,
         timeTracking,
         ...(isParent
-          ? { assessmentPasswordMode, assessmentPassword }
+          ? {
+              assessmentPasswordMode,
+              ...(clearAssessmentPassword
+                ? { clearAssessmentPassword: true }
+                : trimmedPassword.length > 0
+                  ? { assessmentPassword: trimmedPassword }
+                  : {}),
+            }
           : {}),
       });
       if (result.ok) {
+        if (clearAssessmentPassword) {
+          setHasAssessmentPassword(false);
+          setClearAssessmentPassword(false);
+        } else if (trimmedPassword.length > 0) {
+          setHasAssessmentPassword(true);
+        }
+        setAssessmentPassword("");
         setStatus("Customizations saved.");
         router.refresh();
       } else {
@@ -202,8 +219,17 @@ export function ProfileCustomizationsSection({
                     id="shared-assessment-password"
                     type={showPassword ? "text" : "password"}
                     value={assessmentPassword}
-                    onChange={(e) => setAssessmentPassword(e.target.value)}
-                    placeholder="Enter password"
+                    onChange={(e) => {
+                      setAssessmentPassword(e.target.value);
+                      if (e.target.value.length > 0) {
+                        setClearAssessmentPassword(false);
+                      }
+                    }}
+                    placeholder={
+                      hasAssessmentPassword && !clearAssessmentPassword
+                        ? "Enter new password (leave blank to keep current)"
+                        : "Enter password"
+                    }
                     className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
                   />
                   <button
@@ -215,12 +241,24 @@ export function ProfileCustomizationsSection({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAssessmentPassword("")}
+                    onClick={() => {
+                      setAssessmentPassword("");
+                      setClearAssessmentPassword(true);
+                    }}
                     className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
                   >
                     Clear
                   </button>
                 </div>
+                {hasAssessmentPassword && !clearAssessmentPassword ? (
+                  <p className="text-xs text-black/60 dark:text-white/60">
+                    A shared assessment password is currently set.
+                  </p>
+                ) : clearAssessmentPassword ? (
+                  <p className="text-xs text-black/60 dark:text-white/60">
+                    Password will be cleared when you save.
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

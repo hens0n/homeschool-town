@@ -196,20 +196,33 @@ export async function enrollStudentInCourseAction(input: {
   return created;
 }
 
+const courseStatusSchema = z.enum(["active", "completed", "unassigned"]);
+const updateEnrollmentStatusSchema = z.object({
+  enrollmentId: z.string().uuid(),
+  courseId: z.string().uuid(),
+  status: courseStatusSchema,
+});
+const removeEnrollmentSchema = z.object({
+  enrollmentId: z.string().uuid(),
+  courseId: z.string().uuid(),
+});
+const courseIdSchema = z.string().uuid();
+
 export async function updateEnrollmentStatusAction(input: {
   enrollmentId: string;
   courseId: string;
   status: "active" | "completed" | "unassigned";
 }): Promise<void> {
   const session = await requireParent();
+  const parsed = updateEnrollmentStatusSchema.parse(input);
   const ok = await updateEnrollmentStatusForParent(
     session.userId,
-    z.string().uuid().parse(input.enrollmentId),
-    input.status,
+    parsed.enrollmentId,
+    parsed.status,
   );
   if (!ok) throw new Error("Enrollment not found");
 
-  revalidateCourseSurfaces(input.courseId);
+  revalidateCourseSurfaces(parsed.courseId);
 }
 
 export async function removeEnrollmentAction(input: {
@@ -217,13 +230,14 @@ export async function removeEnrollmentAction(input: {
   courseId: string;
 }): Promise<void> {
   const session = await requireParent();
+  const parsed = removeEnrollmentSchema.parse(input);
   const ok = await removeEnrollmentForParent(
     session.userId,
-    z.string().uuid().parse(input.enrollmentId),
+    parsed.enrollmentId,
   );
   if (!ok) throw new Error("Enrollment not found");
 
-  revalidateCourseSurfaces(input.courseId, {
+  revalidateCourseSurfaces(parsed.courseId, {
     includePlanner: true,
     includeCalendar: true,
   });
@@ -234,9 +248,19 @@ export async function updateCourseStatusAction(
   status: "active" | "completed" | "unassigned",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await requireParent();
-  const ok = await updateCourseStatusForParent(session.userId, courseId, status);
+  const parsedCourseId = courseIdSchema.safeParse(courseId);
+  const parsedStatus = courseStatusSchema.safeParse(status);
+  if (!parsedCourseId.success || !parsedStatus.success) {
+    return { ok: false, error: "Invalid course status update" };
+  }
+
+  const ok = await updateCourseStatusForParent(
+    session.userId,
+    parsedCourseId.data,
+    parsedStatus.data,
+  );
   if (!ok) return { ok: false, error: "Course not found" };
 
-  revalidateCourseSurfaces(courseId);
+  revalidateCourseSurfaces(parsedCourseId.data);
   return { ok: true };
 }

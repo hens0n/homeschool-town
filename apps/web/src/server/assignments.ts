@@ -242,12 +242,16 @@ export async function saveInlineGradesForParent(
   updates: Array<{ takingId: string; pointsEarned: number }>,
 ): Promise<void> {
   const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
+    .select({
+      householdId: users.householdId,
+      role: users.role,
+      canGrade: users.canGrade,
+    })
     .from(users)
     .where(eq(users.id, parentUserId))
     .limit(1);
 
-  if (!parent || parent.role !== "parent") return;
+  if (!parent || parent.role !== "parent" || !parent.canGrade) return;
 
   await db.transaction(async (tx) => {
     for (const update of updates) {

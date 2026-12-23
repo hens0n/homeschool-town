@@ -4,6 +4,7 @@ import { requireParent } from "@/auth/session";
 import { AppShell } from "@/components/app-shell";
 import { CoursePlannerWorkspace } from "@/components/course-planner-workspace";
 import { formatISODate } from "@/domain/calendar";
+import { isUuid } from "@/domain/uuid";
 import {
   getCourseForParent,
   listEnrollmentsForCourse,
@@ -21,6 +22,7 @@ export default async function CoursePlannerPage({
 }: CoursePlannerPageProps) {
   const session = await requireParent();
   const [{ courseId }, query] = await Promise.all([params, searchParams]);
+  if (!isUuid(courseId)) notFound();
   const course = await getCourseForParent(session.userId, courseId);
 
   if (!course) {

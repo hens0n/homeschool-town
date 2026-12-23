@@ -142,30 +142,53 @@ export async function updateStudentProfileAction(input: {
   return result;
 }
 
+const profileCustomizationsSchema = z.object({
+  fontSize: z.string().max(32),
+  colorTheme: z.string().max(64),
+  timeTracking: z.boolean(),
+  assessmentPasswordMode: z.string().max(32).optional(),
+  assessmentPassword: z.string().max(200).optional(),
+  clearAssessmentPassword: z.boolean().optional(),
+});
+
 export async function updateProfileCustomizationsAction(input: {
   fontSize: string;
   colorTheme: string;
   timeTracking: boolean;
   assessmentPasswordMode?: string;
   assessmentPassword?: string;
+  clearAssessmentPassword?: boolean;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await readSession();
   if (!session) redirect("/auth");
 
+  const parsed = profileCustomizationsSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid customization settings",
+    };
+  }
+
   const patch: Parameters<typeof upsertUserSettings>[1] = {
-    fontSize: parseFontSize(input.fontSize),
-    colorTheme: parseColorTheme(input.colorTheme),
-    timeTracking: Boolean(input.timeTracking),
+    fontSize: parseFontSize(parsed.data.fontSize),
+    colorTheme: parseColorTheme(parsed.data.colorTheme),
+    timeTracking: parsed.data.timeTracking,
   };
 
   if (session.role === "parent") {
-    if (input.assessmentPasswordMode !== undefined) {
+    if (parsed.data.assessmentPasswordMode !== undefined) {
       patch.assessmentPasswordMode = parseAssessmentPasswordMode(
-        input.assessmentPasswordMode,
+        parsed.data.assessmentPasswordMode,
       );
     }
-    if (input.assessmentPassword !== undefined) {
-      patch.assessmentPassword = input.assessmentPassword.trim();
+    if (parsed.data.clearAssessmentPassword) {
+      patch.assessmentPassword = null;
+    } else if (
+      parsed.data.assessmentPassword !== undefined &&
+      parsed.data.assessmentPassword.trim().length > 0
+    ) {
+      patch.assessmentPassword = parsed.data.assessmentPassword.trim();
     }
   }
 
@@ -174,6 +197,19 @@ export async function updateProfileCustomizationsAction(input: {
   revalidatePath("/profile");
   return { ok: true };
 }
+
+const studentCustomizationsSchema = z.object({
+  studentId: z.string().uuid(),
+  lateLessonsAlert: z.boolean(),
+  upcomingAssessmentsAlert: z.boolean(),
+  allowImmediateReview: z.boolean(),
+  enableAllReviewByParent: z.boolean(),
+  allowSeeGrades: z.boolean(),
+  workAhead: z.boolean(),
+  showTimer: z.boolean(),
+  assessmentPassword: z.string().max(200).optional(),
+  clearAssessmentPassword: z.boolean().optional(),
+});
 
 export async function updateStudentCustomizationsAction(input: {
   studentId: string;
@@ -184,25 +220,43 @@ export async function updateStudentCustomizationsAction(input: {
   allowSeeGrades: boolean;
   workAhead: boolean;
   showTimer: boolean;
-  assessmentPassword: string;
+  assessmentPassword?: string;
+  clearAssessmentPassword?: boolean;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const session = await requireParent();
+  const parsed = studentCustomizationsSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid student settings",
+    };
+  }
+
   const student = await getHouseholdStudentProfile(
     session.userId,
-    input.studentId,
+    parsed.data.studentId,
   );
   if (!student) return { ok: false, error: "Student not found" };
 
-  await upsertUserSettings(student.id, {
-    lateLessonsAlert: Boolean(input.lateLessonsAlert),
-    upcomingAssessmentsAlert: Boolean(input.upcomingAssessmentsAlert),
-    allowImmediateReview: Boolean(input.allowImmediateReview),
-    enableAllReviewByParent: Boolean(input.enableAllReviewByParent),
-    allowSeeGrades: Boolean(input.allowSeeGrades),
-    workAhead: Boolean(input.workAhead),
-    showTimer: Boolean(input.showTimer),
-    assessmentPassword: input.assessmentPassword.trim(),
-  });
+  const patch: Parameters<typeof upsertUserSettings>[1] = {
+    lateLessonsAlert: parsed.data.lateLessonsAlert,
+    upcomingAssessmentsAlert: parsed.data.upcomingAssessmentsAlert,
+    allowImmediateReview: parsed.data.allowImmediateReview,
+    enableAllReviewByParent: parsed.data.enableAllReviewByParent,
+    allowSeeGrades: parsed.data.allowSeeGrades,
+    workAhead: parsed.data.workAhead,
+    showTimer: parsed.data.showTimer,
+  };
+  if (parsed.data.clearAssessmentPassword) {
+    patch.assessmentPassword = null;
+  } else if (
+    parsed.data.assessmentPassword !== undefined &&
+    parsed.data.assessmentPassword.trim().length > 0
+  ) {
+    patch.assessmentPassword = parsed.data.assessmentPassword.trim();
+  }
+
+  await upsertUserSettings(student.id, patch);
   revalidatePath(`/profile/student/${student.id}`);
   revalidatePath("/student/assignments");
   return { ok: true };

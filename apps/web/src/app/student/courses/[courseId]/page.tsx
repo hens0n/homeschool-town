@@ -14,6 +14,7 @@ import {
   studentCourseGradebookLabel,
 } from "@/domain/gradebook";
 import { parseCourseDetailTab } from "@/domain/notes";
+import { isUuid } from "@/domain/uuid";
 import {
   getCourseForStudent,
   listLessonsForStudentCourse,
@@ -31,6 +32,7 @@ export default async function StudentCourseDetailPage({
 }: Props) {
   const session = await requireStudent();
   const [{ courseId }, query] = await Promise.all([params, searchParams]);
+  if (!isUuid(courseId)) notFound();
   const activeTab = parseCourseDetailTab(query.tab);
   const course = await getCourseForStudent(session.userId, courseId);
   if (!course) notFound();

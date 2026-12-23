@@ -17,6 +17,7 @@ import {
   takingInReportPeriod,
 } from "@/domain/gradebook";
 import type { GradebookTab } from "@/domain/types";
+import { isUuid } from "@/domain/uuid";
 import {
   getCourseGradeSettings,
   getGradebookCourse,
@@ -47,6 +48,7 @@ export default async function GradebookDetailPage({
 }: Props) {
   const session = await requireParent();
   const { courseId } = await params;
+  if (!isUuid(courseId)) notFound();
   const { tab: tabParam, period: periodParam } = await searchParams;
   const tab = parseTab(tabParam);
   const course = await getGradebookCourse(session.userId, courseId);

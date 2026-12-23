@@ -7,27 +7,41 @@ import {
 } from "@/domain/settings";
 
 describe("settings & assessment review rules", () => {
-  it("resolves assessment password across none, same, and per_student modes", () => {
+  it("resolves assessment password source across none, same, and per_student modes", () => {
     expect(
       resolveRequiredAssessmentPassword(
-        { assessmentPasswordMode: "none", assessmentPassword: "secret" },
-        { assessmentPassword: "child" },
+        { assessmentPasswordMode: "none", hasAssessmentPassword: true },
+        { hasAssessmentPassword: true },
       ),
     ).toBeNull();
 
     expect(
       resolveRequiredAssessmentPassword(
-        { assessmentPasswordMode: "same", assessmentPassword: "  family123  " },
-        { assessmentPassword: "child" },
+        { assessmentPasswordMode: "same", hasAssessmentPassword: true },
+        { hasAssessmentPassword: false },
       ),
-    ).toBe("family123");
+    ).toBe("parent");
 
     expect(
       resolveRequiredAssessmentPassword(
-        { assessmentPasswordMode: "per_student", assessmentPassword: "family" },
-        { assessmentPassword: "  student99 " },
+        { assessmentPasswordMode: "same", hasAssessmentPassword: false },
+        { hasAssessmentPassword: true },
       ),
-    ).toBe("student99");
+    ).toBeNull();
+
+    expect(
+      resolveRequiredAssessmentPassword(
+        { assessmentPasswordMode: "per_student", hasAssessmentPassword: true },
+        { hasAssessmentPassword: true },
+      ),
+    ).toBe("student");
+
+    expect(
+      resolveRequiredAssessmentPassword(
+        { assessmentPasswordMode: "per_student", hasAssessmentPassword: true },
+        { hasAssessmentPassword: false },
+      ),
+    ).toBeNull();
   });
 
   it("gates student review state by flow, status, and allowImmediateReview", () => {

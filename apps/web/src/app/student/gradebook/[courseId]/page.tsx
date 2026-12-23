@@ -10,6 +10,7 @@ import {
   studentGradebookBackLabel,
 } from "@/domain/gradebook";
 import type { GradebookTab } from "@/domain/types";
+import { isUuid } from "@/domain/uuid";
 import {
   getGradebookCourseForStudent,
   listGradebookTakingsForStudent,
@@ -50,6 +51,7 @@ export default async function StudentGradebookDetailPage({
     );
   }
   const { courseId } = await params;
+  if (!isUuid(courseId)) notFound();
   const { tab: tabParam } = await searchParams;
   const tab = parseTab(tabParam);
   const course = await getGradebookCourseForStudent(session.userId, courseId);
