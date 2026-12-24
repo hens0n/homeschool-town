@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readSession, requireParent } from "@/auth/session";
+import { revalidateLibrarySurfaces } from "@/server/revalidate";
 import {
   assignBookForHousehold,
   saveBookReaderState,
@@ -36,7 +36,7 @@ export async function assignBookAction(
     parsedStudentId.data,
   );
   if (ok) {
-    revalidatePath("/etextbooks");
+    revalidateLibrarySurfaces();
   }
   return { ok };
 }
@@ -58,7 +58,7 @@ export async function unassignBookAction(
     parsedStudentId.data,
   );
   if (ok) {
-    revalidatePath("/etextbooks");
+    revalidateLibrarySurfaces();
   }
   return { ok };
 }
@@ -81,7 +81,6 @@ export async function saveBookReaderStateAction(input: {
   const updated = await saveBookReaderState(session.userId, parsed.data);
   if (!updated) return { ok: false };
 
-  revalidatePath(`/etextbooks/reader/${parsed.data.bookId}`);
-  revalidatePath("/etextbooks");
+  revalidateLibrarySurfaces(parsed.data.bookId);
   return { ok: true, ...updated };
 }

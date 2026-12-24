@@ -7,6 +7,7 @@ import {
   resolveLessonDueDate,
   type EffectiveCourseStudentEntry,
 } from "@/domain/courses";
+import { loadUserContext } from "@/server/auth-context";
 
 export { resolveLessonDueDate };
 
@@ -91,16 +92,7 @@ export async function resolveHouseholdCourseStudents(
 
 const cachedStudentEffectiveCourses = cache(
   async (studentUserId: string): Promise<EffectiveCourseStudentEntry[]> => {
-    const [student] = await db
-      .select({
-        id: users.id,
-        householdId: users.householdId,
-        role: users.role,
-      })
-      .from(users)
-      .where(eq(users.id, studentUserId))
-      .limit(1);
-
+    const student = await loadUserContext(studentUserId);
     if (!student || student.role !== "student") return [];
 
     return cachedHouseholdCourseStudents(student.householdId, student.id);

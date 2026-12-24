@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import { grantRetakeForParent } from "@/server/grant-retake";
+import { revalidateGradingSurfaces } from "@/server/revalidate";
 
 const takingIdSchema = z.string().uuid();
 
@@ -18,13 +18,7 @@ export async function grantRetakeAction(
 
   const result = await grantRetakeForParent(session.userId, parsed.data);
   if (result.ok) {
-    revalidatePath("/assignments");
-    revalidatePath("/student/assignments");
-    revalidatePath("/gradebook");
-    revalidatePath("/student/gradebook");
-    revalidatePath("/dashboard");
-    revalidatePath("/student/dashboard");
-    revalidatePath("/alerts");
+    revalidateGradingSurfaces();
   }
   return result;
 }

@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
+import { revalidatePlannerSurfaces } from "@/server/revalidate";
 import {
   PLAN_GRADE_LEVELS,
   PLANNED_COURSE_STATUSES,
@@ -130,7 +130,7 @@ export async function saveHighSchoolPlanSettingsAction(input: {
   const session = await requireParent();
   const parsed = saveSettingsSchema.parse(input);
   const plan = await saveHighSchoolPlanSettings(session.userId, parsed);
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -145,7 +145,7 @@ export async function applyTrackPresetAction(input: {
     parsed.studentUserId,
     parsed.presetKey,
   );
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -156,7 +156,7 @@ export async function saveHighSchoolMilestonesAction(input: {
   const session = await requireParent();
   const parsed = saveMilestonesSchema.parse(input);
   const plan = await saveHighSchoolMilestones(session.userId, parsed);
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -173,7 +173,7 @@ export async function addPlannedCourseAction(input: {
   const session = await requireParent();
   const parsed = addPlannedCourseSchema.parse(input);
   const plan = await addPlannedCourseForStudent(session.userId, parsed);
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -190,7 +190,7 @@ export async function updatePlannedCourseAction(input: {
   const session = await requireParent();
   const parsed = updatePlannedCourseSchema.parse(input);
   const plan = await updatePlannedCourseForStudent(session.userId, parsed);
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -205,7 +205,7 @@ export async function deletePlannedCourseAction(input: {
     parsed.studentUserId,
     parsed.plannedCourseId,
   );
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return plan;
 }
 
@@ -219,7 +219,7 @@ export async function createPoolCourseAction(input: {
   const session = await requireParent();
   const parsed = createPoolCourseSchema.parse(input);
   const pool = await createPoolCourseForHousehold(session.userId, parsed);
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return pool;
 }
 
@@ -232,6 +232,6 @@ export async function deletePoolCourseAction(input: {
     session.userId,
     parsed.poolCourseId,
   );
-  revalidatePath("/planner");
+  revalidatePlannerSurfaces();
   return pool;
 }

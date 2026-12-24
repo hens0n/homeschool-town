@@ -10,25 +10,16 @@ import {
   courses,
   gradeLines,
   questions,
-  users,
 } from "@/db/schema";
+import { gradingParentContext } from "@/server/auth-context";
 import { parseGradeSubmission } from "@/server/parse-grade-submission";
 
 async function assertParentOwnsTaking(
   parentUserId: string,
   takingId: string,
 ): Promise<{ assignmentId: string }> {
-  const [parent] = await db
-    .select({
-      householdId: users.householdId,
-      canGrade: users.canGrade,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent" || !parent.canGrade) {
+  const parent = await gradingParentContext(parentUserId);
+  if (!parent) {
     throw new Error("Unauthorized");
   }
 

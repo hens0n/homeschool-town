@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
+import { revalidateSchoolYearSurfaces } from "@/server/revalidate";
 import {
   createSchoolYearForParent,
   deleteSchoolYearForParent,
@@ -31,8 +31,7 @@ export async function createSchoolYearAction(input: {
   const created = await createSchoolYearForParent(session.userId, parsed);
   if (!created) throw new Error("Could not create school year");
 
-  revalidatePath("/profile");
-  revalidatePath("/courses");
+  revalidateSchoolYearSurfaces();
   return created;
 }
 
@@ -42,8 +41,7 @@ export async function setActiveSchoolYearAction(schoolYearId: string) {
   const ok = await setActiveSchoolYearForParent(session.userId, id);
   if (!ok) throw new Error("School year not found");
 
-  revalidatePath("/profile");
-  revalidatePath("/courses");
+  revalidateSchoolYearSurfaces();
 }
 
 export async function deleteSchoolYearAction(schoolYearId: string) {
@@ -52,6 +50,5 @@ export async function deleteSchoolYearAction(schoolYearId: string) {
   const ok = await deleteSchoolYearForParent(session.userId, id);
   if (!ok) throw new Error("School year not found");
 
-  revalidatePath("/profile");
-  revalidatePath("/courses");
+  revalidateSchoolYearSurfaces();
 }

@@ -2,6 +2,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { bookAssignments, users } from "@/db/schema";
 import { LIBRARY_BOOKS, type LibraryBook } from "@/domain/library";
+import {
+  householdIdForParent,
+  loadUserContext,
+} from "@/server/auth-context";
 
 export type EnrichedLibraryBook = LibraryBook & {
   assignedStudentIds: string[];
@@ -13,12 +17,7 @@ export type EnrichedLibraryBook = LibraryBook & {
 export async function listLibraryBooksForUser(
   userId: string,
 ): Promise<EnrichedLibraryBook[]> {
-  const [user] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-
+  const user = await loadUserContext(userId);
   if (!user) return [];
 
   const rows = await db
@@ -84,12 +83,8 @@ export async function assignBookForHousehold(
   bookId: string,
   studentUserId: string,
 ): Promise<boolean> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  if (!parent || parent.role !== "parent") return false;
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return false;
 
   const [student] = await db
     .select({ id: users.id })
@@ -97,7 +92,7 @@ export async function assignBookForHousehold(
     .where(
       and(
         eq(users.id, studentUserId),
-        eq(users.householdId, parent.householdId),
+        eq(users.householdId, householdId),
         eq(users.role, "student"),
       ),
     )
@@ -107,7 +102,7 @@ export async function assignBookForHousehold(
   await db
     .insert(bookAssignments)
     .values({
-      householdId: parent.householdId,
+      householdId,
       bookId,
       studentUserId: student.id,
     })
@@ -126,18 +121,14 @@ export async function unassignBookForHousehold(
   bookId: string,
   studentUserId: string,
 ): Promise<boolean> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  if (!parent || parent.role !== "parent") return false;
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return false;
 
   await db
     .delete(bookAssignments)
     .where(
       and(
-        eq(bookAssignments.householdId, parent.householdId),
+        eq(bookAssignments.householdId, householdId),
         eq(bookAssignments.bookId, bookId),
         eq(bookAssignments.studentUserId, studentUserId),
       ),
@@ -154,11 +145,7 @@ export async function saveBookReaderState(
     bookmarks: number[];
   },
 ): Promise<{ readSeconds: number; lastPage: number; bookmarks: number[] } | null> {
-  const [user] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const user = await loadUserContext(userId);
   if (!user) return null;
 
   const safePage = Math.max(1, Math.min(200, Math.round(input.lastPage)));

@@ -21,6 +21,10 @@ import {
 } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
 import {
+  gradingParentContext,
+  householdIdForParent,
+} from "@/server/auth-context";
+import {
   loadScheduledDueDateMap,
   resolveLessonDueDate,
 } from "@/server/course-enrollments";
@@ -55,13 +59,8 @@ export async function listTakingsForParentByTabs(
   };
   if (tabs.length === 0) return result;
 
-  const [parent] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent) return result;
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return result;
 
   const rows = await db
     .select({
@@ -87,10 +86,10 @@ export async function listTakingsForParentByTabs(
     .where(
       studentUserId
         ? and(
-            eq(courses.householdId, parent.householdId),
+            eq(courses.householdId, householdId),
             eq(assignmentTakings.studentUserId, studentUserId),
           )
-        : eq(courses.householdId, parent.householdId),
+        : eq(courses.householdId, householdId),
     );
 
   if (rows.length === 0) return result;
@@ -241,17 +240,8 @@ export async function saveInlineGradesForParent(
   parentUserId: string,
   updates: Array<{ takingId: string; pointsEarned: number }>,
 ): Promise<void> {
-  const [parent] = await db
-    .select({
-      householdId: users.householdId,
-      role: users.role,
-      canGrade: users.canGrade,
-    })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent" || !parent.canGrade) return;
+  const parent = await gradingParentContext(parentUserId);
+  if (!parent) return;
 
   await db.transaction(async (tx) => {
     for (const update of updates) {

@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
+import { revalidateGradebookCourseSurfaces } from "@/server/revalidate";
 import {
   createReportPeriodForCourse,
   deleteReportPeriodForCourse,
@@ -40,7 +40,7 @@ export async function createReportPeriodAction(input: {
     },
   );
   if (res.ok) {
-    revalidatePath(`/gradebook/${parsed.data.courseId}`);
+    revalidateGradebookCourseSurfaces(parsed.data.courseId);
   }
   return res;
 }
@@ -62,5 +62,5 @@ export async function deleteReportPeriodAction(
     parsed.courseId,
     parsed.periodId,
   );
-  revalidatePath(`/gradebook/${parsed.courseId}`);
+  revalidateGradebookCourseSurfaces(parsed.courseId);
 }

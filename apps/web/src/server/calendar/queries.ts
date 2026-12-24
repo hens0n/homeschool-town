@@ -8,10 +8,12 @@ import {
   courses,
   lessonSchedules,
   lessons,
-  users,
 } from "@/db/schema";
 import { lessonIsSkipped } from "@/domain/calendar";
-import { householdIdForParent } from "@/server/auth-context";
+import {
+  householdIdForParent,
+  loadUserContext,
+} from "@/server/auth-context";
 import { resolveHouseholdCourseStudents } from "@/server/course-enrollments";
 import type {
   CalendarCourseOption,
@@ -188,12 +190,7 @@ export async function listCalendarLessonsForStudent(
   from: string,
   to: string,
 ): Promise<CalendarLessonChip[]> {
-  const [student] = await db
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-
+  const student = await loadUserContext(studentUserId);
   if (!student || student.role !== "student") return [];
 
   const scheduledRows = await db
@@ -293,16 +290,7 @@ export async function listCalendarEventsForStudent(
   from: string,
   to: string,
 ): Promise<CalendarEventChip[]> {
-  const [student] = await db
-    .select({
-      id: users.id,
-      role: users.role,
-      householdId: users.householdId,
-    })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-
+  const student = await loadUserContext(studentUserId);
   if (!student || student.role !== "student") return [];
 
   return db

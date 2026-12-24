@@ -4,25 +4,16 @@ import {
   assignmentTakings,
   assignments,
   courses,
-  users,
 } from "@/db/schema";
 import { canSkipGradebookTaking } from "@/domain/assignments";
+import { gradingParentContext } from "@/server/auth-context";
 
 export async function skipTakingForParent(
   parentUserId: string,
   takingId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const [parent] = await db
-    .select({
-      householdId: users.householdId,
-      canGrade: users.canGrade,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent" || !parent.canGrade) {
+  const parent = await gradingParentContext(parentUserId);
+  if (!parent) {
     return { ok: false, error: "Unauthorized" };
   }
 

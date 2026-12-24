@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db/client";
-import { courses, lessonVideoProgress, lessons, users } from "@/db/schema";
+import { courses, lessonVideoProgress, lessons } from "@/db/schema";
+import { loadUserContext } from "@/server/auth-context";
 import { resolvePrimaryStudentForCourse } from "@/server/course-enrollments";
 
 export type LessonVideoDto = {
@@ -25,15 +26,7 @@ async function resolveVideoContext(
   videoDurationSeconds: number | null;
   targetStudentUserId: string | null;
 } | null> {
-  const [viewer] = await db
-    .select({
-      id: users.id,
-      householdId: users.householdId,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, viewerUserId))
-    .limit(1);
+  const viewer = await loadUserContext(viewerUserId);
   if (!viewer) return null;
 
   const [row] = await db

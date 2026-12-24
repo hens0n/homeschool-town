@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { MilestonesTab } from "@/components/high-school-planner/milestones-tab";
+import { PlanTab } from "@/components/high-school-planner/plan-tab";
+import { PoolTab } from "@/components/high-school-planner/pool-tab";
 import {
   ALABAMA_TRACK_PRESETS,
-  PLAN_GRADE_LEVELS,
-  SUBJECT_AREAS,
-  getSubjectAreaMeta,
   gradeLevelLabel,
   nextCourseStatus,
   summarizePlanCredits,
@@ -14,7 +14,6 @@ import {
   type PlanGradeLevel,
   type PlanMilestone,
   type PlannedCourse,
-  type PlannedCourseStatus,
   type PoolCourse,
   type SubjectAreaKey,
   type SubjectTargets,
@@ -41,22 +40,6 @@ type Props = {
   initialPlan: HighSchoolPlanRecord | null;
 };
 
-function statusLabel(status: PlannedCourseStatus): string {
-  if (status === "completed") return "Completed";
-  if (status === "in_progress") return "In Progress";
-  return "Planned";
-}
-
-function statusPillClasses(status: PlannedCourseStatus): string {
-  if (status === "completed") {
-    return "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300";
-  }
-  if (status === "in_progress") {
-    return "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300";
-  }
-  return "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300";
-}
-
 export function HighSchoolPlannerWorkspace({
   students,
   selectedStudentId,
@@ -70,7 +53,6 @@ export function HighSchoolPlannerWorkspace({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Editable plan settings state (credit targets per subject + track name + grad year)
   const [trackName, setTrackName] = useState(
     initialPlan?.trackName ?? ALABAMA_TRACK_PRESETS.alabama_option_a.name,
   );
@@ -82,7 +64,6 @@ export function HighSchoolPlannerWorkspace({
   );
   const [showTargetEditor, setShowTargetEditor] = useState(false);
 
-  // Add-course-to-plan state
   const [addingForGrade, setAddingForGrade] = useState<PlanGradeLevel | null>(null);
   const [selectedPoolId, setSelectedPoolId] = useState<string>("");
   const [customCourseTitle, setCustomCourseTitle] = useState("");
@@ -91,10 +72,9 @@ export function HighSchoolPlannerWorkspace({
   const [customCourseCredits, setCustomCourseCredits] = useState("1");
   const [customCourseNotes, setCustomCourseNotes] = useState("");
   const [showEighthGrade, setShowEighthGrade] = useState(
-    () => (initialPlan?.plannedCourses.some((c) => c.gradeLevel === 8) ?? false),
+    () => initialPlan?.plannedCourses.some((c) => c.gradeLevel === 8) ?? false,
   );
 
-  // Course pool form state
   const [poolFilterSubject, setPoolFilterSubject] = useState<string>("all");
   const [poolTitle, setPoolTitle] = useState("");
   const [poolSubject, setPoolSubject] = useState<SubjectAreaKey>("electives");
@@ -103,7 +83,6 @@ export function HighSchoolPlannerWorkspace({
   const [poolNotes, setPoolNotes] = useState("");
   const [poolAddGrade, setPoolAddGrade] = useState<PlanGradeLevel>(9);
 
-  // Milestones draft state
   const [milestonesDraft, setMilestonesDraft] = useState<PlanMilestone[]>(
     initialPlan?.milestones ?? [],
   );
@@ -397,18 +376,8 @@ export function HighSchoolPlannerWorkspace({
     handleSaveMilestones(next);
   }
 
-  const visibleGrades: PlanGradeLevel[] = showEighthGrade
-    ? [8, 9, 10, 11, 12]
-    : [9, 10, 11, 12];
-
-  const filteredPool =
-    poolFilterSubject === "all"
-      ? pool
-      : pool.filter((c) => c.subjectArea === poolFilterSubject);
-
   return (
     <div className="space-y-6">
-      {/* Child selector & plan header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-black/10 p-4 dark:border-white/10">
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-black/50 dark:text-white/50">
@@ -467,7 +436,6 @@ export function HighSchoolPlannerWorkspace({
         </div>
       </div>
 
-      {/* Feedback / Error banner */}
       {feedback ? (
         <div className="rounded-md border border-emerald-500/30 bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
           {feedback}
@@ -479,7 +447,6 @@ export function HighSchoolPlannerWorkspace({
         </div>
       ) : null}
 
-      {/* Section tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-black/10 pb-2 dark:border-white/10">
         {(
           [
@@ -506,642 +473,86 @@ export function HighSchoolPlannerWorkspace({
         ))}
       </div>
 
-      {/* TAB 1: 4-YEAR PLAN & CREDIT REQUIREMENTS */}
       {activeTab === "plan" ? (
-        <div className="space-y-6">
-          {/* Credit Requirements Progress + Tweak Panel */}
-          <section className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold">
-                  Credit Requirements ({selectedStudent?.name})
-                </h2>
-                <p className="text-xs text-black/60 dark:text-white/60">
-                  Starts with Alabama’s 24-credit diploma standard. Customize credits per subject area anytime.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleApplyPreset("alabama_option_a")}
-                  className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-                >
-                  Alabama Option A (24)
-                </button>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleApplyPreset("alabama_option_b")}
-                  className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-                >
-                  Alabama Option B Workforce (24)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowTargetEditor((v) => !v)}
-                  className="rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
-                >
-                  {showTargetEditor ? "Hide Editor" : "Customize Credits"}
-                </button>
-              </div>
-            </div>
-
-            {showTargetEditor ? (
-              <div className="mt-4 rounded-md border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block text-xs">
-                    <span className="font-medium text-black/70 dark:text-white/70">
-                      Plan / Track Name
-                    </span>
-                    <input
-                      type="text"
-                      value={trackName}
-                      onChange={(e) => setTrackName(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                    />
-                  </label>
-                  <label className="block text-xs">
-                    <span className="font-medium text-black/70 dark:text-white/70">
-                      Target Graduation Year (optional)
-                    </span>
-                    <input
-                      type="number"
-                      min={2020}
-                      max={2050}
-                      placeholder="e.g. 2030"
-                      value={graduationYearInput}
-                      onChange={(e) => setGraduationYearInput(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                    />
-                  </label>
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  {SUBJECT_AREAS.map((area) => (
-                    <label key={area.key} className="block text-xs">
-                      <span className="font-medium text-black/80 dark:text-white/80">
-                        {area.shortLabel}
-                      </span>
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        max="20"
-                        value={targetsDraft[area.key]}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          setTargetsDraft((prev) => ({
-                            ...prev,
-                            [area.key]: Number.isFinite(val) && val >= 0 ? val : 0,
-                          }));
-                        }}
-                        className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                      />
-                    </label>
-                  ))}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-xs text-black/60 dark:text-white/60">
-                    Total Target Credits: <strong>{summary.totalTarget}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={handleSaveSettings}
-                    className="rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                  >
-                    {isPending ? "Saving…" : "Save Requirements"}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            {/* Subject progress bars */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {summary.subjects.map((sub) => {
-                const pct =
-                  sub.target > 0
-                    ? Math.min(100, Math.round((sub.total / sub.target) * 100))
-                    : 100;
-                return (
-                  <div
-                    key={sub.key}
-                    className="rounded-md border border-black/10 p-3 dark:border-white/10"
-                  >
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span>{sub.shortLabel}</span>
-                      <span
-                        className={
-                          sub.met
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : "text-black/70 dark:text-white/70"
-                        }
-                      >
-                        {sub.total} / {sub.target}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                      <div
-                        className={
-                          sub.met
-                            ? "h-full rounded-full bg-emerald-500"
-                            : "h-full rounded-full bg-blue-500"
-                        }
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <div className="mt-1 text-[11px] text-black/50 dark:text-white/50">
-                      {sub.met
-                        ? "Requirement met"
-                        : `${sub.remaining} credit${sub.remaining === 1 ? "" : "s"} needed`}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 4-Year Grid Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">4-Year Course Plan</h2>
-            <label className="inline-flex items-center gap-2 text-xs text-black/70 dark:text-white/70">
-              <input
-                type="checkbox"
-                checked={showEighthGrade}
-                onChange={(e) => setShowEighthGrade(e.target.checked)}
-              />
-              Show 8th Grade (Prior HS Credit, e.g. Algebra I)
-            </label>
-          </div>
-
-          {/* Grade Columns */}
-          <div className="grid gap-4 md:grid-cols-2">
-            {visibleGrades.map((grade) => {
-              const gradeCourses = plan.plannedCourses.filter(
-                (c) => c.gradeLevel === grade,
-              );
-              const gradeCredits = summary.creditsByGrade[grade];
-              const isAddingHere = addingForGrade === grade;
-
-              return (
-                <div
-                  key={grade}
-                  className="flex flex-col rounded-lg border border-black/10 p-4 dark:border-white/10"
-                >
-                  <div className="flex items-center justify-between border-b border-black/10 pb-2 dark:border-white/10">
-                    <div>
-                      <h3 className="text-sm font-semibold">
-                        {gradeLevelLabel(grade)}
-                      </h3>
-                      <p className="text-xs text-black/55 dark:text-white/55">
-                        {gradeCredits} credit{gradeCredits === 1 ? "" : "s"} planned
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingForGrade(isAddingHere ? null : grade);
-                        setSelectedPoolId("");
-                        setCustomCourseTitle("");
-                      }}
-                      className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-                    >
-                      {isAddingHere ? "Cancel" : "+ Add Course"}
-                    </button>
-                  </div>
-
-                  {isAddingHere ? (
-                    <div className="mt-3 space-y-2.5 rounded-md border border-blue-500/30 bg-blue-50/40 p-3 text-xs dark:bg-blue-950/20">
-                      <label className="block">
-                        <span className="font-medium">Pick from Course Pool</span>
-                        <select
-                          value={selectedPoolId}
-                          onChange={(e) => setSelectedPoolId(e.target.value)}
-                          className="mt-1 w-full rounded-md border border-black/15 bg-background px-2 py-1.5 text-sm dark:border-white/15"
-                        >
-                          <option value="">— Or enter a custom course below —</option>
-                          {pool.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title} ({getSubjectAreaMeta(p.subjectArea).shortLabel} ·{" "}
-                              {p.defaultCredits} cr)
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      {!selectedPoolId ? (
-                        <div className="space-y-2 border-t border-black/10 pt-2 dark:border-white/10">
-                          <input
-                            type="text"
-                            placeholder="Custom course title (e.g. Dual Enrollment Calc)"
-                            value={customCourseTitle}
-                            onChange={(e) => setCustomCourseTitle(e.target.value)}
-                            className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                          />
-                          <div className="grid grid-cols-2 gap-2">
-                            <select
-                              value={customCourseSubject}
-                              onChange={(e) =>
-                                setCustomCourseSubject(
-                                  e.target.value as SubjectAreaKey,
-                                )
-                              }
-                              className="rounded-md border border-black/15 bg-background px-2 py-1.5 text-sm dark:border-white/15"
-                            >
-                              {SUBJECT_AREAS.map((s) => (
-                                <option key={s.key} value={s.key}>
-                                  {s.shortLabel}
-                                </option>
-                              ))}
-                            </select>
-                            <input
-                              type="number"
-                              step="0.25"
-                              min="0.25"
-                              max="10"
-                              value={customCourseCredits}
-                              onChange={(e) =>
-                                setCustomCourseCredits(e.target.value)
-                              }
-                              placeholder="Credits"
-                              className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                            />
-                          </div>
-                          <input
-                            type="text"
-                            placeholder="Optional notes"
-                            value={customCourseNotes}
-                            onChange={(e) => setCustomCourseNotes(e.target.value)}
-                            className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-                          />
-                        </div>
-                      ) : null}
-
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          disabled={isPending}
-                          onClick={() => handleAddCourseToPlan(grade)}
-                          className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-                        >
-                          Add to {gradeLevelLabel(grade)}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="mt-3 space-y-2">
-                    {gradeCourses.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-black/45 dark:text-white/45">
-                        No courses planned yet for this grade.
-                      </p>
-                    ) : (
-                      gradeCourses.map((course) => {
-                        const meta = getSubjectAreaMeta(course.subjectArea);
-                        return (
-                          <div
-                            key={course.id}
-                            className="rounded-md border border-black/10 p-2.5 text-sm dark:border-white/10"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="font-medium">{course.title}</div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-black/60 dark:text-white/60">
-                                  <span>{meta.shortLabel}</span>
-                                  <span>·</span>
-                                  <span>{course.credits} cr</span>
-                                </div>
-                                {course.notes ? (
-                                  <div className="mt-1 text-xs text-black/50 dark:text-white/50">
-                                    {course.notes}
-                                  </div>
-                                ) : null}
-                              </div>
-
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleCycleStatus(course)}
-                                title="Click to change status"
-                                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${statusPillClasses(course.status)}`}
-                              >
-                                {statusLabel(course.status)}
-                              </button>
-                            </div>
-
-                            <div className="mt-2 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-xs dark:border-white/5">
-                              <select
-                                aria-label={`Move ${course.title} to grade`}
-                                value={course.gradeLevel}
-                                disabled={isPending}
-                                onChange={(e) =>
-                                  handleMoveGrade(
-                                    course,
-                                    Number(e.target.value) as PlanGradeLevel,
-                                  )
-                                }
-                                className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
-                              >
-                                {PLAN_GRADE_LEVELS.map((g) => (
-                                  <option key={g} value={g}>
-                                    {g === 8 ? "8th (Prior)" : `${g}th Grade`}
-                                  </option>
-                                ))}
-                              </select>
-                              <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleDeletePlannedCourse(course)}
-                                className="text-xs text-red-600 hover:underline dark:text-red-400"
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <PlanTab
+          studentName={selectedStudent?.name}
+          plan={plan}
+          pool={pool}
+          summary={summary}
+          isPending={isPending}
+          trackName={trackName}
+          onTrackNameChange={setTrackName}
+          graduationYearInput={graduationYearInput}
+          onGraduationYearChange={setGraduationYearInput}
+          targetsDraft={targetsDraft}
+          onTargetsDraftChange={setTargetsDraft}
+          showTargetEditor={showTargetEditor}
+          onToggleTargetEditor={() => setShowTargetEditor((v) => !v)}
+          onApplyPreset={handleApplyPreset}
+          onSaveSettings={handleSaveSettings}
+          showEighthGrade={showEighthGrade}
+          onShowEighthGradeChange={setShowEighthGrade}
+          addingForGrade={addingForGrade}
+          onToggleAddForGrade={(grade) => {
+            setAddingForGrade(grade);
+            setSelectedPoolId("");
+            setCustomCourseTitle("");
+          }}
+          selectedPoolId={selectedPoolId}
+          onSelectedPoolIdChange={setSelectedPoolId}
+          customCourseTitle={customCourseTitle}
+          onCustomCourseTitleChange={setCustomCourseTitle}
+          customCourseSubject={customCourseSubject}
+          onCustomCourseSubjectChange={setCustomCourseSubject}
+          customCourseCredits={customCourseCredits}
+          onCustomCourseCreditsChange={setCustomCourseCredits}
+          customCourseNotes={customCourseNotes}
+          onCustomCourseNotesChange={setCustomCourseNotes}
+          onAddCourseToPlan={handleAddCourseToPlan}
+          onCycleStatus={handleCycleStatus}
+          onMoveGrade={handleMoveGrade}
+          onDeletePlannedCourse={handleDeletePlannedCourse}
+        />
       ) : null}
 
-      {/* TAB 2: HOUSEHOLD COURSE POOL */}
       {activeTab === "pool" ? (
-        <div className="space-y-6">
-          <form
-            onSubmit={handleCreatePoolCourse}
-            className="rounded-lg border border-black/10 p-4 dark:border-white/10"
-          >
-            <h2 className="text-base font-semibold">Add Course to Pool</h2>
-            <p className="text-xs text-black/60 dark:text-white/60">
-              Courses in your pool can be reused when planning high school for any of your children.
-            </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-4">
-              <input
-                type="text"
-                required
-                placeholder="Course title (e.g. Apologia Biology)"
-                value={poolTitle}
-                onChange={(e) => setPoolTitle(e.target.value)}
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm sm:col-span-2 dark:border-white/15"
-              />
-              <select
-                value={poolSubject}
-                onChange={(e) => setPoolSubject(e.target.value as SubjectAreaKey)}
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-              >
-                {SUBJECT_AREAS.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.shortLabel}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                step="0.25"
-                min="0.25"
-                max="10"
-                value={poolCredits}
-                onChange={(e) => setPoolCredits(e.target.value)}
-                placeholder="Credits"
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-              />
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-4">
-              <select
-                value={poolRecGrade}
-                onChange={(e) => setPoolRecGrade(e.target.value)}
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-              >
-                <option value="">Any Grade</option>
-                {PLAN_GRADE_LEVELS.map((g) => (
-                  <option key={g} value={g}>
-                    Recommended: {g === 8 ? "8th" : `${g}th`}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                placeholder="Optional notes (curriculum, dual enrollment, etc.)"
-                value={poolNotes}
-                onChange={(e) => setPoolNotes(e.target.value)}
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm sm:col-span-2 dark:border-white/15"
-              />
-              <button
-                type="submit"
-                disabled={isPending}
-                className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                Add to Pool
-              </button>
-            </div>
-          </form>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-medium text-black/60 dark:text-white/60">
-                Filter subject:
-              </span>
-              <select
-                value={poolFilterSubject}
-                onChange={(e) => setPoolFilterSubject(e.target.value)}
-                className="rounded-md border border-black/15 bg-background px-2.5 py-1 text-sm dark:border-white/15"
-              >
-                <option value="all">All Subjects ({pool.length})</option>
-                {SUBJECT_AREAS.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-black/60 dark:text-white/60">
-                Quick-add to {selectedStudent?.name}’s:
-              </span>
-              <select
-                value={poolAddGrade}
-                onChange={(e) =>
-                  setPoolAddGrade(Number(e.target.value) as PlanGradeLevel)
-                }
-                className="rounded-md border border-black/15 bg-background px-2 py-1 text-sm dark:border-white/15"
-              >
-                {PLAN_GRADE_LEVELS.map((g) => (
-                  <option key={g} value={g}>
-                    {g === 8 ? "8th Grade" : `${g}th Grade`}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/10">
-            {filteredPool.length === 0 ? (
-              <div className="p-6 text-center text-sm text-black/50 dark:text-white/50">
-                No courses in this subject yet. Add one above.
-              </div>
-            ) : (
-              filteredPool.map((course) => {
-                const meta = getSubjectAreaMeta(course.subjectArea);
-                return (
-                  <div
-                    key={course.id}
-                    className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm"
-                  >
-                    <div>
-                      <div className="font-medium">{course.title}</div>
-                      <div className="text-xs text-black/60 dark:text-white/60">
-                        {meta.label} · {course.defaultCredits} credit
-                        {course.defaultCredits === 1 ? "" : "s"}
-                        {course.recommendedGrade
-                          ? ` · Suggested ${course.recommendedGrade}th`
-                          : ""}
-                        {course.notes ? ` · ${course.notes}` : ""}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() =>
-                          handleQuickAddFromPool(course, poolAddGrade)
-                        }
-                        className="rounded-md border border-blue-600/40 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
-                      >
-                        + Add to {poolAddGrade}th
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleDeletePoolCourse(course)}
-                        className="text-xs text-red-600 hover:underline dark:text-red-400"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <PoolTab
+          studentName={selectedStudent?.name}
+          pool={pool}
+          isPending={isPending}
+          poolFilterSubject={poolFilterSubject}
+          onPoolFilterSubjectChange={setPoolFilterSubject}
+          poolTitle={poolTitle}
+          onPoolTitleChange={setPoolTitle}
+          poolSubject={poolSubject}
+          onPoolSubjectChange={setPoolSubject}
+          poolCredits={poolCredits}
+          onPoolCreditsChange={setPoolCredits}
+          poolRecGrade={poolRecGrade}
+          onPoolRecGradeChange={setPoolRecGrade}
+          poolNotes={poolNotes}
+          onPoolNotesChange={setPoolNotes}
+          poolAddGrade={poolAddGrade}
+          onPoolAddGradeChange={setPoolAddGrade}
+          onCreatePoolCourse={handleCreatePoolCourse}
+          onQuickAddFromPool={handleQuickAddFromPool}
+          onDeletePoolCourse={handleDeletePoolCourse}
+        />
       ) : null}
 
-      {/* TAB 3: GRADUATION MILESTONES */}
       {activeTab === "milestones" ? (
-        <div className="space-y-6">
-          <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold">
-                  Graduation Milestones ({selectedStudent?.name})
-                </h2>
-                <p className="text-xs text-black/60 dark:text-white/60">
-                  Track non-credit checkpoints like ACT/SAT scores, Alabama CCR indicators, Civics exam, FAFSA, and service hours.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleSaveMilestones(milestonesDraft)}
-                className="rounded-md bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {isPending ? "Saving…" : "Save Milestones"}
-              </button>
-            </div>
-
-            <div className="mt-4 divide-y divide-black/10 dark:divide-white/10">
-              {milestonesDraft.map((item, idx) => (
-                <div key={item.id} className="py-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <label className="flex items-center gap-2.5 text-sm font-medium">
-                      <input
-                        type="checkbox"
-                        checked={item.completed}
-                        onChange={(e) => {
-                          const next = milestonesDraft.map((m, i) =>
-                            i === idx ? { ...m, completed: e.target.checked } : m,
-                          );
-                          setMilestonesDraft(next);
-                        }}
-                      />
-                      <span
-                        className={
-                          item.completed
-                            ? "line-through text-black/50 dark:text-white/50"
-                            : ""
-                        }
-                      >
-                        {item.label}
-                      </span>
-                      <span className="rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-normal text-black/60 dark:bg-white/10 dark:text-white/60">
-                        {item.category}
-                      </span>
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = milestonesDraft.filter((_, i) => i !== idx);
-                        handleSaveMilestones(next);
-                      }}
-                      className="text-xs text-red-600 hover:underline dark:text-red-400"
-                    >
-                      Remove
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="Add score, date, or notes…"
-                    value={item.notes}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setMilestonesDraft((prev) =>
-                        prev.map((m, i) => (i === idx ? { ...m, notes: val } : m)),
-                      );
-                    }}
-                    className="mt-2 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-xs dark:border-white/15"
-                  />
-                </div>
-              ))}
-            </div>
-
-            <form
-              onSubmit={handleAddMilestone}
-              className="mt-4 flex flex-wrap gap-2 border-t border-black/10 pt-4 dark:border-white/10"
-            >
-              <input
-                type="text"
-                placeholder="Add custom milestone (e.g. Dual Enrollment Orientation)"
-                value={newMilestoneLabel}
-                onChange={(e) => setNewMilestoneLabel(e.target.value)}
-                className="flex-1 rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-              />
-              <input
-                type="text"
-                placeholder="Category"
-                value={newMilestoneCategory}
-                onChange={(e) => setNewMilestoneCategory(e.target.value)}
-                className="w-36 rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
-              />
-              <button
-                type="submit"
-                disabled={isPending}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-              >
-                + Add Milestone
-              </button>
-            </form>
-          </div>
-        </div>
+        <MilestonesTab
+          studentName={selectedStudent?.name}
+          milestonesDraft={milestonesDraft}
+          onMilestonesDraftChange={setMilestonesDraft}
+          newMilestoneLabel={newMilestoneLabel}
+          onNewMilestoneLabelChange={setNewMilestoneLabel}
+          newMilestoneCategory={newMilestoneCategory}
+          onNewMilestoneCategoryChange={setNewMilestoneCategory}
+          isPending={isPending}
+          onSaveMilestones={handleSaveMilestones}
+          onAddMilestone={handleAddMilestone}
+        />
       ) : null}
     </div>
   );

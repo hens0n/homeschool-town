@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { canGrantRetake } from "@/domain/assignments";
 import { canStudentReviewTaking } from "@/domain/settings";
+import { gradingParentContext } from "@/server/auth-context";
 import { getUserSettings } from "@/server/settings";
 
 export type StudentReviewAssessmentDto = {
@@ -59,17 +60,8 @@ export async function getGradeAssessment(
   parentUserId: string,
   mode: "grade" | "review",
 ): Promise<GradeAssessmentDto | null> {
-  const [parent] = await db
-    .select({
-      householdId: users.householdId,
-      canGrade: users.canGrade,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent" || !parent.canGrade) {
+  const parent = await gradingParentContext(parentUserId);
+  if (!parent) {
     return null;
   }
 

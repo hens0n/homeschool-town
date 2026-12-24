@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readSession } from "@/auth/session";
+import { revalidateVideoSurfaces } from "@/server/revalidate";
 import {
   recordLessonVideoProgress,
   type LessonVideoDto,
@@ -41,7 +41,6 @@ export async function recordLessonVideoProgressAction(input: {
 
   if (!updated) return { ok: false, error: "Lesson video not found" };
 
-  revalidatePath(`/courses/${parsed.data.courseId}/${parsed.data.lessonId}`);
-  revalidatePath("/reports");
+  revalidateVideoSurfaces(parsed.data.courseId, parsed.data.lessonId);
   return { ok: true, video: updated };
 }

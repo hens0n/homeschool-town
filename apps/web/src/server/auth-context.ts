@@ -40,3 +40,15 @@ export const householdIdForParent = cache(
     return user.householdId;
   },
 );
+
+/**
+ * Request-cached lookup for a parent user with grading privileges.
+ * Returns null if the user does not exist, is not a parent, or cannot grade.
+ */
+export const gradingParentContext = cache(
+  async (parentUserId: string): Promise<UserContext | null> => {
+    const user = await loadUserContext(parentUserId);
+    if (!user || user.role !== "parent" || !user.canGrade) return null;
+    return user;
+  },
+);

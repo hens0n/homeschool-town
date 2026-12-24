@@ -8,8 +8,8 @@ import {
   lessonVideoProgress,
   lessons,
   questions,
-  users,
 } from "@/db/schema";
+import { householdIdForParent } from "@/server/auth-context";
 import { resolveHouseholdCourseStudents } from "@/server/course-enrollments";
 import {
   lessonProgressPercent,
@@ -44,18 +44,13 @@ export async function getParentDateRangeReport(
   to: string,
   studentId?: string | null,
 ): Promise<ParentMonthReport> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent") {
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) {
     return { lessons: [], assignments: [], videos: [] };
   }
 
   const effectiveEntries = await resolveHouseholdCourseStudents(
-    parent.householdId,
+    householdId,
     { studentUserId: studentId },
   );
   if (effectiveEntries.length === 0) {

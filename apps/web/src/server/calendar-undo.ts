@@ -6,8 +6,8 @@ import {
   courses,
   lessonSchedules,
   lessons,
-  users,
 } from "@/db/schema";
+import { householdIdForParent } from "@/server/auth-context";
 
 export type LessonDateSnapshot = {
   lessonId: string;
@@ -37,17 +37,13 @@ export async function recordCalendarOperation(
 export async function getLastCalendarOperationForParent(
   parentUserId: string,
 ): Promise<LastCalendarOperation | null> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  if (!parent || parent.role !== "parent") return null;
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return null;
 
   const [row] = await db
     .select({ id: calendarOperations.id, label: calendarOperations.label })
     .from(calendarOperations)
-    .where(eq(calendarOperations.householdId, parent.householdId))
+    .where(eq(calendarOperations.householdId, householdId))
     .orderBy(desc(calendarOperations.createdAt))
     .limit(1);
 
@@ -57,17 +53,13 @@ export async function getLastCalendarOperationForParent(
 export async function undoLastCalendarOperationForParent(
   parentUserId: string,
 ): Promise<{ undoneLabel: string; restoredCount: number } | null> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-  if (!parent || parent.role !== "parent") return null;
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) return null;
 
   const [row] = await db
     .select()
     .from(calendarOperations)
-    .where(eq(calendarOperations.householdId, parent.householdId))
+    .where(eq(calendarOperations.householdId, householdId))
     .orderBy(desc(calendarOperations.createdAt))
     .limit(1);
 
@@ -84,7 +76,7 @@ export async function undoLastCalendarOperationForParent(
   const householdCourses = await db
     .select({ id: courses.id })
     .from(courses)
-    .where(eq(courses.householdId, parent.householdId));
+    .where(eq(courses.householdId, householdId));
   const householdCourseIds = householdCourses.map((c) => c.id);
 
   await db.transaction(async (tx) => {

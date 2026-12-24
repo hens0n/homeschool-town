@@ -1,13 +1,13 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import { db } from "@/db/client";
 import { households } from "@/db/schema";
 import { parseColorTheme, parseFontSize } from "@/domain/settings";
 import { getSessionUser } from "@/server/profile";
+import { revalidateProfileSurfaces } from "@/server/revalidate";
 import { upsertUserSettings } from "@/server/settings";
 
 const finishWizardSchema = z.object({
@@ -52,9 +52,6 @@ export async function finishWizardAction(input: {
     timeTracking: parsed.data.timeTracking,
   });
 
-  revalidatePath("/", "layout");
-  revalidatePath("/wizard");
-  revalidatePath("/profile");
-  revalidatePath("/dashboard");
+  revalidateProfileSurfaces({ includeLayout: true, includeWizard: true });
   return { ok: true };
 }

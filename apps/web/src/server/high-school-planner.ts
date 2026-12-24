@@ -27,6 +27,7 @@ import {
   type SubjectTargets,
   type TrackPresetKey,
 } from "@/domain/high-school-planner";
+import { householdIdForParent } from "@/server/auth-context";
 
 export type PlannerStudentOption = {
   id: string;
@@ -41,16 +42,11 @@ export type HighSchoolPlannerWorkspaceData = {
 };
 
 async function requireParentHousehold(parentUserId: string): Promise<string> {
-  const [parent] = await db
-    .select({ householdId: users.householdId, role: users.role })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent") {
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) {
     throw new Error("Parent authorization required");
   }
-  return parent.householdId;
+  return householdId;
 }
 
 async function assertStudentInHousehold(

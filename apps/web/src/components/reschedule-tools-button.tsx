@@ -2,26 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type {
+  StudentOption,
+  ToolKey,
+} from "@/components/reschedule-tools/shared-fields";
+import {
+  CatchUpForm,
+  NonSchoolDayForm,
+  ShiftCourseForm,
+  ShiftEarlyForm,
+} from "@/components/reschedule-tools/tool-forms";
+import { ToolHub } from "@/components/reschedule-tools/tool-hub";
 import type { CalendarCourseOption } from "@/server/calendar";
 import { rescheduleToolsAction } from "@/server/calendar-actions";
-
-type StudentOption = {
-  id: string;
-  name: string;
-};
-
-type ToolKey =
-  | "hub"
-  | "catch_up"
-  | "shift_early"
-  | "non_school_day"
-  | "shift_course";
 
 type RescheduleToolsButtonProps = {
   defaultDate: string;
   students: StudentOption[];
   courses: CalendarCourseOption[];
   defaultStudentId?: string | null;
+};
+
+const DIALOG_TITLES: Record<ToolKey, string> = {
+  hub: "Reschedule Tools",
+  catch_up: "Catch Up All Late Lessons",
+  shift_early: "Shift Lessons Completed Early",
+  non_school_day: "Shift to a Non-School Day",
+  shift_course: "Shift Course Lessons",
 };
 
 export function RescheduleToolsButton({
@@ -49,19 +56,30 @@ export function RescheduleToolsButton({
 
   const studentCourses = courses.filter((c) => c.studentUserId === studentId);
 
-  function openHub() {
-    setTool("hub");
-    setStudentId(defaultStudentId ?? students[0]?.id ?? "");
-    setTargetDate(defaultDate);
+  function resetFields(nextStudentId?: string) {
+    if (nextStudentId !== undefined) {
+      setStudentId(nextStudentId);
+    }
     setCatchUpAck(false);
     setSelectedCourseIds([]);
     setFromDate("");
     setToDate("");
     setCourseId("");
+    setTargetDate(defaultDate);
     setStartDate(defaultDate);
     setDestinationDate("");
     setError(null);
+  }
+
+  function openHub() {
+    setTool("hub");
+    resetFields(defaultStudentId ?? students[0]?.id ?? "");
     setOpen(true);
+  }
+
+  function selectTool(next: ToolKey) {
+    resetFields();
+    setTool(next);
   }
 
   function handleStudentChange(nextStudentId: string) {
@@ -76,30 +94,13 @@ export function RescheduleToolsButton({
     );
   }
 
-  function selectTool(next: ToolKey) {
-    setError(null);
-    setCatchUpAck(false);
-    setSelectedCourseIds([]);
-    setFromDate("");
-    setToDate("");
-    setCourseId("");
-    setTargetDate(defaultDate);
-    setStartDate(defaultDate);
-    setDestinationDate("");
-    setTool(next);
-  }
-
-  function submitCatchUp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!studentId || !catchUpAck) return;
+  function runReschedule(
+    payload: Parameters<typeof rescheduleToolsAction>[0],
+  ) {
     setError(null);
     startTransition(async () => {
       try {
-        await rescheduleToolsAction({
-          mode: "catch_up",
-          studentUserId: studentId,
-          targetDate,
-        });
+        await rescheduleToolsAction(payload);
         setOpen(false);
         router.refresh();
       } catch (err) {
@@ -110,86 +111,7 @@ export function RescheduleToolsButton({
     });
   }
 
-  function submitShiftEarly(e: React.FormEvent) {
-    e.preventDefault();
-    if (!studentId || selectedCourseIds.length === 0) return;
-    setError(null);
-    startTransition(async () => {
-      try {
-        await rescheduleToolsAction({
-          mode: "shift_early",
-          studentUserId: studentId,
-          courseIds: selectedCourseIds,
-          targetDate,
-        });
-        setOpen(false);
-        router.refresh();
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not reschedule lessons",
-        );
-      }
-    });
-  }
-
-  function submitNonSchoolDay(e: React.FormEvent) {
-    e.preventDefault();
-    if (!studentId || !fromDate || !toDate || selectedCourseIds.length === 0) {
-      return;
-    }
-    setError(null);
-    startTransition(async () => {
-      try {
-        await rescheduleToolsAction({
-          mode: "non_school_day",
-          studentUserId: studentId,
-          courseIds: selectedCourseIds,
-          fromDate,
-          toDate,
-        });
-        setOpen(false);
-        router.refresh();
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not reschedule lessons",
-        );
-      }
-    });
-  }
-
-  function submitShiftCourse(e: React.FormEvent) {
-    e.preventDefault();
-    if (!studentId || !courseId || !startDate || !destinationDate) return;
-    setError(null);
-    startTransition(async () => {
-      try {
-        await rescheduleToolsAction({
-          mode: "shift_course",
-          studentUserId: studentId,
-          courseId,
-          startDate,
-          destinationDate,
-        });
-        setOpen(false);
-        router.refresh();
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not reschedule lessons",
-        );
-      }
-    });
-  }
-
-  const dialogTitle =
-    tool === "hub"
-      ? "Reschedule Tools"
-      : tool === "catch_up"
-        ? "Catch Up All Late Lessons"
-        : tool === "shift_early"
-          ? "Shift Lessons Completed Early"
-          : tool === "non_school_day"
-            ? "Shift to a Non-School Day"
-            : "Shift Course Lessons";
+  const dialogTitle = DIALOG_TITLES[tool];
 
   return (
     <>
@@ -225,483 +147,127 @@ export function RescheduleToolsButton({
             </div>
 
             {tool === "hub" ? (
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center justify-between gap-3 rounded-md border border-black/10 p-3 dark:border-white/15">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Catch Up All Late Lessons
-                    </p>
-                    <p className="text-xs text-black/60 dark:text-white/60">
-                      Shift incomplete lessons before a target date forward to
-                      catch up.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectTool("catch_up")}
-                    className="shrink-0 rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Catch Me Up
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 rounded-md border border-black/10 p-3 dark:border-white/15">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Shift Lessons Completed Early
-                    </p>
-                    <p className="text-xs text-black/60 dark:text-white/60">
-                      Pull upcoming incomplete lessons earlier for selected
-                      courses.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectTool("shift_early")}
-                    className="shrink-0 rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Shift Completed Lessons
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 rounded-md border border-black/10 p-3 dark:border-white/15">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Shift to a Non-School Day
-                    </p>
-                    <p className="text-xs text-black/60 dark:text-white/60">
-                      Move lessons from one date to a new school day.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectTool("non_school_day")}
-                    className="shrink-0 rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Create New School Day
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 rounded-md border border-black/10 p-3 dark:border-white/15">
-                  <div>
-                    <p className="text-sm font-medium">Shift Course Lessons</p>
-                    <p className="text-xs text-black/60 dark:text-white/60">
-                      Move a course’s lessons starting from a date to a new
-                      destination date.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectTool("shift_course")}
-                    className="shrink-0 rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Shift Lessons
-                  </button>
-                </div>
-
-                <div className="flex justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
+              <ToolHub
+                onSelectTool={selectTool}
+                onClose={() => setOpen(false)}
+              />
             ) : null}
 
             {tool === "catch_up" ? (
-              <form onSubmit={submitCatchUp} className="mt-4 space-y-4">
-                <div>
-                  <label
-                    htmlFor="catch-up-student"
-                    className="block text-sm font-medium"
-                  >
-                    Student
-                  </label>
-                  <select
-                    id="catch-up-student"
-                    value={studentId}
-                    onChange={(e) => handleStudentChange(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  >
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="catch-up-date"
-                    className="block text-sm font-medium"
-                  >
-                    Target Date
-                  </label>
-                  <input
-                    id="catch-up-date"
-                    type="date"
-                    required
-                    value={targetDate}
-                    onChange={(e) => setTargetDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  />
-                </div>
-
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={catchUpAck}
-                    onChange={(e) => setCatchUpAck(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I understand that I am shifting all my course lessons
-                  </span>
-                </label>
-
-                {error ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">
-                    {error}
-                  </p>
-                ) : null}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isPending || !catchUpAck || !studentId}
-                    className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-                  >
-                    Reschedule
-                  </button>
-                </div>
-              </form>
+              <CatchUpForm
+                students={students}
+                studentId={studentId}
+                onStudentChange={handleStudentChange}
+                targetDate={targetDate}
+                onTargetDateChange={setTargetDate}
+                catchUpAck={catchUpAck}
+                onCatchUpAckChange={setCatchUpAck}
+                error={error}
+                isPending={isPending}
+                onCancel={() => setOpen(false)}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!studentId || !catchUpAck) return;
+                  runReschedule({
+                    mode: "catch_up",
+                    studentUserId: studentId,
+                    targetDate,
+                  });
+                }}
+              />
             ) : null}
 
             {tool === "shift_early" ? (
-              <form onSubmit={submitShiftEarly} className="mt-4 space-y-4">
-                <div>
-                  <label
-                    htmlFor="shift-early-student"
-                    className="block text-sm font-medium"
-                  >
-                    Student
-                  </label>
-                  <select
-                    id="shift-early-student"
-                    value={studentId}
-                    onChange={(e) => handleStudentChange(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  >
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="shift-early-date"
-                    className="block text-sm font-medium"
-                  >
-                    Target Date
-                  </label>
-                  <input
-                    id="shift-early-date"
-                    type="date"
-                    required
-                    value={targetDate}
-                    onChange={(e) => setTargetDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  />
-                </div>
-
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium">
-                    Shift Lessons From These Courses
-                  </legend>
-                  {studentCourses.length === 0 ? (
-                    <p className="text-xs text-black/60 dark:text-white/60">
-                      No courses assigned to this student.
-                    </p>
-                  ) : (
-                    studentCourses.map((course) => (
-                      <label
-                        key={course.id}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedCourseIds.includes(course.id)}
-                          onChange={() => toggleCourse(course.id)}
-                        />
-                        <span>{course.title}</span>
-                      </label>
-                    ))
-                  )}
-                </fieldset>
-
-                {error ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">
-                    {error}
-                  </p>
-                ) : null}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={
-                      isPending || !studentId || selectedCourseIds.length === 0
-                    }
-                    className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-                  >
-                    Reschedule
-                  </button>
-                </div>
-              </form>
+              <ShiftEarlyForm
+                students={students}
+                studentId={studentId}
+                onStudentChange={handleStudentChange}
+                targetDate={targetDate}
+                onTargetDateChange={setTargetDate}
+                studentCourses={studentCourses}
+                selectedCourseIds={selectedCourseIds}
+                onToggleCourse={toggleCourse}
+                error={error}
+                isPending={isPending}
+                onCancel={() => setOpen(false)}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!studentId || selectedCourseIds.length === 0) return;
+                  runReschedule({
+                    mode: "shift_early",
+                    studentUserId: studentId,
+                    courseIds: selectedCourseIds,
+                    targetDate,
+                  });
+                }}
+              />
             ) : null}
 
             {tool === "non_school_day" ? (
-              <form onSubmit={submitNonSchoolDay} className="mt-4 space-y-4">
-                <div>
-                  <label
-                    htmlFor="nsd-student"
-                    className="block text-sm font-medium"
-                  >
-                    Student
-                  </label>
-                  <select
-                    id="nsd-student"
-                    value={studentId}
-                    onChange={(e) => handleStudentChange(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  >
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="nsd-from-date"
-                      className="block text-sm font-medium"
-                    >
-                      Shift Lessons From
-                    </label>
-                    <input
-                      id="nsd-from-date"
-                      type="date"
-                      required
-                      value={fromDate}
-                      onChange={(e) => setFromDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="nsd-to-date"
-                      className="block text-sm font-medium"
-                    >
-                      To This New School Day
-                    </label>
-                    <input
-                      id="nsd-to-date"
-                      type="date"
-                      required
-                      value={toDate}
-                      onChange={(e) => setToDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                </div>
-
-                {!fromDate || !toDate ? (
-                  <p className="text-xs text-black/60 dark:text-white/60">
-                    Please select a start date and the new school date before
-                    choosing courses.
-                  </p>
-                ) : (
-                  <fieldset className="space-y-2">
-                    <legend className="text-sm font-medium">Courses</legend>
-                    {studentCourses.map((course) => (
-                      <label
-                        key={course.id}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedCourseIds.includes(course.id)}
-                          onChange={() => toggleCourse(course.id)}
-                        />
-                        <span>{course.title}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                )}
-
-                {error ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">
-                    {error}
-                  </p>
-                ) : null}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={
-                      isPending ||
-                      !studentId ||
-                      !fromDate ||
-                      !toDate ||
-                      selectedCourseIds.length === 0
-                    }
-                    className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-                  >
-                    Reschedule
-                  </button>
-                </div>
-              </form>
+              <NonSchoolDayForm
+                students={students}
+                studentId={studentId}
+                onStudentChange={handleStudentChange}
+                fromDate={fromDate}
+                onFromDateChange={setFromDate}
+                toDate={toDate}
+                onToDateChange={setToDate}
+                studentCourses={studentCourses}
+                selectedCourseIds={selectedCourseIds}
+                onToggleCourse={toggleCourse}
+                error={error}
+                isPending={isPending}
+                onCancel={() => setOpen(false)}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (
+                    !studentId ||
+                    !fromDate ||
+                    !toDate ||
+                    selectedCourseIds.length === 0
+                  ) {
+                    return;
+                  }
+                  runReschedule({
+                    mode: "non_school_day",
+                    studentUserId: studentId,
+                    courseIds: selectedCourseIds,
+                    fromDate,
+                    toDate,
+                  });
+                }}
+              />
             ) : null}
 
             {tool === "shift_course" ? (
-              <form onSubmit={submitShiftCourse} className="mt-4 space-y-4">
-                <div>
-                  <label
-                    htmlFor="shift-course-student"
-                    className="block text-sm font-medium"
-                  >
-                    Student
-                  </label>
-                  <select
-                    id="shift-course-student"
-                    value={studentId}
-                    onChange={(e) => handleStudentChange(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  >
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="shift-course-select"
-                    className="block text-sm font-medium"
-                  >
-                    Course
-                  </label>
-                  <select
-                    id="shift-course-select"
-                    value={courseId}
-                    onChange={(e) => setCourseId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                  >
-                    <option value="">Select a course</option>
-                    {studentCourses.map((course) => (
-                      <option key={course.id} value={course.id}>
-                        {course.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      htmlFor="shift-course-start"
-                      className="block text-sm font-medium"
-                    >
-                      Start Date
-                    </label>
-                    <input
-                      id="shift-course-start"
-                      type="date"
-                      required
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="shift-course-dest"
-                      className="block text-sm font-medium"
-                    >
-                      Destination Date
-                    </label>
-                    <input
-                      id="shift-course-dest"
-                      type="date"
-                      required
-                      value={destinationDate}
-                      onChange={(e) => setDestinationDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
-                    />
-                  </div>
-                </div>
-
-                {error ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">
-                    {error}
-                  </p>
-                ) : null}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={
-                      isPending ||
-                      !studentId ||
-                      !courseId ||
-                      !startDate ||
-                      !destinationDate
-                    }
-                    className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
-                  >
-                    Reschedule
-                  </button>
-                </div>
-              </form>
+              <ShiftCourseForm
+                students={students}
+                studentId={studentId}
+                onStudentChange={handleStudentChange}
+                studentCourses={studentCourses}
+                courseId={courseId}
+                onCourseIdChange={setCourseId}
+                startDate={startDate}
+                onStartDateChange={setStartDate}
+                destinationDate={destinationDate}
+                onDestinationDateChange={setDestinationDate}
+                error={error}
+                isPending={isPending}
+                onCancel={() => setOpen(false)}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!studentId || !courseId || !startDate || !destinationDate) {
+                    return;
+                  }
+                  runReschedule({
+                    mode: "shift_course",
+                    studentUserId: studentId,
+                    courseId,
+                    startDate,
+                    destinationDate,
+                  });
+                }}
+              />
             ) : null}
           </div>
         </div>

@@ -1,9 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readSession } from "@/auth/session";
+import { revalidateNotesSurfaces } from "@/server/revalidate";
 import {
   createNoteForUser,
   createNoteTagForUser,
@@ -37,15 +37,7 @@ async function requireAuthenticatedUserId(): Promise<string> {
 }
 
 function revalidateNotesPaths(courseId?: string | null) {
-  revalidatePath("/notes");
-  revalidatePath("/student/notes");
-  if (courseId) {
-    revalidatePath(`/courses/${courseId}`);
-    revalidatePath(`/student/courses/${courseId}`);
-  } else {
-    revalidatePath("/courses");
-    revalidatePath("/student/courses");
-  }
+  revalidateNotesSurfaces(courseId);
 }
 
 export async function createNoteAction(input: {

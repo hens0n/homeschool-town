@@ -1,9 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readSession, requireParent } from "@/auth/session";
+import {
+  revalidateProfileSurfaces,
+  revalidateStudentProfileSurfaces,
+  revalidateStudentRosterSurfaces,
+} from "@/server/revalidate";
 import {
   MIN_PASSWORD_LENGTH,
   validatePasswordReset,
@@ -83,14 +87,7 @@ export async function addStudentAction(input: {
 
   const result = await addStudentForParent(session.userId, parsed.data);
   if (result.ok) {
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
-    revalidatePath("/courses");
-    revalidatePath("/assignments");
-    revalidatePath("/gradebook");
-    revalidatePath("/calendar");
-    revalidatePath("/reports");
-    revalidatePath("/alerts");
+    revalidateStudentRosterSurfaces({ includeReportsAndAlerts: true });
   }
   return result;
 }
@@ -132,12 +129,7 @@ export async function updateStudentProfileAction(input: {
     },
   );
   if (result.ok) {
-    revalidatePath(`/profile/student/${parsed.data.studentId}`);
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
-    revalidatePath("/courses");
-    revalidatePath("/gradebook");
-    revalidatePath("/calendar");
+    revalidateStudentRosterSurfaces({ studentId: parsed.data.studentId });
   }
   return result;
 }
@@ -193,8 +185,7 @@ export async function updateProfileCustomizationsAction(input: {
   }
 
   await upsertUserSettings(session.userId, patch);
-  revalidatePath("/", "layout");
-  revalidatePath("/profile");
+  revalidateProfileSurfaces({ includeLayout: true });
   return { ok: true };
 }
 
@@ -257,8 +248,9 @@ export async function updateStudentCustomizationsAction(input: {
   }
 
   await upsertUserSettings(student.id, patch);
-  revalidatePath(`/profile/student/${student.id}`);
-  revalidatePath("/student/assignments");
+  revalidateStudentProfileSurfaces(student.id, {
+    includeStudentAssignments: true,
+  });
   return { ok: true };
 }
 
@@ -269,14 +261,7 @@ export async function deleteStudentAction(
   const result = await deleteStudentForParent(session.userId, studentId);
   if (!result.ok) return result;
 
-  revalidatePath("/profile");
-  revalidatePath("/dashboard");
-  revalidatePath("/courses");
-  revalidatePath("/assignments");
-  revalidatePath("/gradebook");
-  revalidatePath("/calendar");
-  revalidatePath("/reports");
-  revalidatePath("/alerts");
+  revalidateStudentRosterSurfaces({ includeReportsAndAlerts: true });
   return { ok: true };
 }
 
@@ -302,9 +287,7 @@ export async function updateOwnProfileAction(input: {
 
   const result = await updateOwnProfile(session.userId, parsed.data);
   if (result.ok) {
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
-    revalidatePath("/student/dashboard");
+    revalidateProfileSurfaces({ includeDashboards: true });
   }
   return result;
 }
@@ -315,9 +298,7 @@ export async function syncEntitlementsAction(): Promise<
   const session = await requireParent();
   const result = await syncHouseholdEntitlements(session.userId);
   if (result.ok) {
-    revalidatePath("/profile");
-    revalidatePath("/etextbooks");
-    revalidatePath("/courses");
+    revalidateProfileSurfaces({ includeEntitlements: true });
   }
   return result;
 }
@@ -333,7 +314,7 @@ export async function connectStudentCoopAction(input: {
     input.code,
   );
   if (result.ok) {
-    revalidatePath(`/profile/student/${input.studentId}`);
+    revalidateStudentProfileSurfaces(input.studentId);
   }
   return result;
 }
@@ -344,7 +325,7 @@ export async function disconnectStudentCoopAction(
   const session = await requireParent();
   const result = await disconnectStudentCoop(session.userId, studentId);
   if (result.ok) {
-    revalidatePath(`/profile/student/${studentId}`);
+    revalidateStudentProfileSurfaces(studentId);
   }
   return result;
 }
@@ -360,7 +341,7 @@ export async function toggleStudentAheAction(input: {
     input.enrolled,
   );
   if (result.ok) {
-    revalidatePath(`/profile/student/${input.studentId}`);
+    revalidateStudentProfileSurfaces(input.studentId);
   }
   return result;
 }
@@ -371,7 +352,7 @@ export async function requestStudentAheReviewAction(
   const session = await requireParent();
   const result = await requestStudentAheReview(session.userId, studentId);
   if (result.ok) {
-    revalidatePath(`/profile/student/${studentId}`);
+    revalidateStudentProfileSurfaces(studentId);
   }
   return result;
 }
@@ -382,12 +363,7 @@ export async function reorderStudentsAction(
   const session = await requireParent();
   const result = await reorderHouseholdStudents(session.userId, orderedIds);
   if (result.ok) {
-    revalidatePath("/profile");
-    revalidatePath("/dashboard");
-    revalidatePath("/courses");
-    revalidatePath("/calendar");
-    revalidatePath("/gradebook");
-    revalidatePath("/assignments");
+    revalidateStudentRosterSurfaces();
   }
   return result;
 }

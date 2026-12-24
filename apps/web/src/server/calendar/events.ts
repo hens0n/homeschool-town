@@ -7,6 +7,7 @@ import {
   users,
 } from "@/db/schema";
 import { shiftISODate } from "@/domain/calendar-reschedule";
+import { loadUserContext } from "@/server/auth-context";
 import {
   recordCalendarOperation,
   type LessonDateSnapshot,
@@ -24,16 +25,7 @@ export async function createCalendarEventForUser(
     shiftLessons?: boolean;
   },
 ): Promise<{ id: string }> {
-  const [user] = await db
-    .select({
-      id: users.id,
-      role: users.role,
-      householdId: users.householdId,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-
+  const user = await loadUserContext(userId);
   if (!user) throw new Error("User not found");
 
   const title = input.title.trim();
@@ -212,15 +204,7 @@ export async function updateCalendarEventForUser(
     studentUserId?: string | null;
   },
 ): Promise<boolean> {
-  const [user] = await db
-    .select({
-      id: users.id,
-      role: users.role,
-      householdId: users.householdId,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const user = await loadUserContext(userId);
   if (!user) return false;
 
   const title = input.title.trim();
@@ -272,15 +256,7 @@ export async function deleteCalendarEventForUser(
   userId: string,
   eventId: string,
 ): Promise<boolean> {
-  const [user] = await db
-    .select({
-      id: users.id,
-      role: users.role,
-      householdId: users.householdId,
-    })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const user = await loadUserContext(userId);
   if (!user) return false;
 
   const where =

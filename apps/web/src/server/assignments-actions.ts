@@ -1,7 +1,6 @@
 "use server";
 
 import { and, asc, eq, inArray, or } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import { db } from "@/db/client";
@@ -10,9 +9,10 @@ import {
   assignments,
   courses,
   questions,
-  users,
 } from "@/db/schema";
 import { saveInlineGradesForParent } from "@/server/assignments";
+import { householdIdForParent } from "@/server/auth-context";
+import { revalidateGradingSurfaces } from "@/server/revalidate";
 
 const saveInlineGradesSchema = z.array(
   z.object({
@@ -30,26 +30,15 @@ export async function saveInlineGradesAction(
 
   await saveInlineGradesForParent(session.userId, parsed);
 
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
-  revalidatePath("/alerts");
+  revalidateGradingSurfaces();
 }
 
 export async function clearDoneItemsAction(): Promise<{
   clearedCount: number;
 }> {
   const session = await requireParent();
-  const [parent] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, session.userId))
-    .limit(1);
-  if (!parent) return { clearedCount: 0 };
+  const householdId = await householdIdForParent(session.userId);
+  if (!householdId) return { clearedCount: 0 };
 
   const rows = await db
     .select({ id: assignmentTakings.id })
@@ -58,7 +47,7 @@ export async function clearDoneItemsAction(): Promise<{
     .innerJoin(courses, eq(assignments.courseId, courses.id))
     .where(
       and(
-        eq(courses.householdId, parent.householdId),
+        eq(courses.householdId, householdId),
         eq(assignmentTakings.readyForReview, true),
         or(
           eq(assignmentTakings.graded, true),
@@ -75,9 +64,7 @@ export async function clearDoneItemsAction(): Promise<{
     .set({ readyForReview: false })
     .where(inArray(assignmentTakings.id, ids));
 
-  revalidatePath("/assignments");
-  revalidatePath("/dashboard");
-  revalidatePath("/alerts");
+  revalidateGradingSurfaces();
   return { clearedCount: ids.length };
 }
 
@@ -96,12 +83,8 @@ export async function getAnswerKeyAction(
   takingId: string,
 ): Promise<AnswerKeyDto | null> {
   const session = await requireParent();
-  const [parent] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, session.userId))
-    .limit(1);
-  if (!parent) return null;
+  const householdId = await householdIdForParent(session.userId);
+  if (!householdId) return null;
 
   const [taking] = await db
     .select({
@@ -114,7 +97,7 @@ export async function getAnswerKeyAction(
     .where(
       and(
         eq(assignmentTakings.id, takingId),
-        eq(courses.householdId, parent.householdId),
+        eq(courses.householdId, householdId),
       ),
     )
     .limit(1);

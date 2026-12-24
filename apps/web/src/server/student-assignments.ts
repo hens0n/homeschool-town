@@ -8,12 +8,12 @@ import {
   lessons,
   questions,
   studentAnswers,
-  users,
 } from "@/db/schema";
 import { studentTakingMatchesAllAssignmentsTab } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
 import { canStudentReviewTaking } from "@/domain/settings";
 import type { StudentAllAssignmentsTab } from "@/domain/types";
+import { loadUserContext } from "@/server/auth-context";
 import {
   loadScheduledDueDateMap,
   resolveLessonDueDate,
@@ -58,12 +58,7 @@ export type StudentTakeDto = {
 export async function listAvailableAssessmentsForStudent(
   studentUserId: string,
 ): Promise<StudentAvailableItem[]> {
-  const [student] = await db
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-
+  const student = await loadUserContext(studentUserId);
   if (!student || student.role !== "student") return [];
 
   const rows = await db
@@ -247,12 +242,7 @@ export async function listAllAssignmentsForStudentByTabs(
   };
   if (tabs.length === 0) return result;
 
-  const [student] = await db
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
-
+  const student = await loadUserContext(studentUserId);
   if (!student || student.role !== "student") return result;
 
   const [rows, settings] = await Promise.all([

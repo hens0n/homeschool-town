@@ -1,10 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import { db } from "@/db/client";
 import { dismissedAlerts } from "@/db/schema";
+import { revalidateAlertSurfaces } from "@/server/revalidate";
 
 const alertKeySchema = z.string().trim().min(1).max(200);
 
@@ -23,9 +23,5 @@ export async function dismissAlertAction(alertKey: string): Promise<void> {
       target: [dismissedAlerts.userId, dismissedAlerts.alertKey],
     });
 
-  revalidatePath("/alerts");
-  revalidatePath("/dashboard");
-  revalidatePath("/assignments");
-  revalidatePath("/courses");
-  revalidatePath("/calendar");
+  revalidateAlertSurfaces();
 }

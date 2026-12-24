@@ -11,6 +11,7 @@ import {
   resolveRequiredAssessmentPassword,
   type UserSettingsDto,
 } from "@/domain/settings";
+import { loadUserContext } from "@/server/auth-context";
 
 export type UserSettingsPatch = Omit<
   Partial<UserSettingsDto>,
@@ -165,11 +166,7 @@ export async function upsertUserSettings(
 export async function getRequiredAssessmentPasswordForStudent(
   studentUserId: string,
 ): Promise<string | null> {
-  const [student] = await db
-    .select({ householdId: users.householdId })
-    .from(users)
-    .where(eq(users.id, studentUserId))
-    .limit(1);
+  const student = await loadUserContext(studentUserId);
   if (!student) return null;
 
   const [parent] = await db

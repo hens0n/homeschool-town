@@ -4,9 +4,9 @@ import {
   assignmentTakings,
   assignments,
   courses,
-  users,
 } from "@/db/schema";
 import { canGrantRetake } from "@/domain/assignments";
+import { gradingParentContext } from "@/server/auth-context";
 
 export type GrantRetakeResult =
   | { ok: true; newTakingId: string }
@@ -16,17 +16,8 @@ export async function grantRetakeForParent(
   parentUserId: string,
   takingId: string,
 ): Promise<GrantRetakeResult> {
-  const [parent] = await db
-    .select({
-      householdId: users.householdId,
-      canGrade: users.canGrade,
-      role: users.role,
-    })
-    .from(users)
-    .where(eq(users.id, parentUserId))
-    .limit(1);
-
-  if (!parent || parent.role !== "parent" || !parent.canGrade) {
+  const parent = await gradingParentContext(parentUserId);
+  if (!parent) {
     return { ok: false, error: "Unauthorized" };
   }
 

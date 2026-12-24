@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import {
@@ -13,6 +12,10 @@ import {
   saveCourseGradeSettings,
   updateAssignmentWeightCategory,
 } from "@/server/gradebook";
+import {
+  revalidateGradebookCourseSurfaces,
+  revalidateGradingSurfaces,
+} from "@/server/revalidate";
 
 const settingsSchema = z.object({
   courseId: z.string().uuid(),
@@ -62,12 +65,10 @@ export async function saveCourseGradeSettingsAction(input: {
     return { ok: false, error: "Course not found" };
   }
 
-  revalidatePath(`/gradebook/${parsed.data.courseId}`);
-  revalidatePath(`/student/gradebook/${parsed.data.courseId}`);
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
-  revalidatePath(`/courses/${parsed.data.courseId}`);
-  revalidatePath("/profile/transcript");
+  revalidateGradebookCourseSurfaces(parsed.data.courseId, {
+    includeCourse: true,
+    includeTranscript: true,
+  });
   return { ok: true };
 }
 
@@ -96,10 +97,7 @@ export async function updateAssignmentWeightCategoryAction(input: {
   if (!updated) {
     return { ok: false, error: "Assignment not found" };
   }
-  revalidatePath(`/gradebook/${parsed.data.courseId}`);
-  revalidatePath(`/student/gradebook/${parsed.data.courseId}`);
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
+  revalidateGradebookCourseSurfaces(parsed.data.courseId);
   return { ok: true };
 }
 
@@ -123,14 +121,5 @@ export async function saveGradebookInlineGradesAction(input: {
   const parsed = inlineGradesSchema.parse(input);
   await saveInlineGradesForParent(session.userId, parsed.updates);
 
-  revalidatePath(`/gradebook/${parsed.courseId}`);
-  revalidatePath(`/student/gradebook/${parsed.courseId}`);
-  revalidatePath("/gradebook");
-  revalidatePath("/student/gradebook");
-  revalidatePath("/assignments");
-  revalidatePath("/student/assignments");
-  revalidatePath("/dashboard");
-  revalidatePath("/student/dashboard");
-  revalidatePath("/reports");
-  revalidatePath("/alerts");
+  revalidateGradingSurfaces(parsed.courseId);
 }
