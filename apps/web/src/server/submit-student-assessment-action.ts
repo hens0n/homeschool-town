@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { clearAssessmentUnlocked } from "@/auth/assessment-unlock";
 import { requireStudent } from "@/auth/session";
+import { revalidateGradingSurfaces } from "@/server/revalidate";
 import { submitStudentAssessment } from "@/server/student-assignments";
 
 const takingIdSchema = z.string().uuid();
+const MAX_ANSWER_LENGTH = 10_000;
 
 export type SubmitStudentAssessmentResult = { ok: false; error: string };
 
@@ -23,7 +25,10 @@ export async function submitStudentAssessmentAction(
   const answers: Record<string, string> = {};
   for (const [key, value] of formData.entries()) {
     if (key.startsWith("answer_")) {
-      answers[key.slice("answer_".length)] = String(value);
+      answers[key.slice("answer_".length)] = String(value).slice(
+        0,
+        MAX_ANSWER_LENGTH,
+      );
     }
   }
 
@@ -37,5 +42,6 @@ export async function submitStudentAssessmentAction(
   }
 
   await clearAssessmentUnlocked(parsedTakingId.data, session.userId);
+  revalidateGradingSurfaces(result.courseId);
   redirect("/student/assignments");
 }

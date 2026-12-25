@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { studentTakingMatchesAllAssignmentsTab } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
+import { isStudentAnswerCorrect } from "@/domain/grading";
 import { canStudentReviewTaking } from "@/domain/settings";
 import type { StudentAllAssignmentsTab } from "@/domain/types";
 import { loadUserContext } from "@/server/auth-context";
@@ -183,14 +184,14 @@ export async function submitStudentAssessment(
   takingId: string,
   studentUserId: string,
   answers: Record<string, string>,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; courseId: string } | { ok: false; error: string }> {
   const dto = await getStudentTakeAssessment(takingId, studentUserId);
   if (!dto) return { ok: false, error: "Assessment not available" };
   if (dto.locked) {
     return { ok: false, error: "Assessment password required" };
   }
 
-  const submitted = await db.transaction(async (tx) => {
+  const courseId = await db.transaction(async (tx) => {
     const [claimed] = await tx
       .update(assignmentTakings)
       .set({
@@ -206,11 +207,20 @@ export async function submitStudentAssessment(
           eq(assignmentTakings.status, "Incomplete"),
         ),
       )
-      .returning({ id: assignmentTakings.id });
+      .returning({
+        id: assignmentTakings.id,
+        assignmentId: assignmentTakings.assignmentId,
+      });
 
     if (!claimed) {
-      return false;
+      return null;
     }
+
+    const [assignmentRow] = await tx
+      .select({ courseId: assignments.courseId })
+      .from(assignments)
+      .where(eq(assignments.id, claimed.assignmentId))
+      .limit(1);
 
     const questionRows = await tx
       .select({
@@ -218,12 +228,7 @@ export async function submitStudentAssessment(
         correctAnswer: questions.correctAnswer,
       })
       .from(questions)
-      .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
-      .innerJoin(
-        assignmentTakings,
-        eq(assignments.id, assignmentTakings.assignmentId),
-      )
-      .where(eq(assignmentTakings.id, takingId));
+      .where(eq(questions.assignmentId, claimed.assignmentId));
 
     await tx
       .delete(studentAnswers)
@@ -237,20 +242,20 @@ export async function submitStudentAssessment(
             takingId,
             questionId: q.id,
             value,
-            isCorrect: value === q.correctAnswer,
+            isCorrect: isStudentAnswerCorrect(value, q.correctAnswer),
           };
         }),
       );
     }
 
-    return true;
+    return assignmentRow?.courseId ?? null;
   });
 
-  if (!submitted) {
+  if (!courseId) {
     return { ok: false, error: "Assessment not available" };
   }
 
-  return { ok: true };
+  return { ok: true, courseId };
 }
 
 export async function listAllAssignmentsForStudentByTabs(

@@ -11,13 +11,15 @@ import {
   gradeLines,
   questions,
 } from "@/db/schema";
+import { clampPointsEarned } from "@/domain/grading";
 import { gradingParentContext } from "@/server/auth-context";
 import { parseGradeSubmission } from "@/server/parse-grade-submission";
+import { revalidateGradingSurfaces } from "@/server/revalidate";
 
 async function assertParentOwnsTaking(
   parentUserId: string,
   takingId: string,
-): Promise<{ assignmentId: string }> {
+): Promise<{ assignmentId: string; courseId: string }> {
   const parent = await gradingParentContext(parentUserId);
   if (!parent) {
     throw new Error("Unauthorized");
@@ -27,6 +29,7 @@ async function assertParentOwnsTaking(
     .select({
       takingId: assignmentTakings.id,
       assignmentId: assignmentTakings.assignmentId,
+      courseId: assignments.courseId,
     })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
@@ -43,13 +46,13 @@ async function assertParentOwnsTaking(
     throw new Error("Taking not found");
   }
 
-  return { assignmentId: taking.assignmentId };
+  return { assignmentId: taking.assignmentId, courseId: taking.courseId };
 }
 
 export async function submitGradeAction(input: unknown): Promise<void> {
   const session = await requireParent();
   const submission = parseGradeSubmission(input);
-  const { assignmentId } = await assertParentOwnsTaking(
+  const { assignmentId, courseId } = await assertParentOwnsTaking(
     session.userId,
     submission.takingId,
   );
@@ -58,7 +61,10 @@ export async function submitGradeAction(input: unknown): Promise<void> {
     if (submission.lines.length > 0) {
       const questionIds = submission.lines.map((line) => line.questionId);
       const validQuestions = await tx
-        .select({ id: questions.id })
+        .select({
+          id: questions.id,
+          pointsPossible: questions.pointsPossible,
+        })
         .from(questions)
         .where(
           and(
@@ -70,6 +76,10 @@ export async function submitGradeAction(input: unknown): Promise<void> {
         throw new Error("Invalid question in grade submission");
       }
 
+      const maxPointsByQuestion = new Map(
+        validQuestions.map((q) => [q.id, q.pointsPossible]),
+      );
+
       const now = new Date();
       await tx
         .insert(gradeLines)
@@ -77,9 +87,12 @@ export async function submitGradeAction(input: unknown): Promise<void> {
           submission.lines.map((line) => ({
             takingId: submission.takingId,
             questionId: line.questionId,
-            pointsEarned: line.pointsEarned,
+            pointsEarned: clampPointsEarned(
+              line.pointsEarned,
+              maxPointsByQuestion.get(line.questionId) ?? 0,
+            ),
             isCorrect: line.isCorrect,
-            comment: line.comment || null,
+            comment: line.comment.trim() || null,
             updatedAt: now,
           })),
         )
@@ -100,5 +113,6 @@ export async function submitGradeAction(input: unknown): Promise<void> {
       .where(eq(assignmentTakings.id, submission.takingId));
   });
 
+  revalidateGradingSurfaces(courseId);
   redirect("/assignments?tab=completed");
 }

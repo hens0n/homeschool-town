@@ -1,3 +1,26 @@
+export const MAX_GRADE_POINTS = 10_000;
+export const MAX_GRADE_COMMENT_LENGTH = 2_000;
+
+export function clampPointsEarned(
+  pointsEarned: number,
+  pointsPossible: number,
+): number {
+  if (!Number.isFinite(pointsEarned) || !Number.isFinite(pointsPossible)) {
+    return 0;
+  }
+  const max = Math.max(0, pointsPossible);
+  return Math.min(max, Math.max(0, pointsEarned));
+}
+
+export function isStudentAnswerCorrect(
+  submitted: string,
+  correctAnswer: string,
+): boolean {
+  return (
+    submitted.trim().toLowerCase() === correctAnswer.trim().toLowerCase()
+  );
+}
+
 export type GradeDraftQuestion = {
   questionId: string;
   isCorrect: boolean;

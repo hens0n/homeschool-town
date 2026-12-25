@@ -120,11 +120,9 @@ export function StudentTakeForm({
   );
 
   function updateAnswer(questionId: string, value: string) {
-    setAnswers((prev) => {
-      const next = { ...prev, [questionId]: value };
-      writeDraft(assessment.takingId, next);
-      return next;
-    });
+    const next = { ...answers, [questionId]: value };
+    setAnswers(next);
+    writeDraft(assessment.takingId, next);
   }
 
   function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {

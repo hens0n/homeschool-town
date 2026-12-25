@@ -1,15 +1,19 @@
 import { z } from "zod";
+import {
+  MAX_GRADE_COMMENT_LENGTH,
+  MAX_GRADE_POINTS,
+} from "@/domain/grading";
 
 const gradeLineSchema = z.object({
   questionId: z.uuid(),
-  pointsEarned: z.number(),
+  pointsEarned: z.number().finite().min(0).max(MAX_GRADE_POINTS),
   isCorrect: z.boolean(),
-  comment: z.string(),
+  comment: z.string().max(MAX_GRADE_COMMENT_LENGTH),
 });
 
 const gradeSubmissionSchema = z.object({
   takingId: z.uuid(),
-  lines: z.array(gradeLineSchema),
+  lines: z.array(gradeLineSchema).max(500),
 });
 
 export type ParsedGradeSubmission = z.infer<typeof gradeSubmissionSchema>;
