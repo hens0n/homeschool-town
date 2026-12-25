@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   parseThemePreference,
   type ThemePreference,
@@ -315,7 +315,7 @@ export async function reorderHouseholdStudents(
 export async function resetPasswordForUser(
   userId: string,
   input: { currentPassword: string; newPassword: string },
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; sessionVersion: number } | { ok: false; error: string }> {
   const [row] = await db
     .select({ id: users.id, passwordHash: users.passwordHash })
     .from(users)
@@ -332,12 +332,16 @@ export async function resetPasswordForUser(
   }
 
   const nextHash = await hashPassword(input.newPassword);
-  await db
+  const [updated] = await db
     .update(users)
-    .set({ passwordHash: nextHash })
-    .where(eq(users.id, row.id));
+    .set({
+      passwordHash: nextHash,
+      sessionVersion: sql`${users.sessionVersion} + 1`,
+    })
+    .where(eq(users.id, row.id))
+    .returning({ sessionVersion: users.sessionVersion });
 
-  return { ok: true };
+  return { ok: true, sessionVersion: updated.sessionVersion };
 }
 
 export async function addStudentForParent(
@@ -410,12 +414,18 @@ export async function updateStudentProfileForParent(
     }
   }
 
-  const nextValues: { name: string; email: string; passwordHash?: string } = {
+  const nextValues: {
+    name: string;
+    email: string;
+    passwordHash?: string;
+    sessionVersion?: ReturnType<typeof sql<number>>;
+  } = {
     name,
     email,
   };
   if (input.newPassword && input.newPassword.length > 0) {
     nextValues.passwordHash = await hashPassword(input.newPassword);
+    nextValues.sessionVersion = sql`${users.sessionVersion} + 1`;
   }
 
   await db.update(users).set(nextValues).where(eq(users.id, student.id));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   partitionCoursesForStudentDeletion,
+  planLegacyCourseStudentReassignment,
   resolveEffectiveCourseStudents,
   resolveLessonDueDate,
   selectTakingIdsForSkipChange,
@@ -200,5 +201,94 @@ describe("resolveLessonDueDate", () => {
     expect(
       resolveLessonDueDate("l1", null, "2026-11-10", scheduled),
     ).toBe("2026-11-10");
+  });
+});
+
+describe("planLegacyCourseStudentReassignment", () => {
+  it("never reassigns existing takings on enrolled courses and only fills missing ones", () => {
+    const plan = planLegacyCourseStudentReassignment({
+      previousStudentUserId: "s1",
+      nextStudentUserId: "s2",
+      assignmentIds: ["a1", "a2"],
+      enrollmentCount: 2,
+      existingTakings: [
+        { id: "t1", assignmentId: "a1", studentUserId: "s1" },
+        { id: "t2", assignmentId: "a2", studentUserId: "s1" },
+        { id: "t3", assignmentId: "a1", studentUserId: "s2" },
+      ],
+    });
+
+    expect(plan).toEqual({
+      reassignTakingIds: [],
+      createMissingForStudentId: "s2",
+      missingAssignmentIds: ["a2"],
+    });
+  });
+
+  it("refuses to reassign legacy takings when the target student already has takings", () => {
+    const plan = planLegacyCourseStudentReassignment({
+      previousStudentUserId: "s1",
+      nextStudentUserId: "s2",
+      assignmentIds: ["a1", "a2"],
+      enrollmentCount: 0,
+      existingTakings: [
+        { id: "t1", assignmentId: "a1", studentUserId: "s1" },
+        { id: "t2", assignmentId: "a1", studentUserId: "s2" },
+      ],
+    });
+
+    expect(plan).toEqual({
+      reassignTakingIds: [],
+      createMissingForStudentId: "s2",
+      missingAssignmentIds: ["a2"],
+    });
+  });
+
+  it("reassigns only the previous legacy student takings when no enrollments exist", () => {
+    const plan = planLegacyCourseStudentReassignment({
+      previousStudentUserId: "s1",
+      nextStudentUserId: "s2",
+      assignmentIds: ["a1", "a2"],
+      enrollmentCount: 0,
+      existingTakings: [
+        { id: "t1", assignmentId: "a1", studentUserId: "s1" },
+        { id: "t-other", assignmentId: "a2", studentUserId: "s3" },
+      ],
+    });
+
+    expect(plan).toEqual({
+      reassignTakingIds: ["t1"],
+      createMissingForStudentId: "s2",
+      missingAssignmentIds: ["a2"],
+    });
+  });
+
+  it("is a no-op when target student is unchanged or null", () => {
+    expect(
+      planLegacyCourseStudentReassignment({
+        previousStudentUserId: "s1",
+        nextStudentUserId: "s1",
+        assignmentIds: ["a1"],
+        enrollmentCount: 0,
+        existingTakings: [],
+      }),
+    ).toEqual({
+      reassignTakingIds: [],
+      createMissingForStudentId: null,
+      missingAssignmentIds: [],
+    });
+    expect(
+      planLegacyCourseStudentReassignment({
+        previousStudentUserId: "s1",
+        nextStudentUserId: null,
+        assignmentIds: ["a1"],
+        enrollmentCount: 0,
+        existingTakings: [],
+      }),
+    ).toEqual({
+      reassignTakingIds: [],
+      createMissingForStudentId: null,
+      missingAssignmentIds: [],
+    });
   });
 });

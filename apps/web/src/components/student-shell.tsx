@@ -29,10 +29,15 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
 
 type StudentShellProps = {
   active: NavKey;
+  testMode?: boolean;
   children: React.ReactNode;
 };
 
-export async function StudentShell({ active, children }: StudentShellProps) {
+export async function StudentShell({
+  active,
+  testMode = false,
+  children,
+}: StudentShellProps) {
   const session = await requireStudent();
   const [user, settings] = await Promise.all([
     getSessionUser(session.userId),
@@ -52,9 +57,25 @@ export async function StudentShell({ active, children }: StudentShellProps) {
           <span className="text-lg font-semibold tracking-tight">
             Homeschool Town
           </span>
-          <nav className="flex gap-1">
+          <nav className="flex gap-1" aria-label="Student navigation">
             {NAV.map((item) => {
               const isActive = item.key === active;
+              if (testMode) {
+                return (
+                  <span
+                    key={item.key}
+                    aria-disabled="true"
+                    title="Disabled during test mode"
+                    className={
+                      isActive
+                        ? "cursor-not-allowed rounded-md bg-black/5 px-3 py-1.5 text-sm font-medium opacity-50 dark:bg-white/10"
+                        : "cursor-not-allowed rounded-md px-3 py-1.5 text-sm text-black/40 opacity-50 dark:text-white/40"
+                    }
+                  >
+                    {item.label}
+                  </span>
+                );
+              }
               return (
                 <Link
                   key={item.key}
@@ -73,12 +94,21 @@ export async function StudentShell({ active, children }: StudentShellProps) {
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {user ? (
               <p className="text-sm text-black/70 dark:text-white/70">
-                <Link
-                  href="/profile"
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  {user.name}
-                </Link>
+                {testMode ? (
+                  <span
+                    aria-disabled="true"
+                    className="cursor-not-allowed font-medium text-black/40 dark:text-white/40"
+                  >
+                    {user.name}
+                  </span>
+                ) : (
+                  <Link
+                    href="/profile"
+                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    {user.name}
+                  </Link>
+                )}
                 <span className="text-black/50 dark:text-white/50">
                   {" "}
                   · Student

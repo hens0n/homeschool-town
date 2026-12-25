@@ -3,5 +3,6 @@ import { redirect } from "next/navigation";
 
 export default async function Home() {
   const session = await readSession();
-  redirect(session ? "/dashboard" : "/auth");
+  if (!session) redirect("/auth");
+  redirect(session.role === "student" ? "/student/dashboard" : "/dashboard");
 }

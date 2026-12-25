@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import type { StudentTakeDto } from "@/server/student-assignments";
 import { verifyAssessmentPasswordAction } from "@/server/assessment-password-action";
 import { submitStudentAssessmentAction } from "@/server/submit-student-assessment-action";
@@ -12,25 +13,146 @@ import {
   type TakeStep,
 } from "@/domain/take-steps";
 
+const draftListeners = new Set<() => void>();
+
+function notifyDraftListeners() {
+  for (const listener of draftListeners) {
+    listener();
+  }
+}
+
+function subscribeDraft(listener: () => void): () => void {
+  draftListeners.add(listener);
+  return () => {
+    draftListeners.delete(listener);
+  };
+}
+
+function draftStorageKey(takingId: string): string {
+  return `ht_assessment_draft_${takingId}`;
+}
+
+function readRawDraft(takingId: string): string | null {
+  try {
+    return window.sessionStorage.getItem(draftStorageKey(takingId));
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(takingId: string, answers: Record<string, string>): void {
+  try {
+    window.sessionStorage.setItem(
+      draftStorageKey(takingId),
+      JSON.stringify(answers),
+    );
+    notifyDraftListeners();
+  } catch {
+    // Ignore storage quota/availability errors.
+  }
+}
+
+function clearDraft(takingId: string): void {
+  try {
+    window.sessionStorage.removeItem(draftStorageKey(takingId));
+    notifyDraftListeners();
+  } catch {
+    // Ignore storage availability errors.
+  }
+}
+
+function parseDraftAnswers(raw: string | null): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const entries: Array<[string, string]> = [];
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "string") entries.push([k, v]);
+    }
+    return Object.fromEntries(entries);
+  } catch {
+    return {};
+  }
+}
+
+function isNextRedirectError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("digest" in error)) {
+    return false;
+  }
+  const digest = (error as { digest?: unknown }).digest;
+  return typeof digest === "string" && digest.startsWith("NEXT_REDIRECT");
+}
+
 export function StudentTakeForm({
   assessment,
 }: {
   assessment: StudentTakeDto;
 }) {
-  const action = submitStudentAssessmentAction.bind(null, assessment.takingId);
+  const router = useRouter();
   const total = assessment.questions.length;
-  const [unlocked, setUnlocked] = useState(!assessment.requiresPassword);
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isCheckingPassword, startPasswordTransition] = useTransition();
 
   const [step, setStep] = useState<TakeStep>({ kind: "question", index: 0 });
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  const [isSubmitting, startSubmitTransition] = useTransition();
   const [startedAt] = useState(() =>
     new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   );
 
-  if (!unlocked) {
+  const rawDraft = useSyncExternalStore(
+    subscribeDraft,
+    () => readRawDraft(assessment.takingId),
+    () => null,
+  );
+  const draftAnswers = useMemo(() => parseDraftAnswers(rawDraft), [rawDraft]);
+  const draftCount = assessment.questions.filter(
+    (q) => (draftAnswers[q.id] ?? "").trim().length > 0,
+  ).length;
+  const hasLocalAnswers = Object.values(answers).some(
+    (v) => v.trim().length > 0,
+  );
+
+  function updateAnswer(questionId: string, value: string) {
+    setAnswers((prev) => {
+      const next = { ...prev, [questionId]: value };
+      writeDraft(assessment.takingId, next);
+      return next;
+    });
+  }
+
+  function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError(null);
+    const formData = new FormData(event.currentTarget);
+
+    startSubmitTransition(async () => {
+      try {
+        const result = await submitStudentAssessmentAction(
+          assessment.takingId,
+          formData,
+        );
+        if (result && !result.ok) {
+          setSubmitError(result.error);
+        }
+      } catch (error) {
+        if (isNextRedirectError(error)) {
+          clearDraft(assessment.takingId);
+          throw error;
+        }
+        setSubmitError("Could not submit assessment. Please try again.");
+      }
+    });
+  }
+
+  if (assessment.locked) {
     return (
       <div className="mt-6 max-w-md rounded-lg border border-black/10 p-5 dark:border-white/15">
         <h2 className="text-base font-semibold">Assessment Password Required</h2>
@@ -43,9 +165,13 @@ export function StudentTakeForm({
             event.preventDefault();
             setPasswordError(null);
             startPasswordTransition(async () => {
-              const res = await verifyAssessmentPasswordAction(passwordInput);
+              const res = await verifyAssessmentPasswordAction(
+                assessment.takingId,
+                passwordInput,
+              );
               if (res.ok) {
-                setUnlocked(true);
+                setPasswordInput("");
+                router.refresh();
               } else {
                 setPasswordError(res.error);
               }
@@ -91,6 +217,8 @@ export function StudentTakeForm({
   const answeredCount = assessment.questions.filter(
     (q) => (answers[q.id] ?? "").trim().length > 0,
   ).length;
+  const showRestoreDraft =
+    !draftDismissed && !hasLocalAnswers && draftCount > 0;
 
   return (
     <div className="mt-6 space-y-5">
@@ -109,7 +237,37 @@ export function StudentTakeForm({
         </span>
       </div>
 
-      <form action={action} className="space-y-6">
+      {showRestoreDraft ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-200">
+          <span>
+            Saved draft found ({draftCount} of {total} answered).
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAnswers(draftAnswers);
+                setDraftDismissed(true);
+              }}
+              className="rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearDraft(assessment.takingId);
+                setDraftDismissed(true);
+              }}
+              className="rounded-md border border-blue-300 px-3 py-1 text-xs font-medium hover:bg-blue-100 dark:border-blue-700 dark:hover:bg-blue-900/40"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <form onSubmit={handleFormSubmit} className="space-y-6">
         {assessment.questions.map((question, index) => {
           const visible = step.kind === "question" && step.index === index;
           if (!visible) {
@@ -140,12 +298,7 @@ export function StudentTakeForm({
                         name={`answer_${question.id}`}
                         value={choice}
                         checked={(answers[question.id] ?? "") === choice}
-                        onChange={() =>
-                          setAnswers((prev) => ({
-                            ...prev,
-                            [question.id]: choice,
-                          }))
-                        }
+                        onChange={() => updateAnswer(question.id, choice)}
                       />
                       <span>{choice}</span>
                     </label>
@@ -169,10 +322,7 @@ export function StudentTakeForm({
                 type="text"
                 value={answers[question.id] ?? ""}
                 onChange={(event) =>
-                  setAnswers((prev) => ({
-                    ...prev,
-                    [question.id]: event.target.value,
-                  }))
+                  updateAnswer(question.id, event.target.value)
                 }
                 className="w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20"
                 required
@@ -208,8 +358,9 @@ export function StudentTakeForm({
                     </div>
                     <button
                       type="button"
+                      disabled={isSubmitting}
                       onClick={() => setStep({ kind: "question", index })}
-                      className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
                     >
                       Go to Question {index + 1}
                     </button>
@@ -220,20 +371,28 @@ export function StudentTakeForm({
           </div>
         ) : null}
 
+        {submitError ? (
+          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+            {submitError}
+          </p>
+        ) : null}
+
         <div className="flex gap-3">
           {showPrevious ? (
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={() =>
                 setStep((current) => previousTakeStep(current, total))
               }
-              className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
             >
               Previous Question
             </button>
           ) : null}
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={(event) => {
               event.preventDefault();
               if (primary === "Submit Assessment") {
@@ -246,9 +405,11 @@ export function StudentTakeForm({
               if (field && !field.reportValidity()) return;
               setStep((current) => nextTakeStep(current, total));
             }}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background"
+            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
           >
-            {primary}
+            {primary === "Submit Assessment" && isSubmitting
+              ? "Submitting…"
+              : primary}
           </button>
         </div>
       </form>

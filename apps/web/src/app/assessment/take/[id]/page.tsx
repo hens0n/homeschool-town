@@ -15,15 +15,26 @@ export default async function TakeAssessmentPage({ params }: Props) {
   const assessment = await getStudentTakeAssessment(id, session.userId);
   if (!assessment) notFound();
 
+  const testMode = !assessment.locked;
+
   return (
-    <StudentShell active="assignments">
+    <StudentShell active="assignments" testMode={testMode}>
       <p className="text-sm">
-        <Link
-          href="/student/assignments"
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-        >
-          Back to Assignments
-        </Link>
+        {testMode ? (
+          <span
+            aria-disabled="true"
+            className="cursor-not-allowed font-medium text-black/40 dark:text-white/40"
+          >
+            Back to Assignments
+          </span>
+        ) : (
+          <Link
+            href="/student/assignments"
+            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          >
+            Back to Assignments
+          </Link>
+        )}
       </p>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">
         {assessment.title}

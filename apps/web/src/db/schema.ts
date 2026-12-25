@@ -51,6 +51,7 @@ export const users = pgTable("users", {
   aheEnrolled: boolean("ahe_enrolled").notNull().default(false),
   aheReviewRequestedAt: timestamp("ahe_review_requested_at"),
   themePreference: text("theme_preference").notNull().default("default"),
+  sessionVersion: integer("session_version").notNull().default(1),
 });
 
 export const courses = pgTable(

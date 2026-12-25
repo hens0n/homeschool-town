@@ -39,7 +39,11 @@ export async function loginAction(
     return "Invalid email or password";
   }
 
-  await createSession({ userId: user.id, role: user.role });
+  await createSession({
+    userId: user.id,
+    role: user.role,
+    sessionVersion: user.sessionVersion,
+  });
   redirect(user.role === "student" ? "/student/dashboard" : "/dashboard");
 }
 
@@ -93,9 +97,9 @@ export async function registerParentAction(input: {
   const accountNumber = `ht-${randomInt(10_000_000, 100_000_000)}`;
   const passwordHash = await hashPassword(parsed.data.password);
 
-  let createdId: string;
+  let created: { id: string; sessionVersion: number };
   try {
-    createdId = await db.transaction(async (tx) => {
+    created = await db.transaction(async (tx) => {
       const [household] = await tx
         .insert(households)
         .values({
@@ -104,7 +108,7 @@ export async function registerParentAction(input: {
         })
         .returning({ id: households.id });
 
-      const [created] = await tx
+      const [createdUser] = await tx
         .insert(users)
         .values({
           householdId: household.id,
@@ -114,9 +118,9 @@ export async function registerParentAction(input: {
           passwordHash,
           canGrade: true,
         })
-        .returning({ id: users.id });
+        .returning({ id: users.id, sessionVersion: users.sessionVersion });
 
-      return created.id;
+      return createdUser;
     });
   } catch (error) {
     if (isPgUniqueViolation(error)) {
@@ -125,6 +129,10 @@ export async function registerParentAction(input: {
     throw error;
   }
 
-  await createSession({ userId: createdId, role: "parent" });
+  await createSession({
+    userId: created.id,
+    role: "parent",
+    sessionVersion: created.sessionVersion,
+  });
   redirect("/dashboard");
 }

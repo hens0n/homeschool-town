@@ -3,11 +3,13 @@ import { db } from "@/db/client";
 import {
   assignmentTakings,
   assignments,
+  courseEnrollments,
   courseGradeSettings,
   courses,
   users,
 } from "@/db/schema";
 import { serializeScheduleDays } from "@/domain/course-options";
+import { planLegacyCourseStudentReassignment } from "@/domain/courses";
 import { householdIdForParent } from "@/server/auth-context";
 import { getCourseForParent } from "@/server/courses/queries";
 import type { UpdateCourseOptionsInput } from "@/server/courses/types";
@@ -116,68 +118,99 @@ export async function updateCourseForParent(
     updateSet.productExpiresAt = input.productExpiresAt;
   }
 
-  await db
-    .update(courses)
-    .set(updateSet)
-    .where(and(eq(courses.id, course.id), eq(courses.householdId, householdId)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(courses)
+      .set(updateSet)
+      .where(
+        and(eq(courses.id, course.id), eq(courses.householdId, householdId)),
+      );
 
-  if (input.gradeScale !== undefined) {
-    await db
-      .insert(courseGradeSettings)
-      .values({
-        courseId: course.id,
-        gradeScale: input.gradeScale,
-      })
-      .onConflictDoUpdate({
-        target: courseGradeSettings.courseId,
-        set: {
+    if (input.gradeScale !== undefined) {
+      await tx
+        .insert(courseGradeSettings)
+        .values({
+          courseId: course.id,
           gradeScale: input.gradeScale,
-          updatedAt: new Date(),
-        },
-      });
-  }
-
-  if (nextStudentId && nextStudentId !== course.studentUserId) {
-    const courseAssignments = await db
-      .select({ id: assignments.id })
-      .from(assignments)
-      .where(eq(assignments.courseId, course.id));
-    if (courseAssignments.length > 0) {
-      const assignmentIds = courseAssignments.map((a) => a.id);
-      const existingTakings = await db
-        .select({
-          id: assignmentTakings.id,
-          assignmentId: assignmentTakings.assignmentId,
         })
-        .from(assignmentTakings)
-        .where(inArray(assignmentTakings.assignmentId, assignmentIds));
+        .onConflictDoUpdate({
+          target: courseGradeSettings.courseId,
+          set: {
+            gradeScale: input.gradeScale,
+            updatedAt: new Date(),
+          },
+        });
+    }
 
-      if (existingTakings.length > 0) {
-        await db
-          .update(assignmentTakings)
-          .set({ studentUserId: nextStudentId })
+    if (nextStudentId && nextStudentId !== course.studentUserId) {
+      const [courseAssignments, enrollmentRows] = await Promise.all([
+        tx
+          .select({ id: assignments.id })
+          .from(assignments)
+          .where(eq(assignments.courseId, course.id)),
+        tx
+          .select({ id: courseEnrollments.id })
+          .from(courseEnrollments)
+          .where(eq(courseEnrollments.courseId, course.id)),
+      ]);
+
+      if (courseAssignments.length > 0) {
+        const assignmentIds = courseAssignments.map((a) => a.id);
+        const existingTakings = await tx
+          .select({
+            id: assignmentTakings.id,
+            assignmentId: assignmentTakings.assignmentId,
+            studentUserId: assignmentTakings.studentUserId,
+          })
+          .from(assignmentTakings)
           .where(inArray(assignmentTakings.assignmentId, assignmentIds));
-      }
 
-      const assignmentsWithTaking = new Set(
-        existingTakings.map((t) => t.assignmentId),
-      );
-      const missingIds = assignmentIds.filter(
-        (id) => !assignmentsWithTaking.has(id),
-      );
-      if (missingIds.length > 0) {
-        await db.insert(assignmentTakings).values(
-          missingIds.map((assignmentId) => ({
-            assignmentId,
-            studentUserId: nextStudentId,
-            status: "Incomplete" as const,
-            graded: false,
-            readyForReview: false,
-          })),
-        );
+        const plan = planLegacyCourseStudentReassignment({
+          previousStudentUserId: course.studentUserId,
+          nextStudentUserId: nextStudentId,
+          assignmentIds,
+          enrollmentCount: enrollmentRows.length,
+          existingTakings,
+        });
+
+        if (plan.reassignTakingIds.length > 0 && course.studentUserId) {
+          await tx
+            .update(assignmentTakings)
+            .set({ studentUserId: nextStudentId })
+            .where(
+              and(
+                inArray(assignmentTakings.id, plan.reassignTakingIds),
+                eq(assignmentTakings.studentUserId, course.studentUserId),
+              ),
+            );
+        }
+
+        if (
+          plan.createMissingForStudentId &&
+          plan.missingAssignmentIds.length > 0
+        ) {
+          await tx
+            .insert(assignmentTakings)
+            .values(
+              plan.missingAssignmentIds.map((assignmentId) => ({
+                assignmentId,
+                studentUserId: plan.createMissingForStudentId!,
+                status: "Incomplete" as const,
+                graded: false,
+                readyForReview: false,
+              })),
+            )
+            .onConflictDoNothing({
+              target: [
+                assignmentTakings.assignmentId,
+                assignmentTakings.studentUserId,
+                assignmentTakings.attemptNumber,
+              ],
+            });
+        }
       }
     }
-  }
+  });
 
   return true;
 }

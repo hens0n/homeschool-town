@@ -1,11 +1,15 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  SESSION_TTL_SECONDS,
+  decodeSessionToken,
+  encodeSessionToken,
+  type SessionPayload,
+} from "@/auth/session-token";
+import { isUuid } from "@/domain/uuid";
+import { loadUserContext } from "@/server/auth-context";
 
-export type SessionPayload = {
-  userId: string;
-  role: "parent" | "student";
-};
+export type { SessionPayload };
 
 const COOKIE_NAME = "town_session";
 
@@ -15,53 +19,18 @@ function getSecret(): string {
   return secret;
 }
 
-function sign(payload: string): string {
-  return createHmac("sha256", getSecret()).update(payload).digest("base64url");
-}
-
-function encodeSession(data: SessionPayload): string {
-  const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
-  return `${payload}.${sign(payload)}`;
-}
-
-function decodeSession(value: string): SessionPayload | null {
-  const dot = value.indexOf(".");
-  if (dot === -1) return null;
-  const payload = value.slice(0, dot);
-  const sig = value.slice(dot + 1);
-  if (!payload || !sig) return null;
-
-  const expected = sign(payload);
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
-
-  try {
-    const data = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    ) as SessionPayload;
-    if (
-      typeof data.userId !== "string" ||
-      (data.role !== "parent" && data.role !== "student")
-    ) {
-      return null;
-    }
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-export async function createSession(payload: SessionPayload): Promise<void> {
+export async function createSession(input: {
+  userId: string;
+  role: "parent" | "student";
+  sessionVersion: number;
+}): Promise<void> {
   const jar = await cookies();
-  jar.set(COOKIE_NAME, encodeSession(payload), {
+  jar.set(COOKIE_NAME, encodeSessionToken(input, getSecret()), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_TTL_SECONDS,
   });
 }
 
@@ -69,7 +38,20 @@ export async function readSession(): Promise<SessionPayload | null> {
   const jar = await cookies();
   const value = jar.get(COOKIE_NAME)?.value;
   if (!value) return null;
-  return decodeSession(value);
+
+  const decoded = decodeSessionToken(value, getSecret());
+  if (!decoded || !isUuid(decoded.userId)) return null;
+
+  const user = await loadUserContext(decoded.userId);
+  if (
+    !user ||
+    user.role !== decoded.role ||
+    user.sessionVersion !== decoded.sv
+  ) {
+    return null;
+  }
+
+  return decoded;
 }
 
 export async function clearSession(): Promise<void> {

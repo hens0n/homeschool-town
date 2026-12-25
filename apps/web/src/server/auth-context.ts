@@ -8,6 +8,7 @@ export type UserContext = {
   householdId: string;
   role: "parent" | "student";
   canGrade: boolean;
+  sessionVersion: number;
 };
 
 /**
@@ -21,6 +22,7 @@ export const loadUserContext = cache(
         householdId: users.householdId,
         role: users.role,
         canGrade: users.canGrade,
+        sessionVersion: users.sessionVersion,
       })
       .from(users)
       .where(eq(users.id, userId))

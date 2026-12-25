@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { isAssessmentUnlocked } from "@/auth/assessment-unlock";
 import { db } from "@/db/client";
 import {
   assignmentTakings,
@@ -47,6 +48,7 @@ export type StudentTakeDto = {
   title: string;
   showTimer: boolean;
   requiresPassword: boolean;
+  locked: boolean;
   questions: Array<{
     id: string;
     prompt: string;
@@ -112,31 +114,49 @@ export async function getStudentTakeAssessment(
     return null;
   }
 
-  const [questionRows, settings, requiredPassword] = await Promise.all([
-    db
-      .select({
-        id: questions.id,
-        prompt: questions.prompt,
-        sortOrder: questions.sortOrder,
-        choices: questions.choices,
-      })
-      .from(questions)
-      .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
-      .innerJoin(
-        assignmentTakings,
-        eq(assignments.id, assignmentTakings.assignmentId),
-      )
-      .where(eq(assignmentTakings.id, takingId))
-      .orderBy(asc(questions.sortOrder)),
+  const [settings, requiredPassword] = await Promise.all([
     getUserSettings(studentUserId),
     getRequiredAssessmentPasswordForStudent(studentUserId),
   ]);
+
+  const unlocked =
+    requiredPassword === null
+      ? true
+      : await isAssessmentUnlocked(takingId, studentUserId, requiredPassword);
+
+  if (!unlocked) {
+    return {
+      takingId: row.takingId,
+      title: row.title,
+      showTimer: settings.showTimer,
+      requiresPassword: true,
+      locked: true,
+      questions: [],
+    };
+  }
+
+  const questionRows = await db
+    .select({
+      id: questions.id,
+      prompt: questions.prompt,
+      sortOrder: questions.sortOrder,
+      choices: questions.choices,
+    })
+    .from(questions)
+    .innerJoin(assignments, eq(questions.assignmentId, assignments.id))
+    .innerJoin(
+      assignmentTakings,
+      eq(assignments.id, assignmentTakings.assignmentId),
+    )
+    .where(eq(assignmentTakings.id, takingId))
+    .orderBy(asc(questions.sortOrder));
 
   return {
     takingId: row.takingId,
     title: row.title,
     showTimer: settings.showTimer,
     requiresPassword: requiredPassword !== null,
+    locked: false,
     questions: questionRows.map((q) => {
       let parsedChoices: string[] | null = null;
       if (q.choices) {
@@ -166,6 +186,9 @@ export async function submitStudentAssessment(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const dto = await getStudentTakeAssessment(takingId, studentUserId);
   if (!dto) return { ok: false, error: "Assessment not available" };
+  if (dto.locked) {
+    return { ok: false, error: "Assessment password required" };
+  }
 
   const submitted = await db.transaction(async (tx) => {
     const [claimed] = await tx

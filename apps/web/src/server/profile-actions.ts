@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { readSession, requireParent } from "@/auth/session";
+import { createSession, readSession, requireParent } from "@/auth/session";
 import {
   revalidateProfileSurfaces,
   revalidateStudentProfileSurfaces,
@@ -50,10 +50,20 @@ export async function resetPasswordAction(input: {
     return validation;
   }
 
-  return resetPasswordForUser(session.userId, {
+  const result = await resetPasswordForUser(session.userId, {
     currentPassword: input.currentPassword,
     newPassword: input.newPassword,
   });
+  if (!result.ok) {
+    return result;
+  }
+
+  await createSession({
+    userId: session.userId,
+    role: session.role,
+    sessionVersion: result.sessionVersion,
+  });
+  return { ok: true };
 }
 
 const addStudentSchema = z.object({

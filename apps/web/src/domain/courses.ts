@@ -237,3 +237,76 @@ export function resolveLessonDueDate(
     ? (scheduledMap.get(key) ?? null)
     : fallbackDueDate;
 }
+
+export function planLegacyCourseStudentReassignment(input: {
+  previousStudentUserId: string | null;
+  nextStudentUserId: string | null;
+  assignmentIds: ReadonlyArray<string>;
+  enrollmentCount: number;
+  existingTakings: ReadonlyArray<{
+    id: string;
+    assignmentId: string;
+    studentUserId: string;
+  }>;
+}): {
+  reassignTakingIds: string[];
+  createMissingForStudentId: string | null;
+  missingAssignmentIds: string[];
+} {
+  const {
+    previousStudentUserId,
+    nextStudentUserId,
+    assignmentIds,
+    enrollmentCount,
+    existingTakings,
+  } = input;
+
+  if (!nextStudentUserId || nextStudentUserId === previousStudentUserId) {
+    return {
+      reassignTakingIds: [],
+      createMissingForStudentId: null,
+      missingAssignmentIds: [],
+    };
+  }
+
+  const nextStudentAssignmentIds = new Set(
+    existingTakings
+      .filter((t) => t.studentUserId === nextStudentUserId)
+      .map((t) => t.assignmentId),
+  );
+
+  // Only reassign legacy takings for strictly single-student (non-enrolled)
+  // courses where the target student has no existing takings yet.
+  const canReassignLegacy =
+    enrollmentCount === 0 &&
+    previousStudentUserId !== null &&
+    nextStudentAssignmentIds.size === 0;
+
+  if (canReassignLegacy) {
+    const previousTakings = existingTakings.filter(
+      (t) => t.studentUserId === previousStudentUserId,
+    );
+    const reassignedAssignmentIds = new Set(
+      previousTakings.map((t) => t.assignmentId),
+    );
+    const missingAssignmentIds = assignmentIds.filter(
+      (id) => !reassignedAssignmentIds.has(id),
+    );
+    return {
+      reassignTakingIds: previousTakings.map((t) => t.id),
+      createMissingForStudentId:
+        missingAssignmentIds.length > 0 ? nextStudentUserId : null,
+      missingAssignmentIds,
+    };
+  }
+
+  const missingAssignmentIds = assignmentIds.filter(
+    (id) => !nextStudentAssignmentIds.has(id),
+  );
+  return {
+    reassignTakingIds: [],
+    createMissingForStudentId:
+      missingAssignmentIds.length > 0 ? nextStudentUserId : null,
+    missingAssignmentIds,
+  };
+}
