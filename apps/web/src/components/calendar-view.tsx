@@ -78,30 +78,49 @@ function EventPill({
 
 function DayCell({
   iso,
+  todayIso,
   chips,
   events,
   dimmed,
   enableActions,
   students,
+  tall,
 }: {
   iso: string;
+  todayIso: string;
   chips: CalendarLessonChip[];
   events: CalendarEventChip[];
   dimmed?: boolean;
   enableActions?: boolean;
   students?: StudentOption[];
+  tall?: boolean;
 }) {
   const dayNum = parseISODate(iso).getUTCDate();
+  const isToday = iso === todayIso;
   return (
     <div
-      className={
-        dimmed
-          ? "min-h-28 border border-black/5 p-2 text-black/40 dark:border-white/5 dark:text-white/40"
-          : "min-h-28 border border-black/10 p-2 dark:border-white/10"
-      }
+      className={`border-b border-r border-border p-2.5 transition-colors last:border-r-0 ${
+        tall ? "min-h-40" : "min-h-28"
+      } ${
+        isToday
+          ? "bg-accent-soft/45"
+          : dimmed
+            ? "bg-surface-muted/45 text-muted/60"
+            : "bg-surface"
+      }`}
     >
-      <div className="text-xs font-medium">{dayNum}</div>
-      <ul className="mt-1 space-y-1">
+      <div className="flex items-center justify-between">
+        <span
+          className={
+            isToday
+              ? "inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold tabular-nums text-accent-foreground shadow-xs"
+              : "text-xs font-semibold tabular-nums text-foreground/80"
+          }
+        >
+          {dayNum}
+        </span>
+      </div>
+      <ul className="mt-1.5 space-y-1">
         {events.map((event) => (
           <li key={event.id}>
             <EventPill event={event} students={students} />
@@ -136,30 +155,39 @@ export function CalendarView({
   const evByDate = eventsByDate(events);
   const focus = parseISODate(focusDate);
   const focusMonth = focus.getUTCMonth();
+  const todayIso = formatISODate(new Date());
 
   if (view === "day") {
     const weekday = focus
       .toLocaleString("en-US", { weekday: "long", timeZone: "UTC" })
       .toUpperCase();
     const dayNum = focus.getUTCDate();
+    const dayEvents = evByDate.get(focusDate) ?? [];
+    const dayChips = byDate.get(focusDate) ?? [];
     return (
-      <div>
-        <div className="border-b border-black/10 px-2 py-1 text-xs font-medium dark:border-white/10">
+      <div className="ui-card overflow-hidden">
+        <div className="border-b border-border bg-surface-muted/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
           {weekday} {dayNum}
         </div>
-        <div className="min-h-40 border border-black/10 p-3 dark:border-white/10">
-          <ul className="space-y-2">
-            {(evByDate.get(focusDate) ?? []).map((event) => (
-              <li key={event.id}>
-                <EventPill event={event} students={students} />
-              </li>
-            ))}
-            {(byDate.get(focusDate) ?? []).map((chip) => (
-              <li key={chip.id}>
-                <ChipLink chip={chip} enableActions={enableLessonActions} />
-              </li>
-            ))}
-          </ul>
+        <div className="min-h-48 p-4">
+          {dayEvents.length === 0 && dayChips.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted">
+              Nothing scheduled for this day.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {dayEvents.map((event) => (
+                <li key={event.id}>
+                  <EventPill event={event} students={students} />
+                </li>
+              ))}
+              {dayChips.map((chip) => (
+                <li key={chip.id}>
+                  <ChipLink chip={chip} enableActions={enableLessonActions} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     );
@@ -170,15 +198,15 @@ export function CalendarView({
       ...new Set([...byDate.keys(), ...evByDate.keys()]),
     ].sort();
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         {dates.length === 0 ? (
-          <p className="text-sm text-black/60 dark:text-white/60">
+          <div className="ui-card px-6 py-10 text-center text-sm text-muted">
             No lessons in this range.
-          </p>
+          </div>
         ) : (
           dates.map((iso) => (
-            <div key={iso}>
-              <h3 className="text-sm font-medium">
+            <div key={iso} className="ui-card p-4">
+              <h3 className="text-sm font-semibold text-foreground">
                 {parseISODate(iso).toLocaleString("en-US", {
                   weekday: "short",
                   month: "short",
@@ -186,7 +214,7 @@ export function CalendarView({
                   timeZone: "UTC",
                 })}
               </h3>
-              <ul className="mt-2 space-y-1">
+              <ul className="mt-2.5 space-y-1.5">
                 {(evByDate.get(iso) ?? []).map((event) => (
                   <li key={event.id}>
                     <EventPill event={event} students={students} />
@@ -208,26 +236,28 @@ export function CalendarView({
   if (view === "week") {
     const days = weekDays(focusDate);
     return (
-      <div>
-        <div className="grid grid-cols-7 gap-0">
+      <div className="ui-card overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-border bg-surface-muted/70">
           {WEEKDAY_LABELS.map((label) => (
             <div
               key={label}
-              className="border-b border-black/10 px-2 py-1 text-xs font-medium dark:border-white/10"
+              className="border-r border-border px-2.5 py-2 text-[11.5px] font-semibold uppercase tracking-wider text-muted last:border-r-0"
             >
               {label}
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-0">
+        <div className="grid grid-cols-7">
           {days.map((iso) => (
             <DayCell
               key={iso}
               iso={iso}
+              todayIso={todayIso}
               chips={byDate.get(iso) ?? []}
               events={evByDate.get(iso) ?? []}
               enableActions={enableLessonActions}
               students={students}
+              tall
             />
           ))}
         </div>
@@ -237,24 +267,25 @@ export function CalendarView({
 
   const days = monthGridDays(focusDate);
   return (
-    <div>
-      <div className="grid grid-cols-7 gap-0">
+    <div className="ui-card overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-border bg-surface-muted/70">
         {WEEKDAY_LABELS.map((label) => (
           <div
             key={label}
-            className="border-b border-black/10 px-2 py-1 text-xs font-medium dark:border-white/10"
+            className="border-r border-border px-2.5 py-2 text-[11.5px] font-semibold uppercase tracking-wider text-muted last:border-r-0"
           >
             {label}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-0">
+      <div className="grid grid-cols-7">
         {days.map((iso) => {
           const dimmed = parseISODate(iso).getUTCMonth() !== focusMonth;
           return (
             <DayCell
               key={iso}
               iso={iso}
+              todayIso={todayIso}
               chips={byDate.get(iso) ?? []}
               events={evByDate.get(iso) ?? []}
               dimmed={dimmed}

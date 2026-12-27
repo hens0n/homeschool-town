@@ -15,52 +15,69 @@ export function NeedsAttentionWidget({
   return (
     <section
       aria-labelledby="needs-attention-heading"
-      className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="ui-card p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="needs-attention-heading"
-          className="text-lg font-semibold tracking-tight"
+          className="text-base font-semibold tracking-tight"
         >
           Needs Attention
         </h2>
         <Link
           href="/alerts"
-          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           View Alerts
         </Link>
       </div>
 
       {!hasItems ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 rounded-lg border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
           All caught up! No pending alerts or late items.
         </p>
       ) : (
-        <ul className="mt-3 space-y-2 text-sm">
-          {alerts.slice(0, 5).map((alert) => (
-            <li
-              key={alert.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-black/[0.03] px-3 py-2 dark:bg-white/[0.04]"
-            >
-              <span className="text-foreground">{alert.pageMessage}</span>
-              <Link
-                href={alert.viewHref}
-                className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+        <ul className="mt-4 space-y-2 text-sm">
+          {alerts.slice(0, 5).map((alert) => {
+            const isReview = alert.kind === "REVIEW";
+            return (
+              <li
+                key={alert.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/50 px-3.5 py-2.5"
               >
-                {alert.kind === "REVIEW" ? "Review" : "View Student"}
-              </Link>
-            </li>
-          ))}
+                <span className="flex items-center gap-2.5 text-foreground">
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      isReview ? "bg-accent" : "bg-danger"
+                    }`}
+                  />
+                  <span>{alert.pageMessage}</span>
+                </span>
+                <Link
+                  href={alert.viewHref}
+                  className="shrink-0 rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-accent ring-1 ring-border transition-colors hover:bg-accent-soft"
+                >
+                  {isReview ? "Review" : "View Student"}
+                </Link>
+              </li>
+            );
+          })}
           {lateAssignmentCount > 0 ? (
-            <li className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-black/[0.03] px-3 py-2 dark:bg-white/[0.04]">
-              <span className="text-red-600 dark:text-red-400">
-                {lateAssignmentCount} late{" "}
-                {lateAssignmentCount === 1 ? "assignment" : "assignments"}
+            <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-danger-soft/60 px-3.5 py-2.5">
+              <span className="flex items-center gap-2.5 font-medium text-danger">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 shrink-0 rounded-full bg-danger"
+                />
+                <span>
+                  {lateAssignmentCount} late{" "}
+                  {lateAssignmentCount === 1 ? "assignment" : "assignments"}
+                </span>
               </span>
               <Link
                 href={assignmentsHref}
-                className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                className="shrink-0 rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-accent ring-1 ring-border transition-colors hover:bg-accent-soft"
               >
                 Open Assignments
               </Link>

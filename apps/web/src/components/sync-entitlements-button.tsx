@@ -15,15 +15,15 @@ export function SyncEntitlementsButton({
   const [isPending, startTransition] = useTransition();
 
   return (
-    <section className="mt-8 rounded-lg border border-black/10 p-5 text-sm dark:border-white/15">
-      <h2 className="text-base font-semibold tracking-tight">
+    <section className="ui-card p-5 text-sm">
+      <h2 className="text-base font-semibold tracking-tight text-foreground">
         Recent Purchases &amp; Entitlements
       </h2>
-      <p className="mt-1 text-black/60 dark:text-white/60">
+      <p className="mt-1 text-sm text-muted">
         Sync recently purchased courses and eTextbooks into your household
         account.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <div className="mt-3.5 flex flex-wrap items-center gap-3">
         <button
           type="button"
           disabled={isPending}
@@ -40,14 +40,14 @@ export function SyncEntitlementsButton({
               }
             });
           }}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="ui-btn-secondary h-8 px-3 text-xs"
         >
           {isPending
             ? "Loading purchases…"
             : "Load recent purchases into your account"}
         </button>
         {syncedAt ? (
-          <span className="text-xs text-black/50 dark:text-white/50">
+          <span className="text-xs text-muted">
             Last synced {syncedAt.slice(0, 10)}
           </span>
         ) : null}
@@ -55,7 +55,7 @@ export function SyncEntitlementsButton({
       {message ? (
         <p
           role="status"
-          className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+          className="mt-2.5 inline-flex rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success"
         >
           {message}
         </p>

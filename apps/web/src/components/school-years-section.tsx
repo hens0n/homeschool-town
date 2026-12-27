@@ -67,50 +67,54 @@ export function SchoolYearsSection({
   }
 
   return (
-    <section aria-label="School Years" className="mt-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight">School Years</h2>
+    <section aria-label="School Years" className="ui-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          School Years
+        </h2>
         <button
           type="button"
           onClick={openDialog}
-          className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
+          className="ui-btn-primary h-8 px-3 text-xs"
         >
           Add School Year
         </button>
       </div>
 
       {schoolYears.length === 0 ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 rounded-lg border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
           No school years yet. Add a school year before assigning courses to
           students.
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/10">
+        <ul className="mt-3.5 divide-y divide-border overflow-hidden rounded-lg border border-border text-sm">
           {schoolYears.map((sy) => (
             <li
               key={sy.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 bg-surface-muted/35 px-3.5 py-3"
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-medium">{sy.name}</span>
+                  <span className="font-semibold text-foreground">
+                    {sy.name}
+                  </span>
                   {sy.isActive ? (
-                    <span className="rounded-full bg-green-600/15 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
+                    <span className="rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success">
                       Active
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-black/60 dark:text-white/60">
+                <p className="mt-0.5 text-xs tabular-nums text-muted">
                   {sy.startDate} to {sy.endDate}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {!sy.isActive ? (
                   <button
                     type="button"
                     disabled={isPending}
                     onClick={() => handleSetActive(sy.id)}
-                    className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+                    className="ui-btn-secondary h-7 px-2.5 text-xs"
                   >
                     Set Active
                   </button>
@@ -119,7 +123,7 @@ export function SchoolYearsSection({
                   type="button"
                   disabled={isPending}
                   onClick={() => handleDelete(sy.id)}
-                  className="rounded-md border border-red-500/30 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+                  className="inline-flex h-7 items-center rounded-md border border-danger/30 bg-surface px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
                 >
                   Delete
                 </button>
@@ -134,9 +138,9 @@ export function SchoolYearsSection({
           role="dialog"
           aria-label="Add School Year"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">
               Add School Year
             </h2>
@@ -155,7 +159,7 @@ export function SchoolYearsSection({
                   placeholder="e.g. 2027–2028"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1.5"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -172,7 +176,7 @@ export function SchoolYearsSection({
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="ui-input mt-1.5"
                   />
                 </div>
                 <div>
@@ -188,13 +192,13 @@ export function SchoolYearsSection({
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="ui-input mt-1.5"
                   />
                 </div>
               </div>
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
                   {error}
                 </p>
               ) : null}
@@ -203,14 +207,14 @@ export function SchoolYearsSection({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="ui-btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+                  className="ui-btn-primary"
                 >
                   Save School Year
                 </button>

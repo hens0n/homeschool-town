@@ -95,12 +95,12 @@ export function ParentAssignmentsWorkspace({
   return (
     <>
       {showChrome ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={isPending}
             onClick={handleSave}
-            className="font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+            className="ui-btn-primary h-8 px-3 text-xs"
           >
             Save
           </button>
@@ -108,7 +108,7 @@ export function ParentAssignmentsWorkspace({
             type="button"
             disabled={isPending}
             onClick={handleClearDone}
-            className="font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+            className="ui-btn-secondary h-8 px-3 text-xs"
           >
             Clear Done Items
           </button>
@@ -116,7 +116,7 @@ export function ParentAssignmentsWorkspace({
             <button
               type="button"
               onClick={cancelEditing}
-              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="ui-btn-secondary h-8 px-3 text-xs"
             >
               Cancel
             </button>
@@ -124,19 +124,22 @@ export function ParentAssignmentsWorkspace({
             <button
               type="button"
               onClick={startEditing}
-              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="ui-btn-secondary h-8 px-3 text-xs"
             >
               Edit Grades
             </button>
           )}
           {message ? (
-            <span className="text-black/60 dark:text-white/60" role="status">
+            <span
+              className="ml-1 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted"
+              role="status"
+            >
               {message}
             </span>
           ) : null}
         </div>
       ) : null}
-      <div className="mt-6">
+      <div className="mt-5">
         <AssignmentsTable
           rows={rows}
           editing={showChrome && editing}
@@ -153,30 +156,30 @@ export function ParentAssignmentsWorkspace({
           role="dialog"
           aria-modal="true"
           aria-label={`Answer Key — ${answerKey.title}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-lg rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">
               Answer Key — {answerKey.title}
             </h2>
             {answerKey.items.length === 0 ? (
-              <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+              <p className="mt-3 rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted">
                 No answer key questions are attached to this assignment.
               </p>
             ) : (
-              <ol className="mt-4 max-h-80 space-y-3 overflow-y-auto text-sm">
+              <ol className="mt-4 max-h-80 space-y-2.5 overflow-y-auto text-sm">
                 {answerKey.items.map((item, idx) => (
                   <li
                     key={item.id}
-                    className="rounded-md border border-black/10 p-3 dark:border-white/15"
+                    className="rounded-lg border border-border bg-surface-muted/40 p-3.5"
                   >
-                    <p className="font-medium">
+                    <p className="font-medium text-foreground">
                       Q{idx + 1}. {item.prompt}{" "}
-                      <span className="font-normal text-black/50 dark:text-white/50">
+                      <span className="font-normal text-muted">
                         ({item.pointsPossible} pts)
                       </span>
                     </p>
-                    <p className="mt-1 text-emerald-700 dark:text-emerald-300">
+                    <p className="mt-1.5 text-sm font-medium text-success">
                       Correct Answer: {item.correctAnswer}
                     </p>
                   </li>
@@ -187,7 +190,7 @@ export function ParentAssignmentsWorkspace({
               <button
                 type="button"
                 onClick={() => setAnswerKey(null)}
-                className="rounded-md bg-foreground px-4 py-1.5 text-sm font-medium text-background"
+                className="ui-btn-primary"
               >
                 Close
               </button>

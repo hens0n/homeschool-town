@@ -14,11 +14,11 @@ export function StudentFilterSelect({
   const current = searchParams.get("student") ?? "";
 
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex items-center text-sm">
       <span className="sr-only">Student filter</span>
       <select
         aria-label="Student filter"
-        className="rounded-md border border-black/10 bg-transparent px-2 py-1.5 text-sm dark:border-white/10"
+        className="h-8 max-w-[118px] rounded-lg border border-border-strong bg-surface px-2 text-[12px] font-medium text-foreground transition-colors hover:bg-surface-muted"
         value={current}
         onChange={(event) => {
           const params = new URLSearchParams(searchParams.toString());

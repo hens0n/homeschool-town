@@ -20,10 +20,17 @@ export default async function CoursesPage({ searchParams }: Props) {
   return (
     <AppShell active="courses">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Courses</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Courses
+          </h1>
+          <p className="mt-0.5 text-sm text-muted">
+            Manage curriculum templates, enrollments, and lesson schedules
+          </p>
+        </div>
         <AssignCourseButton />
       </div>
-      <div className="mt-6">
+      <div className="mt-5">
         <CoursesTable rows={rows} />
       </div>
     </AppShell>

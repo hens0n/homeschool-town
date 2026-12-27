@@ -46,9 +46,9 @@ export function LoginForm() {
 
   return (
     <>
-      <form action={formAction} className="flex w-full max-w-sm flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="email" className="text-sm font-medium">
+      <form action={formAction} className="flex w-full flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className="text-sm font-medium text-foreground">
             Email
           </label>
           <input
@@ -57,11 +57,15 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             required
-            className="rounded border border-black/15 px-3 py-2 text-sm dark:border-white/20"
+            placeholder="you@example.com"
+            className="ui-input h-10"
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="password" className="text-sm font-medium">
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="password"
+            className="text-sm font-medium text-foreground"
+          >
             Password
           </label>
           <input
@@ -70,23 +74,27 @@ export function LoginForm() {
             type="password"
             autoComplete="current-password"
             required
-            className="rounded border border-black/15 px-3 py-2 text-sm dark:border-white/20"
+            placeholder="••••••••"
+            className="ui-input h-10"
           />
         </div>
         {error ? (
-          <p className="text-sm text-red-600" role="alert">
+          <p
+            className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
+            role="alert"
+          >
             {error}
           </p>
         ) : null}
         <button
           type="submit"
           disabled={pending}
-          className="rounded bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-60"
+          className="ui-btn-primary mt-1 h-10 w-full text-sm font-medium"
         >
           {pending ? "Signing in…" : "Log in"}
         </button>
 
-        <div className="flex items-center justify-between pt-1 text-sm">
+        <div className="flex items-center justify-between border-t border-border pt-4 text-xs">
           <button
             type="button"
             onClick={() => {
@@ -94,7 +102,7 @@ export function LoginForm() {
               setForgotNotice(null);
               setForgotOpen(true);
             }}
-            className="text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Forgot Password
           </button>
@@ -109,7 +117,7 @@ export function LoginForm() {
               setSignupError(null);
               setSignupOpen(true);
             }}
-            className="text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Create Account
           </button>
@@ -121,14 +129,14 @@ export function LoginForm() {
           role="dialog"
           aria-label="Login Help"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">Login Help</h2>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+            <p className="mt-1 text-sm text-muted">
               Enter your email address to request a password reset.
             </p>
-            <form onSubmit={handleForgotSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleForgotSubmit} className="mt-5 space-y-4">
               <div>
                 <label
                   htmlFor="forgot-email"
@@ -142,26 +150,23 @@ export function LoginForm() {
                   required
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1.5"
                 />
               </div>
               {forgotNotice ? (
-                <p className="text-sm text-green-700 dark:text-green-400">
+                <p className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
                   {forgotNotice}
                 </p>
               ) : null}
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setForgotOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20"
+                  className="ui-btn-secondary"
                 >
                   Close
                 </button>
-                <button
-                  type="submit"
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background"
-                >
+                <button type="submit" className="ui-btn-primary">
                   Send Reset Email
                 </button>
               </div>
@@ -175,13 +180,16 @@ export function LoginForm() {
           role="dialog"
           aria-label="Create Account"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">
               Create Account
             </h2>
-            <form onSubmit={handleSignupSubmit} className="mt-4 space-y-3">
+            <p className="mt-1 text-sm text-muted">
+              Set up a parent account for your household.
+            </p>
+            <form onSubmit={handleSignupSubmit} className="mt-5 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label
@@ -196,7 +204,7 @@ export function LoginForm() {
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="ui-input mt-1.5"
                   />
                 </div>
                 <div>
@@ -212,7 +220,7 @@ export function LoginForm() {
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="ui-input mt-1.5"
                   />
                 </div>
               </div>
@@ -230,7 +238,7 @@ export function LoginForm() {
                   required
                   value={signupEmail}
                   onChange={(e) => setSignupEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1.5"
                 />
               </div>
 
@@ -247,7 +255,7 @@ export function LoginForm() {
                   required
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1.5"
                 />
               </div>
 
@@ -264,12 +272,12 @@ export function LoginForm() {
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1.5"
                 />
               </div>
 
               {signupError ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
                   {signupError}
                 </p>
               ) : null}
@@ -278,14 +286,14 @@ export function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setSignupOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20"
+                  className="ui-btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+                  className="ui-btn-primary"
                 >
                   Create Account
                 </button>

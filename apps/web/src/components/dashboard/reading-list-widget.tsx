@@ -10,53 +10,56 @@ export function ReadingListWidget({
   return (
     <section
       aria-labelledby="reading-list-heading"
-      className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="ui-card p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="reading-list-heading"
-          className="text-lg font-semibold tracking-tight"
+          className="text-base font-semibold tracking-tight"
         >
           Reading List
         </h2>
         <Link
           href="/etextbooks"
-          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           Browse Library
         </Link>
       </div>
 
       {books.length === 0 ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 rounded-lg border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
           No assigned eTextbooks right now.
         </p>
       ) : (
-        <ul className="mt-3 space-y-3 text-sm">
+        <ul className="mt-4 space-y-3.5 text-sm">
           {books.map((book) => {
             const pct = computeCompletionPercent(book.lastPage, book.pageCount);
             return (
-              <li key={book.id} className="space-y-1">
+              <li
+                key={book.id}
+                className="space-y-1.5 rounded-lg border border-border bg-surface-muted/40 p-3"
+              >
                 <div className="flex items-baseline justify-between gap-2">
                   <Link
                     href={book.href}
-                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    className="font-medium text-foreground hover:text-accent hover:underline"
                   >
                     {book.title}
                   </Link>
-                  <span className="shrink-0 text-xs text-black/60 dark:text-white/60">
+                  <span className="shrink-0 text-xs tabular-nums text-muted">
                     {formatReadingTime(book.readSeconds)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs text-black/60 dark:text-white/60">
+                <div className="flex items-center justify-between text-xs text-muted">
                   <span>{book.subject}</span>
-                  <span>
+                  <span className="tabular-nums">
                     Page {book.lastPage} of {book.pageCount}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted ring-1 ring-inset ring-border">
                   <div
-                    className="h-full rounded-full bg-green-700 dark:bg-green-400"
+                    className="h-full rounded-full bg-success"
                     style={{ width: `${pct}%` }}
                   />
                 </div>

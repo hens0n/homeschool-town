@@ -11,29 +11,29 @@ export function StudentRecentGradesWidget({
   return (
     <section
       aria-labelledby="recent-grades-heading"
-      className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="ui-card p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="recent-grades-heading"
-          className="text-lg font-semibold tracking-tight"
+          className="text-base font-semibold tracking-tight"
         >
           Recent Grades
         </h2>
         <Link
           href="/student/gradebook"
-          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           Open Gradebook
         </Link>
       </div>
 
       {gradedItems.length === 0 ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 rounded-lg border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
           No completed assignments yet.
         </p>
       ) : (
-        <ul className="mt-3 space-y-2.5 text-sm">
+        <ul className="mt-4 divide-y divide-border text-sm">
           {gradedItems.map((item) => {
             const hasScore =
               item.pointsEarned != null &&
@@ -46,16 +46,14 @@ export function StudentRecentGradesWidget({
             return (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 pb-2 last:border-0 last:pb-0 dark:border-white/5"
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
               >
                 <div>
                   <p className="font-medium text-foreground">{item.title}</p>
-                  <p className="text-xs text-black/60 dark:text-white/60">
-                    {item.courseTitle}
-                  </p>
+                  <p className="text-xs text-muted">{item.courseTitle}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium text-black/80 dark:text-white/80">
+                <div className="flex items-center gap-2.5">
+                  <span className="rounded-md bg-surface-muted px-2 py-0.5 text-xs font-semibold tabular-nums text-foreground">
                     {hasScore
                       ? `${item.pointsEarned}/${item.pointsPossible} (${pct}%)`
                       : item.graded
@@ -65,7 +63,7 @@ export function StudentRecentGradesWidget({
                   {item.reviewState === "review" ? (
                     <Link
                       href={`/assessment/review/${item.id}`}
-                      className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="rounded-md px-2 py-0.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
                     >
                       Review
                     </Link>

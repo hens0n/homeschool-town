@@ -55,18 +55,18 @@ export function ResetPasswordSection() {
   }
 
   return (
-    <div className="mt-6">
+    <div className="mt-5 border-t border-border pt-4">
       {!expanded ? (
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={openForm}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="ui-btn-secondary h-8 px-3 text-xs"
           >
             Reset Password
           </button>
           {statusMessage ? (
-            <p className="text-sm text-green-700 dark:text-green-400">
+            <p className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success">
               {statusMessage}
             </p>
           ) : null}
@@ -75,13 +75,15 @@ export function ResetPasswordSection() {
         <form
           onSubmit={handleSubmit}
           aria-label="Reset Password"
-          className="max-w-sm space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/15"
+          className="space-y-3 rounded-lg border border-border bg-surface-muted/40 p-4"
         >
-          <h2 className="text-sm font-semibold">Reset Password</h2>
+          <h2 className="text-sm font-semibold text-foreground">
+            Reset Password
+          </h2>
           <div>
             <label
               htmlFor="current-password"
-              className="block text-sm font-medium"
+              className="block text-xs font-medium text-muted"
             >
               Current Password
             </label>
@@ -91,11 +93,14 @@ export function ResetPasswordSection() {
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="ui-input mt-1"
             />
           </div>
           <div>
-            <label htmlFor="new-password" className="block text-sm font-medium">
+            <label
+              htmlFor="new-password"
+              className="block text-xs font-medium text-muted"
+            >
               New Password
             </label>
             <input
@@ -104,13 +109,13 @@ export function ResetPasswordSection() {
               required
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="ui-input mt-1"
             />
           </div>
           <div>
             <label
               htmlFor="confirm-new-password"
-              className="block text-sm font-medium"
+              className="block text-xs font-medium text-muted"
             >
               Confirm New Password
             </label>
@@ -120,24 +125,26 @@ export function ResetPasswordSection() {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="ui-input mt-1"
             />
           </div>
           {error ? (
-            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
+              {error}
+            </p>
           ) : null}
           <div className="flex gap-2 pt-1">
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+              className="ui-btn-primary h-8 px-3 text-xs"
             >
               Reset
             </button>
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              className="ui-btn-secondary h-8 px-3 text-xs"
             >
               Cancel
             </button>

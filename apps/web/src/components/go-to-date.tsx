@@ -37,7 +37,7 @@ export function GoToDate({
           });
           if (href) router.push(href);
         }}
-        className="rounded-md border border-black/15 px-2 py-1.5 text-sm dark:border-white/20 dark:bg-transparent"
+        className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
       />
     </label>
   );

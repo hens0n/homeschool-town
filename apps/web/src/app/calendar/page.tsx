@@ -95,26 +95,50 @@ export default async function CalendarPage({
   return (
     <AppShell active="calendar">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Calendar
+          </h1>
+          <p className="mt-0.5 text-sm text-muted">{title}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <AddEventButton
-            defaultDate={focusDate}
-            students={students}
-            defaultStudentId={studentId}
-          />
+          <CalendarUndoButton lastOperationLabel={lastOp?.label ?? null} />
           <RescheduleToolsButton
             defaultDate={focusDate}
             students={students}
             courses={householdCourses}
             defaultStudentId={studentId}
           />
-          <CalendarUndoButton lastOperationLabel={lastOp?.label ?? null} />
-          <Link
-            href={href(`/calendar?view=${view}&date=${today}`)}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Today
-          </Link>
+          <AddEventButton
+            defaultDate={focusDate}
+            students={students}
+            defaultStudentId={studentId}
+          />
+        </div>
+      </div>
+
+      <div className="ui-card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center overflow-hidden rounded-lg border border-border-strong bg-surface">
+            <Link
+              href={href(`/calendar?view=${view}&date=${prevDate}`)}
+              className="border-r border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+            >
+              Prev
+            </Link>
+            <Link
+              href={href(`/calendar?view=${view}&date=${today}`)}
+              className="border-r border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+            >
+              Today
+            </Link>
+            <Link
+              href={href(`/calendar?view=${view}&date=${nextDate}`)}
+              className="px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+            >
+              Next
+            </Link>
+          </div>
           <GoToDate
             pathname="/calendar"
             view={view}
@@ -122,26 +146,28 @@ export default async function CalendarPage({
             studentId={studentId}
             showSkipped={showSkipped}
           />
-          <Link
-            href={href(`/calendar?view=${view}&date=${prevDate}`)}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Prev
-          </Link>
-          <Link
-            href={href(`/calendar?view=${view}&date=${nextDate}`)}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Next
-          </Link>
+          <div className="ml-1 inline-flex items-center rounded-lg border border-border bg-surface-muted/50 px-2.5 py-1.5 text-xs font-medium text-muted">
+            <ShowSkippedLessonsToggle
+              checked={showSkipped}
+              hrefOn={`${skippedBase}${skippedBase.includes("?") ? "&" : "?"}skipped=1`}
+              hrefOff={skippedBase}
+            />
+          </div>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Calendar view"
+          className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface-muted/80 p-1"
+        >
           {VIEW_LINKS.map((item) => (
             <Link
               key={item.key}
               href={href(`/calendar?view=${item.key}&date=${focusDate}`)}
               className={
                 view === item.key
-                  ? "rounded-md bg-black/5 px-3 py-1.5 text-sm font-medium dark:bg-white/10"
-                  : "rounded-md px-3 py-1.5 text-sm text-black/60 hover:bg-black/5 dark:text-white/60"
+                  ? "rounded-md bg-surface px-3 py-1 text-xs font-semibold text-foreground shadow-xs"
+                  : "rounded-md px-3 py-1 text-xs font-medium text-muted transition-colors hover:text-foreground"
               }
             >
               {item.label}
@@ -149,15 +175,8 @@ export default async function CalendarPage({
           ))}
         </div>
       </div>
-      <div className="mt-3">
-        <ShowSkippedLessonsToggle
-          checked={showSkipped}
-          hrefOn={`${skippedBase}${skippedBase.includes("?") ? "&" : "?"}skipped=1`}
-          hrefOff={skippedBase}
-        />
-      </div>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">{title}</p>
-      <div className="mt-6">
+
+      <div className="mt-4">
         <CalendarView
           view={view}
           focusDate={focusDate}

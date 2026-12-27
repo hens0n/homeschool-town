@@ -6,6 +6,15 @@ import { useTransition } from "react";
 import type { HouseholdStudent } from "@/server/profile";
 import { reorderStudentsAction } from "@/server/profile-actions";
 
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export function ReorderableStudentsList({
   students,
 }: {
@@ -27,17 +36,23 @@ export function ReorderableStudentsList({
   }
 
   return (
-    <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/15">
+    <ul className="mt-3.5 divide-y divide-border overflow-hidden rounded-lg border border-border text-sm">
       {students.map((student, index) => (
         <li
           key={student.id}
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+          className="flex flex-wrap items-center justify-between gap-3 bg-surface-muted/35 px-3.5 py-2.5 transition-colors hover:bg-surface-muted/60"
         >
           <Link
             href={`/profile/student/${student.id}`}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="inline-flex items-center gap-2.5 font-medium text-foreground hover:text-accent hover:underline"
           >
-            {student.name}
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent"
+            >
+              {getInitials(student.name)}
+            </span>
+            <span>{student.name}</span>
           </Link>
           {students.length > 1 ? (
             <div className="flex items-center gap-1.5">
@@ -46,7 +61,7 @@ export function ReorderableStudentsList({
                 aria-label={`Move ${student.name} up`}
                 disabled={isPending || index === 0}
                 onClick={() => move(index, -1)}
-                className="rounded border border-black/15 px-2 py-0.5 text-xs hover:bg-black/5 disabled:opacity-40 dark:border-white/20"
+                className="ui-btn-secondary h-7 px-2 text-xs"
               >
                 Move Up
               </button>
@@ -55,7 +70,7 @@ export function ReorderableStudentsList({
                 aria-label={`Move ${student.name} down`}
                 disabled={isPending || index === students.length - 1}
                 onClick={() => move(index, 1)}
-                className="rounded border border-black/15 px-2 py-0.5 text-xs hover:bg-black/5 disabled:opacity-40 dark:border-white/20"
+                className="ui-btn-secondary h-7 px-2 text-xs"
               >
                 Move Down
               </button>

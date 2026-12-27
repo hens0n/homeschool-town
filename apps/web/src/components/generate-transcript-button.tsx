@@ -48,7 +48,7 @@ export function GenerateTranscriptButton({
       <button
         type="button"
         onClick={openDialog}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+        className="ui-btn-secondary h-8 px-3 text-xs"
       >
         Generate Transcript
       </button>
@@ -58,9 +58,9 @@ export function GenerateTranscriptButton({
           role="dialog"
           aria-label="Generate Transcript"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">
               Generate Transcript
             </h2>
@@ -150,14 +150,14 @@ export function GenerateTranscriptButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="ui-btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!href}
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+                  className="ui-btn-primary"
                 >
                   Print
                 </button>

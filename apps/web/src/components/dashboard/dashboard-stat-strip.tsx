@@ -8,11 +8,21 @@ export type DashboardStatCard = {
   tone?: "default" | "accent" | "warning" | "success";
 };
 
-const TONE_VALUE_CLASS: Record<NonNullable<DashboardStatCard["tone"]>, string> = {
+const TONE_VALUE_CLASS: Record<
+  NonNullable<DashboardStatCard["tone"]>,
+  string
+> = {
   default: "text-foreground",
-  accent: "text-blue-600 dark:text-blue-400",
-  warning: "text-red-600 dark:text-red-400",
-  success: "text-green-700 dark:text-green-400",
+  accent: "text-accent",
+  warning: "text-danger",
+  success: "text-success",
+};
+
+const TONE_DOT_CLASS: Record<NonNullable<DashboardStatCard["tone"]>, string> = {
+  default: "bg-muted/50",
+  accent: "bg-accent",
+  warning: "bg-danger",
+  success: "bg-success",
 };
 
 export function DashboardStatStrip({
@@ -23,22 +33,30 @@ export function DashboardStatStrip({
   return (
     <section
       aria-label="At-a-glance summary"
-      className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4"
+      className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-4"
     >
       {cards.map((card) => {
-        const valueClass = TONE_VALUE_CLASS[card.tone ?? "default"];
+        const tone = card.tone ?? "default";
+        const valueClass = TONE_VALUE_CLASS[tone];
+        const dotClass = TONE_DOT_CLASS[tone];
         const content = (
           <>
-            <p className="text-xs font-medium uppercase tracking-wide text-black/60 dark:text-white/60">
-              {card.label}
-            </p>
-            <p className={`mt-1 text-2xl font-semibold tracking-tight ${valueClass}`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">
+                {card.label}
+              </p>
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+              />
+            </div>
+            <p
+              className={`mt-2.5 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${valueClass}`}
+            >
               {card.value}
             </p>
             {card.detail ? (
-              <p className="mt-1 text-xs text-black/60 dark:text-white/60">
-                {card.detail}
-              </p>
+              <p className="mt-2 text-xs text-muted">{card.detail}</p>
             ) : null}
           </>
         );
@@ -48,7 +66,7 @@ export function DashboardStatStrip({
             <Link
               key={card.label}
               href={card.href}
-              className="block rounded-lg border border-black/10 p-4 transition-colors hover:bg-black/[0.03] dark:border-white/15 dark:hover:bg-white/[0.04]"
+              className="ui-card block p-4 transition-all duration-150 hover:border-border-strong hover:bg-surface-muted/40"
             >
               {content}
             </Link>
@@ -56,10 +74,7 @@ export function DashboardStatStrip({
         }
 
         return (
-          <div
-            key={card.label}
-            className="rounded-lg border border-black/10 p-4 dark:border-white/15"
-          >
+          <div key={card.label} className="ui-card p-4">
             {content}
           </div>
         );

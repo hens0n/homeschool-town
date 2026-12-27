@@ -68,20 +68,29 @@ export function ProfileCustomizationsSection({
   }
 
   return (
-    <section aria-labelledby="customizations-heading" className="mt-10">
-      <h2
-        id="customizations-heading"
-        className="text-lg font-semibold tracking-tight"
-      >
-        Customizations
-      </h2>
-      <form
-        onSubmit={handleSave}
-        className="mt-4 max-w-lg space-y-4 rounded-lg border border-black/10 p-4 text-sm dark:border-white/15"
-      >
+    <section
+      aria-labelledby="customizations-heading"
+      className="ui-card p-5 sm:p-6"
+    >
+      <div className="mb-5">
+        <h2
+          id="customizations-heading"
+          className="text-base font-semibold tracking-tight text-foreground"
+        >
+          Customizations
+        </h2>
+        <p className="mt-0.5 text-sm text-muted">
+          Pick a reading size, color theme, and household assessment defaults.
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-5 text-sm">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="pref-font-size" className="block font-medium">
+            <label
+              htmlFor="pref-font-size"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted"
+            >
               Font Size
             </label>
             <select
@@ -90,7 +99,7 @@ export function ProfileCustomizationsSection({
               onChange={(e) =>
                 setFontSize(e.target.value as UserSettingsDto["fontSize"])
               }
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+              className="ui-input mt-1.5"
             >
               <option value="small">Small</option>
               <option value="medium">Medium</option>
@@ -98,7 +107,10 @@ export function ProfileCustomizationsSection({
             </select>
           </div>
           <div>
-            <label htmlFor="pref-color-theme" className="block font-medium">
+            <label
+              htmlFor="pref-color-theme"
+              className="block text-xs font-semibold uppercase tracking-wider text-muted"
+            >
               Color Theme
             </label>
             <select
@@ -107,7 +119,7 @@ export function ProfileCustomizationsSection({
               onChange={(e) =>
                 setColorTheme(e.target.value as UserSettingsDto["colorTheme"])
               }
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+              className="ui-input mt-1.5"
             >
               {THEME_OPTIONS.map((theme) => (
                 <option key={theme.id} value={theme.id}>
@@ -122,10 +134,10 @@ export function ProfileCustomizationsSection({
         </div>
 
         <div>
-          <p className="text-xs font-medium text-black/60 dark:text-white/60">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
             Theme Preview
           </p>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {THEME_OPTIONS.map((theme) => {
               const selected = colorTheme === theme.id;
               return (
@@ -134,34 +146,44 @@ export function ProfileCustomizationsSection({
                   type="button"
                   onClick={() => setColorTheme(theme.id)}
                   aria-pressed={selected}
-                  className={`flex flex-col gap-1.5 rounded-md border p-2 text-left transition ${
+                  className={`flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-all ${
                     selected
-                      ? "border-foreground ring-1 ring-foreground"
-                      : "border-black/15 hover:border-black/35 dark:border-white/15 dark:hover:border-white/35"
+                      ? "border-accent bg-accent-soft/45 ring-2 ring-accent/35"
+                      : "border-border bg-surface hover:border-border-strong hover:bg-surface-muted/45"
                   }`}
                 >
                   <span className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-medium">{theme.label}</span>
-                    <span className="text-[10px] capitalize text-black/50 dark:text-white/50">
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {theme.label}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium capitalize text-muted">
                       {theme.colorScheme}
                     </span>
                   </span>
                   <span
-                    className="flex items-center gap-1 rounded px-1.5 py-1"
+                    className="flex h-11 flex-col justify-between rounded-lg border border-black/10 p-2"
                     style={{ backgroundColor: theme.swatches.background }}
                   >
-                    <span
-                      className="h-3 w-3 rounded-full border border-black/10"
-                      style={{ backgroundColor: theme.swatches.surface }}
-                    />
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: theme.swatches.foreground }}
-                    />
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: theme.swatches.accent }}
-                    />
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className="h-2 w-8 rounded-full"
+                        style={{ backgroundColor: theme.swatches.foreground }}
+                      />
+                      <span
+                        className="ml-auto h-2 w-2 rounded-full"
+                        style={{ backgroundColor: theme.swatches.accent }}
+                      />
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className="h-2.5 flex-1 rounded"
+                        style={{ backgroundColor: theme.swatches.surface }}
+                      />
+                      <span
+                        className="h-2.5 w-6 rounded"
+                        style={{ backgroundColor: theme.swatches.accent }}
+                      />
+                    </span>
                   </span>
                 </button>
               );
@@ -169,22 +191,25 @@ export function ProfileCustomizationsSection({
           </div>
         </div>
 
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-muted/40 px-3.5 py-2.5 font-medium text-foreground">
           <input
             type="checkbox"
             checked={timeTracking}
             onChange={(e) => setTimeTracking(e.target.checked)}
+            className="h-4 w-4 rounded"
           />
           <span>Enable Time Tracking</span>
         </label>
 
         {isParent ? (
-          <div className="space-y-3 border-t border-black/10 pt-4 dark:border-white/10">
-            <h3 className="font-medium">Assessment Password</h3>
+          <div className="space-y-3 border-t border-border pt-5">
+            <h3 className="text-sm font-semibold text-foreground">
+              Assessment Password
+            </h3>
             <div>
               <label
                 htmlFor="assessment-password-mode"
-                className="block text-xs font-medium text-black/60 dark:text-white/60"
+                className="block text-xs font-semibold uppercase tracking-wider text-muted"
               >
                 Password Mode
               </label>
@@ -197,7 +222,7 @@ export function ProfileCustomizationsSection({
                       .value as UserSettingsDto["assessmentPasswordMode"],
                   )
                 }
-                className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+                className="ui-input mt-1.5"
               >
                 <option value="none">No Assessment Password</option>
                 <option value="same">Same Password for All Students</option>
@@ -210,7 +235,7 @@ export function ProfileCustomizationsSection({
               <div className="space-y-2">
                 <label
                   htmlFor="shared-assessment-password"
-                  className="block text-xs font-medium text-black/60 dark:text-white/60"
+                  className="block text-xs font-medium text-muted"
                 >
                   Shared Assessment Password
                 </label>
@@ -230,12 +255,12 @@ export function ProfileCustomizationsSection({
                         ? "Enter new password (leave blank to keep current)"
                         : "Enter password"
                     }
-                    className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+                    className="ui-input flex-1"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                    className="ui-btn-secondary px-3 text-xs"
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
@@ -245,17 +270,17 @@ export function ProfileCustomizationsSection({
                       setAssessmentPassword("");
                       setClearAssessmentPassword(true);
                     }}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                    className="ui-btn-secondary px-3 text-xs"
                   >
                     Clear
                   </button>
                 </div>
                 {hasAssessmentPassword && !clearAssessmentPassword ? (
-                  <p className="text-xs text-black/60 dark:text-white/60">
+                  <p className="text-xs text-muted">
                     A shared assessment password is currently set.
                   </p>
                 ) : clearAssessmentPassword ? (
-                  <p className="text-xs text-black/60 dark:text-white/60">
+                  <p className="text-xs text-muted">
                     Password will be cleared when you save.
                   </p>
                 ) : null}
@@ -264,18 +289,18 @@ export function ProfileCustomizationsSection({
           </div>
         ) : null}
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
+            className="ui-btn-primary"
           >
             {isPending ? "Saving…" : "Save Customizations"}
           </button>
           {status ? (
             <span
               role="status"
-              className="text-xs text-black/70 dark:text-white/70"
+              className="rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success"
             >
               {status}
             </span>

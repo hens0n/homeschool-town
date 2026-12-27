@@ -40,6 +40,38 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "support", href: "/support", label: "Support" },
 ];
 
+function getInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground shadow-sm"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-3.5 w-3.5"
+      >
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        <path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6" />
+      </svg>
+    </span>
+  );
+}
+
 type AppShellProps = {
   active: NavKey;
   children: React.ReactNode;
@@ -63,15 +95,19 @@ export async function AppShell({ active, children }: AppShellProps) {
       data-font-size={appearance.dataFontSize}
       className={`min-h-screen bg-background text-foreground ${appearance.className}`.trim()}
     >
-      <header className="border-b border-black/10 dark:border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 xl:flex-nowrap">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2.5 xl:flex-nowrap">
           <Link
             href="/dashboard"
-            className="shrink-0 text-base font-semibold tracking-tight whitespace-nowrap"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap pr-0.5 text-[14px] font-semibold tracking-tight text-foreground transition-opacity hover:opacity-85"
           >
-            Homeschool Town
+            <BrandMark />
+            <span>Homeschool Town</span>
           </Link>
-          <nav className="flex flex-wrap items-center gap-0.5 xl:flex-nowrap">
+          <nav
+            aria-label="Primary navigation"
+            className="flex flex-wrap items-center gap-0.5 xl:flex-nowrap"
+          >
             {NAV.map((item) => {
               const isActive = item.key === active;
               const badge =
@@ -82,15 +118,16 @@ export async function AppShell({ active, children }: AppShellProps) {
                 <Link
                   key={item.key}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={
                     isActive
-                      ? "inline-flex items-center rounded-md bg-black/5 px-2 py-1 text-[13px] font-medium whitespace-nowrap dark:bg-white/10"
-                      : "inline-flex items-center rounded-md px-2 py-1 text-[13px] whitespace-nowrap text-black/60 hover:bg-black/5 hover:text-foreground dark:text-white/60 dark:hover:bg-white/10"
+                      ? "inline-flex items-center rounded-lg bg-accent-soft px-1.5 py-1 text-[12px] font-medium whitespace-nowrap text-accent transition-colors"
+                      : "inline-flex items-center rounded-lg px-1.5 py-1 text-[12px] font-medium whitespace-nowrap text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                   }
                 >
                   {item.label}
                   {badge != null ? (
-                    <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[11px] font-semibold text-white">
+                    <span className="ml-1 inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold tabular-nums text-accent-foreground">
                       {badge}
                     </span>
                   ) : null}
@@ -98,12 +135,10 @@ export async function AppShell({ active, children }: AppShellProps) {
               );
             })}
           </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <Suspense
               fallback={
-                <span className="text-xs text-black/40 dark:text-white/40">
-                  Students…
-                </span>
+                <span className="text-xs text-muted">Students…</span>
               }
             >
               <StudentFilterSelect students={students} />
@@ -112,16 +147,23 @@ export async function AppShell({ active, children }: AppShellProps) {
             {user ? (
               <Link
                 href="/profile"
-                className="text-[13px] font-medium whitespace-nowrap text-blue-600 hover:underline dark:text-blue-400"
+                title={user.name}
+                className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-surface-muted"
               >
-                {user.name}
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[10.5px] font-semibold text-accent"
+                >
+                  {getInitials(user.name)}
+                </span>
+                <span className="max-w-[96px] truncate">{user.name}</span>
               </Link>
             ) : null}
             <LogoutButton />
           </div>
         </div>
       </header>
-      <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
+      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6">{children}</main>
     </div>
   );
 }

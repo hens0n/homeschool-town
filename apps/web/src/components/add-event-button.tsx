@@ -78,7 +78,7 @@ export function AddEventButton({
       <button
         type="button"
         onClick={openDialog}
-        className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
+        className="ui-btn-primary h-8 px-3 text-xs"
       >
         Add Event
       </button>
@@ -88,9 +88,9 @@ export function AddEventButton({
           role="dialog"
           aria-label="Add New Event"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-lg font-semibold tracking-tight">
               Add New Event
             </h2>

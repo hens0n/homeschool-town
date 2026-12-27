@@ -12,36 +12,36 @@ export function UpcomingEventsWidget({
   return (
     <section
       aria-labelledby="upcoming-events-heading"
-      className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="ui-card p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2
           id="upcoming-events-heading"
-          className="text-lg font-semibold tracking-tight"
+          className="text-base font-semibold tracking-tight"
         >
           Calendar Events
         </h2>
         <Link
           href={calendarHref}
-          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
         >
           Open Calendar
         </Link>
       </div>
 
       {events.length === 0 ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 rounded-lg border border-dashed border-border-strong px-4 py-5 text-center text-sm text-muted">
           No upcoming events in the next 2 weeks.
         </p>
       ) : (
-        <ul className="mt-3 space-y-2 text-sm">
+        <ul className="mt-4 divide-y divide-border text-sm">
           {events.map((event) => (
             <li
               key={event.id}
-              className="flex items-baseline justify-between gap-3"
+              className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
             >
-              <span className="font-medium">{event.title}</span>
-              <span className="shrink-0 text-xs text-black/60 dark:text-white/60">
+              <span className="font-medium text-foreground">{event.title}</span>
+              <span className="shrink-0 rounded-md bg-surface-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted">
                 {formatShortISODate(event.eventDate)}
               </span>
             </li>

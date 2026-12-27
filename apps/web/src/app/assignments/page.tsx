@@ -49,11 +49,18 @@ export default async function AssignmentsPage({
 
   return (
     <AppShell active="assignments">
-      <h1 className="text-2xl font-semibold tracking-tight">Assignments</h1>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Assignments
+        </h1>
+        <p className="mt-0.5 text-sm text-muted">
+          Review submissions, adjust scores, and manage upcoming or overdue work
+        </p>
+      </div>
       <div
         role="tablist"
         aria-label="Assignment tabs"
-        className="mt-6 flex gap-1 border-b border-black/10 dark:border-white/10"
+        className="mt-5 inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-border bg-surface-muted/80 p-1"
       >
         {TABS.map((item) => {
           const isActive = item.key === tab;
@@ -69,8 +76,8 @@ export default async function AssignmentsPage({
               aria-selected={isActive}
               className={
                 isActive
-                  ? "-mb-px border-b-2 border-foreground px-4 py-2 text-sm font-medium"
-                  : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
+                  ? "rounded-lg bg-surface px-3.5 py-1.5 text-sm font-medium text-foreground shadow-xs"
+                  : "rounded-lg px-3.5 py-1.5 text-sm font-medium text-muted transition-colors hover:text-foreground"
               }
             >
               {item.label}

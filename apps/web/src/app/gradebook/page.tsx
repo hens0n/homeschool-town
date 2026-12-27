@@ -25,10 +25,15 @@ export default async function GradebookPage({ searchParams }: Props) {
 
   return (
     <AppShell active="gradebook">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {gradebookOverviewHeading(studentName)}
-      </h1>
-      <div className="mt-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {gradebookOverviewHeading(studentName)}
+        </h1>
+        <p className="mt-0.5 text-sm text-muted">
+          Track weighted grades, category breakdowns, and export reports
+        </p>
+      </div>
+      <div className="mt-5">
         <GradebookCourseCards rows={rows} />
       </div>
     </AppShell>
