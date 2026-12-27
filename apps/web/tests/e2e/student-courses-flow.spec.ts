@@ -45,7 +45,7 @@ test.describe("student courses flow", () => {
       new RegExp(`/student/courses/${COURSE_ID}$`),
     );
     await expect(page.getByRole("heading", { name: "Geometry" })).toBeVisible();
-    await expect(page.getByText("Course Week 2 of 3")).toBeVisible();
+    await expect(page.getByText("Lesson 2 of 3")).toBeVisible();
     await expect(
       page.locator(`a[href="/gradebook/${COURSE_ID}"]`),
     ).toHaveCount(0);

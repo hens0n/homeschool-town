@@ -10,7 +10,7 @@ import {
   computeCurrentGrade,
   DEFAULT_COURSE_GRADE_SETTINGS,
   effectiveTakingDate,
-  formatCourseGrade,
+  formatCurrentGrade,
   formatGradeDisplayLabel,
   formatGradeWeightsSummary,
   gradebookOverviewHeading,
@@ -50,7 +50,6 @@ export default async function GradebookDetailPage({
   const { courseId } = await params;
   if (!isUuid(courseId)) notFound();
   const { tab: tabParam, period: periodParam } = await searchParams;
-  const tab = parseTab(tabParam);
   const course = await getGradebookCourse(session.userId, courseId);
   if (!course) notFound();
 
@@ -62,16 +61,45 @@ export default async function GradebookDetailPage({
   const gradeSettings = settings ?? { ...DEFAULT_COURSE_GRADE_SETTINGS };
   const activePeriod =
     periods.find((p) => p.id === periodParam) ?? null;
-  const rows = allRows.filter(
-    (row) =>
+  const periodRows = allRows.filter((row) =>
+    takingInReportPeriod(
+      effectiveTakingDate(row.completedDate, row.dueDate),
+      activePeriod,
+    ),
+  );
+  const tabCounts: Record<GradebookTab, number> = {
+    graded: periodRows.filter((row) =>
       takingMatchesGradebookTab(
         { status: row.status, graded: row.graded },
-        tab,
-      ) &&
-      takingInReportPeriod(
-        effectiveTakingDate(row.completedDate, row.dueDate),
-        activePeriod,
+        "graded",
       ),
+    ).length,
+    ungraded: periodRows.filter((row) =>
+      takingMatchesGradebookTab(
+        { status: row.status, graded: row.graded },
+        "ungraded",
+      ),
+    ).length,
+    skipped: periodRows.filter((row) =>
+      takingMatchesGradebookTab(
+        { status: row.status, graded: row.graded },
+        "skipped",
+      ),
+    ).length,
+  };
+  const explicitTab =
+    typeof tabParam === "string"
+      ? tabParam
+      : Array.isArray(tabParam)
+        ? tabParam[0]
+        : undefined;
+  const tab: GradebookTab = explicitTab
+    ? parseTab(explicitTab)
+    : tabCounts.graded === 0 && tabCounts.ungraded > 0
+      ? "ungraded"
+      : "graded";
+  const rows = periodRows.filter((row) =>
+    takingMatchesGradebookTab({ status: row.status, graded: row.graded }, tab),
   );
 
   const displayedGradePercent =
@@ -117,7 +145,8 @@ export default async function GradebookDetailPage({
       </h1>
       <h2 className="mt-1 text-lg font-medium">{course.title}</h2>
       <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-        {formatCourseGrade(displayedGradePercent, gradeSettings.gradeScale)}
+        Course Grade:{" "}
+        {formatCurrentGrade(displayedGradePercent, gradeSettings.gradeScale)}
       </p>
       <p className="mt-1 text-xs text-black/60 dark:text-white/60">
         {formatGradeWeightsSummary(gradeSettings)} · {gradeSettings.credits}{" "}
@@ -164,7 +193,7 @@ export default async function GradebookDetailPage({
                   : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
               }
             >
-              {item.label}
+              {item.label} ({tabCounts[item.key]})
             </Link>
           );
         })}

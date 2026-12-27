@@ -64,11 +64,14 @@ export async function AppShell({ active, children }: AppShellProps) {
       className={`min-h-screen bg-background text-foreground ${appearance.className}`.trim()}
     >
       <header className="border-b border-black/10 dark:border-white/10">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-6 py-4">
-          <span className="text-lg font-semibold tracking-tight">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 xl:flex-nowrap">
+          <Link
+            href="/dashboard"
+            className="shrink-0 text-base font-semibold tracking-tight whitespace-nowrap"
+          >
             Homeschool Town
-          </span>
-          <nav className="flex gap-1">
+          </Link>
+          <nav className="flex flex-wrap items-center gap-0.5 xl:flex-nowrap">
             {NAV.map((item) => {
               const isActive = item.key === active;
               const badge =
@@ -81,13 +84,13 @@ export async function AppShell({ active, children }: AppShellProps) {
                   href={item.href}
                   className={
                     isActive
-                      ? "inline-flex items-center rounded-md bg-black/5 px-3 py-1.5 text-sm font-medium dark:bg-white/10"
-                      : "inline-flex items-center rounded-md px-3 py-1.5 text-sm text-black/60 hover:bg-black/5 hover:text-foreground dark:text-white/60 dark:hover:bg-white/10"
+                      ? "inline-flex items-center rounded-md bg-black/5 px-2 py-1 text-[13px] font-medium whitespace-nowrap dark:bg-white/10"
+                      : "inline-flex items-center rounded-md px-2 py-1 text-[13px] whitespace-nowrap text-black/60 hover:bg-black/5 hover:text-foreground dark:text-white/60 dark:hover:bg-white/10"
                   }
                 >
                   {item.label}
                   {badge != null ? (
-                    <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-semibold text-white">
+                    <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[11px] font-semibold text-white">
                       {badge}
                     </span>
                   ) : null}
@@ -95,10 +98,10 @@ export async function AppShell({ active, children }: AppShellProps) {
               );
             })}
           </nav>
-          <div className="ml-auto flex flex-wrap items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2.5">
             <Suspense
               fallback={
-                <span className="text-sm text-black/40 dark:text-white/40">
+                <span className="text-xs text-black/40 dark:text-white/40">
                   Students…
                 </span>
               }
@@ -107,24 +110,18 @@ export async function AppShell({ active, children }: AppShellProps) {
             </Suspense>
             <AlertsMenu alerts={alerts} />
             {user ? (
-              <p className="text-sm text-black/70 dark:text-white/70">
-                <Link
-                  href="/profile"
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  {user.name}
-                </Link>
-                <span className="text-black/50 dark:text-white/50">
-                  {" "}
-                  · Parent
-                </span>
-              </p>
+              <Link
+                href="/profile"
+                className="text-[13px] font-medium whitespace-nowrap text-blue-600 hover:underline dark:text-blue-400"
+              >
+                {user.name}
+              </Link>
             ) : null}
             <LogoutButton />
           </div>
         </div>
       </header>
-      <div className="mx-auto max-w-5xl px-6 py-8">{children}</div>
+      <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
     </div>
   );
 }

@@ -32,7 +32,7 @@ describe("courseProgressOverviewRow", () => {
       title: "Geometry",
       studentName: "Student User",
       href: "/courses/33333333-3333-4333-8333-333333333333",
-      weekLabel: "Course Week 2 of 3",
+      weekLabel: "Lesson 2 of 3",
       gradeLabel: "80% B",
       gradePercent: 80,
       completedLessons: 1,

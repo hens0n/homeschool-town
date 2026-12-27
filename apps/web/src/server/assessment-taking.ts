@@ -3,6 +3,7 @@ import { db } from "@/db/client";
 import {
   assignmentTakings,
   assignments,
+  courseGradeSettings,
   courses,
   gradeLines,
   questions,
@@ -37,9 +38,12 @@ export type StudentReviewAssessmentDto = {
 
 export type GradeAssessmentDto = {
   takingId: string;
+  assignmentId: string;
+  lessonId: string | null;
   title: string;
   studentName: string;
   courseId: string;
+  gradeScale: string;
   mode: "grade" | "review";
   flow: string;
   canGrantRetake: boolean;
@@ -68,14 +72,21 @@ export async function getGradeAssessment(
   const [taking] = await db
     .select({
       takingId: assignmentTakings.id,
+      assignmentId: assignments.id,
+      lessonId: assignments.lessonId,
       title: assignments.title,
       flow: assignments.flow,
       courseId: assignments.courseId,
+      gradeScale: courseGradeSettings.gradeScale,
       studentUserId: assignmentTakings.studentUserId,
     })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
     .innerJoin(courses, eq(assignments.courseId, courses.id))
+    .leftJoin(
+      courseGradeSettings,
+      eq(courses.id, courseGradeSettings.courseId),
+    )
     .where(
       and(
         eq(assignmentTakings.id, takingId),
@@ -160,9 +171,12 @@ export async function getGradeAssessment(
 
   return {
     takingId: taking.takingId,
+    assignmentId: taking.assignmentId,
+    lessonId: taking.lessonId,
     title: taking.title,
     studentName: student.name,
     courseId: taking.courseId,
+    gradeScale: taking.gradeScale ?? "10-point",
     mode,
     flow: taking.flow,
     canGrantRetake: canGrantRetake(taking.flow),

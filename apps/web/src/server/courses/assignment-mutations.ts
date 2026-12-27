@@ -56,6 +56,7 @@ export async function createAssignmentForLesson(
   input: {
     title: string;
     flow: "OnlineAssessment" | "EcontentTask" | "Other";
+    weightCategory?: string | null;
   },
 ): Promise<{ assignmentId: string; takingId: string | null } | null> {
   const lesson = await getLessonForParent(parentUserId, courseId, lessonId);
@@ -91,6 +92,7 @@ export async function createAssignmentForLesson(
       title,
       sortOrder: nextOrder,
       flow: input.flow,
+      weightCategory: input.weightCategory?.trim() || null,
     })
     .returning({ id: assignments.id });
 
@@ -143,6 +145,7 @@ export async function updateAssignmentForParent(
     sortOrder?: number;
     expectedDurationSeconds?: number | null;
     flow: "OnlineAssessment" | "EcontentTask" | "Other";
+    weightCategory?: string | null;
     targetLessonId?: string;
     completedDate?: string | null;
     updateAllCompletedInLesson?: boolean;
@@ -188,6 +191,9 @@ export async function updateAssignmentForParent(
     }
     if (input.expectedDurationSeconds !== undefined) {
       updateValues.expectedDurationSeconds = input.expectedDurationSeconds;
+    }
+    if (input.weightCategory !== undefined) {
+      updateValues.weightCategory = input.weightCategory?.trim() || null;
     }
 
     const updated = await tx

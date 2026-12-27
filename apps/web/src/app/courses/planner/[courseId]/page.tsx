@@ -112,6 +112,8 @@ export default async function CoursePlannerPage({
             enrollmentId={selectedEnrollment?.id ?? null}
             lessons={lessons}
             defaultStartDate={defaultStartDate}
+            scheduleDays={course.scheduleDays}
+            lessonsPerDay={course.lessonsPerDay}
           />
         </div>
       )}

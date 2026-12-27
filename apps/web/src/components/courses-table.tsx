@@ -30,24 +30,35 @@ export function CoursesTable({ rows }: CoursesTableProps) {
               className="border-b border-black/5 last:border-0 dark:border-white/5"
             >
               <td className="px-4 py-3">
-                <span className="inline-flex items-center gap-2">
+                <Link
+                  href={`/courses/${row.id}`}
+                  className="inline-flex items-center gap-2 font-medium hover:underline"
+                >
                   <span
                     aria-hidden="true"
                     className={`h-2.5 w-2.5 shrink-0 rounded-full ${getCourseColorMeta(row.color).swatchClass}`}
                   />
                   <span>{row.title}</span>
-                </span>
+                </Link>
               </td>
               <td className="px-4 py-3">
                 {row.enrollmentsSummary ?? row.studentName ?? "Unassigned"}
               </td>
               <td className="px-4 py-3">
-                <Link
-                  href={`/courses/${row.id}`}
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  Details
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href={`/courses/${row.id}`}
+                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    Details
+                  </Link>
+                  <Link
+                    href={`/courses/planner/${row.id}`}
+                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  >
+                    Schedule
+                  </Link>
+                </div>
               </td>
             </tr>
           ))}

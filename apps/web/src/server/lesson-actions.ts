@@ -64,6 +64,7 @@ const createAssignmentSchema = z.object({
   lessonId: z.string().uuid(),
   title: z.string().trim().min(1, "Title is required").max(200),
   flow: z.enum(["EcontentTask", "OnlineAssessment", "Other"]),
+  weightCategory: z.string().trim().max(100).nullable().optional(),
 });
 
 export async function createLessonAssignmentAction(input: {
@@ -71,6 +72,7 @@ export async function createLessonAssignmentAction(input: {
   lessonId: string;
   title: string;
   flow: "EcontentTask" | "OnlineAssessment" | "Other";
+  weightCategory?: string | null;
 }): Promise<{ assignmentId: string; takingId: string | null }> {
   const session = await requireParent();
   const parsed = createAssignmentSchema.parse(input);
@@ -82,6 +84,7 @@ export async function createLessonAssignmentAction(input: {
     {
       title: parsed.title,
       flow: parsed.flow,
+      weightCategory: parsed.weightCategory ?? null,
     },
   );
 
@@ -153,6 +156,7 @@ const updateAssignmentSchema = z.object({
     .nullable()
     .optional(),
   flow: z.enum(["EcontentTask", "OnlineAssessment", "Other"]),
+  weightCategory: z.string().trim().max(100).nullable().optional(),
   targetLessonId: z.string().uuid().optional(),
   completedDate: z
     .string()
@@ -171,6 +175,7 @@ export async function updateLessonAssignmentAction(input: {
   sortOrder?: number;
   expectedDurationSeconds?: number | null;
   flow: "EcontentTask" | "OnlineAssessment" | "Other";
+  weightCategory?: string | null;
   targetLessonId?: string;
   completedDate?: string;
   updateAllCompletedInLesson?: boolean;
@@ -196,6 +201,7 @@ export async function updateLessonAssignmentAction(input: {
       sortOrder: parsed.sortOrder,
       expectedDurationSeconds: parsed.expectedDurationSeconds,
       flow: parsed.flow,
+      weightCategory: parsed.weightCategory,
       targetLessonId,
       completedDate,
       updateAllCompletedInLesson: parsed.updateAllCompletedInLesson ?? false,

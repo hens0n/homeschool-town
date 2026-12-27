@@ -15,7 +15,7 @@ export default async function TakeAssessmentPage({ params }: Props) {
   const assessment = await getStudentTakeAssessment(id, session.userId);
   if (!assessment) notFound();
 
-  const testMode = !assessment.locked;
+  const testMode = !assessment.locked && assessment.questions.length > 0;
 
   return (
     <StudentShell active="assignments" testMode={testMode}>

@@ -30,7 +30,7 @@ test.describe("parent dashboard widgets", () => {
     });
     const geometry = overview.getByRole("link", { name: /Geometry/ });
     await expect(geometry).toContainText("Student User");
-    await expect(geometry).toContainText("Course Week 2 of 3");
+    await expect(geometry).toContainText("Lesson 2 of 3");
     await expect(geometry).toContainText("80% B");
     await geometry.click();
     await expect(page).toHaveURL(/\/courses\/33333333-3333-4333-8333-333333333333$/);

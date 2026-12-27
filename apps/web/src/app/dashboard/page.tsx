@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       detail:
         totalLateCount === 0
           ? "On schedule"
-          : `${late.length} assignments · ${lateLessonTotal} lessons`,
+          : `${late.length} ${late.length === 1 ? "assignment" : "assignments"} · ${lateLessonTotal} ${lateLessonTotal === 1 ? "lesson" : "lessons"}`,
       href: assignmentsHref,
       tone: totalLateCount > 0 ? "warning" : "success",
     },
@@ -268,7 +268,9 @@ export default async function DashboardPage({ searchParams }: Props) {
                       href={item.action.href}
                       className="font-medium text-blue-600 hover:underline dark:text-blue-400"
                     >
-                      {item.action.label}
+                      {item.action.label === "Grade"
+                        ? "View Grade"
+                        : item.action.label}
                     </Link>
                   ) : null}
                 </li>

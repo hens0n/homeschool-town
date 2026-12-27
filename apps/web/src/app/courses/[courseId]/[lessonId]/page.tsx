@@ -15,7 +15,11 @@ import {
   lessonDueLine,
   lessonProgressLabel,
 } from "@/domain/courses";
-import type { ReportPeriodDto } from "@/domain/gradebook";
+import {
+  DEFAULT_COURSE_GRADE_SETTINGS,
+  type GradeWeightCategory,
+  type ReportPeriodDto,
+} from "@/domain/gradebook";
 import type { NoteItem, NoteTag } from "@/domain/notes";
 import { isUuid } from "@/domain/uuid";
 import {
@@ -28,6 +32,7 @@ import {
   type ParentLessonAssignmentItem,
   type ParentLessonListItem,
 } from "@/server/courses";
+import { getCourseGradeSettings } from "@/server/gradebook";
 import { listNoteTagsForUser, listNotesForUser } from "@/server/notes";
 import { listReportPeriodsForCourse } from "@/server/report-periods";
 import { getLessonVideoInfo, type LessonVideoDto } from "@/server/video";
@@ -55,6 +60,7 @@ function LessonView({
   noteTags,
   lessonVideo,
   reportPeriods = [],
+  weightCategories = [],
 }: {
   backHref: string;
   courseTitle: string;
@@ -70,6 +76,7 @@ function LessonView({
   noteTags: NoteTag[];
   lessonVideo: LessonVideoDto | null;
   reportPeriods?: ReportPeriodDto[];
+  weightCategories?: GradeWeightCategory[];
 }) {
   const current = lessons.find((lesson) => lesson.id === lessonId);
   const nav = adjacentLessonHrefs(courseId, lessons, lessonId);
@@ -82,35 +89,41 @@ function LessonView({
 
   return (
     <Shell active="courses">
-      <Link
-        href={backHref}
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
-      >
-        Back to {courseTitle}
-      </Link>
-      <div className="mt-4 flex gap-4 text-sm">
-        {nav.previousHref ? (
-          <Link
-            href={nav.previousHref}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-          >
-            Previous
-          </Link>
-        ) : null}
-        {nav.nextHref ? (
-          <Link
-            href={nav.nextHref}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-          >
-            Next
-          </Link>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-4 text-sm">
+        <Link
+          href={backHref}
+          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+        >
+          Back to {courseTitle}
+        </Link>
+        <div className="flex gap-4">
+          {nav.previousHref ? (
+            <Link
+              href={nav.previousHref}
+              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Previous
+            </Link>
+          ) : null}
+          {nav.nextHref ? (
+            <Link
+              href={nav.nextHref}
+              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Next
+            </Link>
+          ) : null}
+        </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {shell === "parent" ? (
           <div className="flex flex-wrap gap-2">
-            <AddAssignmentButton courseId={courseId} lessonId={lessonId} />
+            <AddAssignmentButton
+              courseId={courseId}
+              lessonId={lessonId}
+              weightCategories={weightCategories}
+            />
             <LessonBulkActions
               courseId={courseId}
               lessonId={lessonId}
@@ -230,6 +243,7 @@ function LessonView({
                 sortOrder: l.sortOrder,
               }))}
               reportPeriods={reportPeriods}
+              weightCategories={weightCategories}
             />
           </div>
         </>
@@ -274,6 +288,7 @@ export default async function LessonPage({
       noteTags,
       lessonVideo,
       reportPeriods,
+      gradeSettings,
     ] = await Promise.all([
       listAssignmentsForLesson(session.userId, courseId, lessonId),
       listLessonsForCourse(session.userId, courseId),
@@ -287,6 +302,7 @@ export default async function LessonPage({
         ? getLessonVideoInfo(lessonId, session.userId)
         : Promise.resolve(null),
       listReportPeriodsForCourse(session.userId, courseId),
+      getCourseGradeSettings(session.userId, courseId),
     ]);
 
     return (
@@ -305,6 +321,9 @@ export default async function LessonPage({
         noteTags={noteTags}
         lessonVideo={lessonVideo}
         reportPeriods={reportPeriods}
+        weightCategories={
+          (gradeSettings ?? DEFAULT_COURSE_GRADE_SETTINGS).weightCategories
+        }
       />
     );
   }

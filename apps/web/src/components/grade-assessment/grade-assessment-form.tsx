@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { filterIncorrectOnly } from "@/domain/grading";
+import { letterForPercent } from "@/domain/gradebook";
 import type { GradeAssessmentDto } from "@/server/assessment-taking";
 import { grantRetakeAction } from "@/server/grant-retake-action";
 import { submitGradeAction } from "@/server/submit-grade-action";
@@ -126,12 +127,36 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
     });
   }
 
+  const totalPossible = filterable.reduce((sum, q) => sum + q.pointsPossible, 0);
+  const totalEarned = filterable.reduce(
+    (sum, q) => sum + (pointsByQuestion[q.id] ?? q.pointsEarned),
+    0,
+  );
+  const livePercent =
+    totalPossible > 0 ? Math.round((100 * totalEarned) / totalPossible) : null;
+  const liveLetter =
+    livePercent != null
+      ? letterForPercent(livePercent, assessment.gradeScale)
+      : null;
+  const hasQuestions = assessment.questions.length > 0;
+  const showGrantRetake = assessment.canGrantRetake && hasQuestions && hasAnswers;
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Grade Assessment
-        </h1>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Grade Assessment
+          </h1>
+          {hasAnswers && livePercent != null && liveLetter ? (
+            <span
+              data-testid="live-score-preview"
+              className="rounded-full bg-black/5 px-3 py-0.5 text-sm font-medium dark:bg-white/10"
+            >
+              {totalEarned} / {totalPossible} · {livePercent}% {liveLetter}
+            </span>
+          ) : null}
+        </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -150,7 +175,7 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
               {isPending ? "Submitting…" : "Submit Grade"}
             </button>
           ) : null}
-          {assessment.canGrantRetake ? (
+          {showGrantRetake ? (
             <button
               type="button"
               disabled={isRetakePending}
@@ -203,8 +228,15 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
             <AnswersList
               questions={visibleQuestions}
               commentsByQuestion={commentsByQuestion}
+              pointsByQuestion={pointsByQuestion}
               onCommentChange={(questionId, value) =>
                 setCommentsByQuestion((prev) => ({
+                  ...prev,
+                  [questionId]: value,
+                }))
+              }
+              onPointsChange={(questionId, value) =>
+                setPointsByQuestion((prev) => ({
                   ...prev,
                   [questionId]: value,
                 }))
@@ -213,6 +245,7 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
             <SummaryPoints
               questions={hasAnswers ? filterable : []}
               pointsByQuestion={pointsByQuestion}
+              gradeScale={assessment.gradeScale}
               onPointsChange={(questionId, value) =>
                 setPointsByQuestion((prev) => ({
                   ...prev,
@@ -222,7 +255,13 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
             />
           </>
         ) : (
-          <EmptySkipState courseId={assessment.courseId} />
+          <EmptySkipState
+            courseId={assessment.courseId}
+            lessonId={assessment.lessonId}
+            assignmentId={assessment.assignmentId}
+            isOnlineAssessment={assessment.flow === "OnlineAssessment"}
+            hasQuestions={hasQuestions}
+          />
         )}
       </div>
     </div>

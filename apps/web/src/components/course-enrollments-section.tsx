@@ -100,7 +100,7 @@ export function CourseEnrollmentsSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight">
-            Student Assignments
+            Student Enrollments
           </h2>
           <p className="text-xs text-black/60 dark:text-white/60">
             Assign this course to a student for a school year, then schedule

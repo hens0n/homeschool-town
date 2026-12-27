@@ -3,25 +3,34 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { Weekday } from "@/domain/course-options";
 import {
   computeAutoScheduleDates,
   diffPlannerDrafts,
+  formatCourseScheduleSummary,
+  scheduleDaysToWeekdayNumbers,
   toPlannerDrafts,
   type PlannerLessonDraft,
   type PlannerLessonRow,
 } from "@/domain/course-planner";
 import { saveCoursePlanAction } from "@/server/course-actions";
 
+const DEFAULT_WEEKDAYS: Weekday[] = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
 export function CoursePlannerWorkspace({
   courseId,
   enrollmentId,
   lessons,
   defaultStartDate,
+  scheduleDays = DEFAULT_WEEKDAYS,
+  lessonsPerDay = 1,
 }: {
   courseId: string;
   enrollmentId?: string | null;
   lessons: PlannerLessonRow[];
   defaultStartDate: string;
+  scheduleDays?: Weekday[];
+  lessonsPerDay?: number;
 }) {
   const router = useRouter();
   const initialDrafts = toPlannerDrafts(lessons);
@@ -53,10 +62,22 @@ export function CoursePlannerWorkspace({
     );
   }
 
+  const effectiveDays =
+    scheduleDays.length > 0 ? scheduleDays : DEFAULT_WEEKDAYS;
+  const weekdayNums = scheduleDaysToWeekdayNumbers(effectiveDays);
+  const scheduleSummary = formatCourseScheduleSummary(
+    effectiveDays,
+    lessonsPerDay,
+  );
+  const isDefaultSchedule =
+    scheduleSummary === "Mon–Fri · 1/day";
+
   function handleAutoSchedule() {
     setStatusMessage(null);
     setError(null);
-    setDrafts((prev) => computeAutoScheduleDates(prev, startDate));
+    setDrafts((prev) =>
+      computeAutoScheduleDates(prev, startDate, weekdayNums, lessonsPerDay),
+    );
   }
 
   function handleReset() {
@@ -121,8 +142,13 @@ export function CoursePlannerWorkspace({
             onClick={handleAutoSchedule}
             className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
           >
-            Auto-Schedule Weekdays
+            {isDefaultSchedule
+              ? "Auto-Schedule Weekdays"
+              : `Auto-Schedule (${scheduleSummary})`}
           </button>
+          <span className="text-xs text-black/55 dark:text-white/55">
+            Schedule: {scheduleSummary}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -167,7 +193,12 @@ export function CoursePlannerWorkspace({
           No lessons in this course yet.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="space-y-2">
+          <p className="text-xs text-black/55 dark:text-white/55">
+            Unchecking <strong>Include</strong> skips a lesson from this
+            schedule without deleting it.
+          </p>
+          <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-black/10 text-left text-xs text-black/60 dark:border-white/15 dark:text-white/60">
@@ -231,6 +262,7 @@ export function CoursePlannerWorkspace({
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

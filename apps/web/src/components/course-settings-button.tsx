@@ -228,11 +228,14 @@ export function CourseSettingsButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Course Settings
-            </h2>
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-lg border border-black/15 bg-background shadow-lg dark:border-white/20">
+            <div className="shrink-0 border-b border-black/10 px-6 py-4 dark:border-white/10">
+              <h2 className="text-lg font-semibold tracking-tight">
+                Course Settings
+              </h2>
+            </div>
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
               <div>
                 <label
                   htmlFor="course-settings-title"
@@ -317,6 +320,9 @@ export function CourseSettingsButton({
                       </option>
                     ))}
                   </select>
+                  <p className="mt-1 text-xs text-black/55 dark:text-white/55">
+                    Display order on daily schedule &amp; dashboards.
+                  </p>
                 </div>
 
                 <div>
@@ -357,10 +363,11 @@ export function CourseSettingsButton({
                     }
                   />
                   <span>Change Schedule After Starting</span>
-                  <span className="text-xs font-normal text-black/55 dark:text-white/55">
-                    (Use setting)
-                  </span>
                 </label>
+                <p className="mt-0.5 pl-6 text-xs text-black/55 dark:text-white/55">
+                  Allow schedule changes to shift remaining lessons after work
+                  has begun.
+                </p>
 
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <div>
@@ -489,10 +496,7 @@ export function CourseSettingsButton({
                       handleManuallyManageDatesChange(e.target.checked)
                     }
                   />
-                  <span>Manually manage dates</span>
-                  <span className="text-xs text-black/55 dark:text-white/55">
-                    (Use setting)
-                  </span>
+                  <span>Manually manage period end dates</span>
                 </label>
 
                 {periodMeta.count > 0 ? (
@@ -540,7 +544,7 @@ export function CourseSettingsButton({
                   htmlFor="course-settings-product-expires"
                   className="block text-sm font-medium"
                 >
-                  Product Expires:
+                  Curriculum Access Expires (optional)
                 </label>
                 <input
                   id="course-settings-product-expires"
@@ -556,8 +560,9 @@ export function CourseSettingsButton({
                   {error}
                 </p>
               ) : null}
+              </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex shrink-0 justify-end gap-2 border-t border-black/10 px-6 py-3 dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -570,7 +575,7 @@ export function CourseSettingsButton({
                   disabled={isPending}
                   className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
                 >
-                  Save Course
+                  {isPending ? "Saving…" : "Save Course"}
                 </button>
               </div>
             </form>

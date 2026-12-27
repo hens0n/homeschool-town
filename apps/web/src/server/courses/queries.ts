@@ -396,6 +396,7 @@ export async function listAssignmentsForLesson(
       sortOrder: assignments.sortOrder,
       expectedDurationSeconds: assignments.expectedDurationSeconds,
       flow: assignments.flow,
+      weightCategory: assignments.weightCategory,
     })
     .from(assignments)
     .where(
@@ -452,6 +453,7 @@ export async function listAssignmentsForLesson(
       sortOrder: row.sortOrder,
       expectedDurationSeconds: row.expectedDurationSeconds,
       flow: row.flow,
+      weightCategory: row.weightCategory,
       takingId: row.takingId,
       status: row.status,
       graded: Boolean(row.graded),

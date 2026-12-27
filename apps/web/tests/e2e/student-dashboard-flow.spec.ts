@@ -28,7 +28,7 @@ test.describe("student dashboard widgets", () => {
       page.getByRole("heading", { name: "Course Progress Overview" }),
     ).toBeVisible();
     const geometryRow = page.getByRole("link", {
-      name: /Geometry.*Course Week 2 of 3.*80% B/,
+      name: /Geometry.*Lesson 2 of 3.*80% B/,
     });
     await expect(geometryRow).toBeVisible();
     await expect(geometryRow).toHaveAttribute(

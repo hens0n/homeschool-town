@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { GradeWeightCategory } from "@/domain/gradebook";
 import { createLessonAssignmentAction } from "@/server/lesson-actions";
 
 type AssignmentFlowOption = "EcontentTask" | "OnlineAssessment" | "Other";
@@ -9,22 +10,26 @@ type AssignmentFlowOption = "EcontentTask" | "OnlineAssessment" | "Other";
 type AddAssignmentButtonProps = {
   courseId: string;
   lessonId: string;
+  weightCategories?: GradeWeightCategory[];
 };
 
 export function AddAssignmentButton({
   courseId,
   lessonId,
+  weightCategories = [],
 }: AddAssignmentButtonProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [flow, setFlow] = useState<AssignmentFlowOption>("EcontentTask");
+  const [weightCategory, setWeightCategory] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function openDialog() {
     setTitle("");
     setFlow("EcontentTask");
+    setWeightCategory("");
     setError(null);
     setOpen(true);
   }
@@ -38,13 +43,20 @@ export function AddAssignmentButton({
     setError(null);
     startTransition(async () => {
       try {
-        await createLessonAssignmentAction({
+        const created = await createLessonAssignmentAction({
           courseId,
           lessonId,
           title: title.trim(),
           flow,
+          weightCategory: weightCategory || null,
         });
         setOpen(false);
+        if (flow === "OnlineAssessment") {
+          router.push(
+            `/courses/${courseId}/${lessonId}/assessment/${created.assignmentId}`,
+          );
+          return;
+        }
         router.refresh();
       } catch (err) {
         setError(
@@ -75,7 +87,7 @@ export function AddAssignmentButton({
             <h2 className="text-lg font-semibold tracking-tight">
               Add Assignment
             </h2>
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
               <div>
                 <label
                   htmlFor="add-assignment-title"
@@ -87,6 +99,7 @@ export function AddAssignmentButton({
                   id="add-assignment-title"
                   type="text"
                   required
+                  placeholder="e.g., Chapter 1 Quiz"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
@@ -112,7 +125,37 @@ export function AddAssignmentButton({
                   <option value="OnlineAssessment">Online Assessment</option>
                   <option value="Other">Other</option>
                 </select>
+                {flow === "OnlineAssessment" ? (
+                  <p className="mt-1 text-xs text-black/55 dark:text-white/55">
+                    After saving, you&apos;ll be taken to the question builder to
+                    add prompts, choices, and answer keys.
+                  </p>
+                ) : null}
               </div>
+
+              {weightCategories.length > 0 ? (
+                <div>
+                  <label
+                    htmlFor="add-assignment-category"
+                    className="block text-sm font-medium"
+                  >
+                    Grade Category
+                  </label>
+                  <select
+                    id="add-assignment-category"
+                    value={weightCategory}
+                    onChange={(e) => setWeightCategory(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  >
+                    <option value="">Auto (match from title)</option>
+                    {weightCategories.map((cat) => (
+                      <option key={cat.name} value={cat.name}>
+                        {cat.name} ({cat.weight}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
 
               {error ? (
                 <p className="text-sm text-red-600 dark:text-red-400">

@@ -7,7 +7,7 @@ import {
   isTakingCompleted,
   splitDurationSeconds,
 } from "@/domain/assignments";
-import type { ReportPeriodDto } from "@/domain/gradebook";
+import type { GradeWeightCategory, ReportPeriodDto } from "@/domain/gradebook";
 import type { ParentLessonAssignmentItem } from "@/server/courses";
 import { updateLessonAssignmentAction } from "@/server/lesson-actions";
 
@@ -25,6 +25,7 @@ type EditAssignmentModalProps = {
   lessonId: string;
   lessons: EditAssignmentLessonOption[];
   reportPeriods: ReportPeriodDto[];
+  weightCategories?: GradeWeightCategory[];
   onClose: () => void;
 };
 
@@ -34,6 +35,7 @@ export function EditAssignmentModal({
   lessonId,
   lessons,
   reportPeriods,
+  weightCategories = [],
   onClose,
 }: EditAssignmentModalProps) {
   const router = useRouter();
@@ -51,7 +53,9 @@ export function EditAssignmentModal({
   const [sortOrder, setSortOrder] = useState(initialSortOrder);
   const [minutes, setMinutes] = useState(initialDuration.minutes);
   const [seconds, setSeconds] = useState(initialDuration.seconds);
+  const initialWeightCategory = assignment.weightCategory ?? "";
   const [flow, setFlow] = useState<AssignmentFlowOption>(assignment.flow);
+  const [weightCategory, setWeightCategory] = useState(initialWeightCategory);
   const [targetLessonId, setTargetLessonId] = useState(initialLessonId);
   const [showReportPeriods, setShowReportPeriods] = useState(false);
   const [completedDate, setCompletedDate] = useState(initialCompletedDate);
@@ -66,6 +70,7 @@ export function EditAssignmentModal({
     minutes !== initialDuration.minutes ||
     seconds !== initialDuration.seconds ||
     flow !== assignment.flow ||
+    weightCategory !== initialWeightCategory ||
     targetLessonId !== initialLessonId ||
     completedDate !== initialCompletedDate ||
     updateAllCompleted;
@@ -109,6 +114,7 @@ export function EditAssignmentModal({
           sortOrder: parsedOrder,
           expectedDurationSeconds: duration.value,
           flow,
+          weightCategory: weightCategory || null,
           targetLessonId,
           completedDate: completed ? completedDate.trim() : undefined,
           updateAllCompletedInLesson: canBulkUpdateDates
@@ -260,6 +266,30 @@ export function EditAssignmentModal({
             </select>
           </div>
 
+          {weightCategories.length > 0 ? (
+            <div>
+              <label
+                htmlFor="edit-assignment-category"
+                className="block text-sm font-medium"
+              >
+                Grade Category
+              </label>
+              <select
+                id="edit-assignment-category"
+                value={weightCategory}
+                onChange={(e) => setWeightCategory(e.target.value)}
+                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              >
+                <option value="">Auto (match from title)</option>
+                {weightCategories.map((cat) => (
+                  <option key={cat.name} value={cat.name}>
+                    {cat.name} ({cat.weight}%)
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
           <div>
             <label
               htmlFor="edit-assignment-lesson"
@@ -286,7 +316,7 @@ export function EditAssignmentModal({
               type="button"
               aria-expanded={showReportPeriods}
               onClick={() => setShowReportPeriods((prev) => !prev)}
-              className="rounded-md bg-teal-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-700 dark:bg-teal-500 dark:text-black dark:hover:bg-teal-400"
+              className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
             >
               {showReportPeriods
                 ? "Hide Report Periods"

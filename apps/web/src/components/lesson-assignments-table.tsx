@@ -8,7 +8,7 @@ import {
   type EditAssignmentLessonOption,
 } from "@/components/edit-assignment-modal";
 import { formatExpectedDuration } from "@/domain/assignments";
-import type { ReportPeriodDto } from "@/domain/gradebook";
+import type { GradeWeightCategory, ReportPeriodDto } from "@/domain/gradebook";
 import type { ParentLessonAssignmentItem } from "@/server/courses";
 import {
   deleteLessonAssignmentAction,
@@ -22,6 +22,7 @@ export function LessonAssignmentsTable({
   lessonId,
   lessons = [],
   reportPeriods = [],
+  weightCategories = [],
 }: {
   rows: ParentLessonAssignmentItem[];
   shell?: "parent" | "student";
@@ -29,6 +30,7 @@ export function LessonAssignmentsTable({
   lessonId?: string;
   lessons?: EditAssignmentLessonOption[];
   reportPeriods?: ReportPeriodDto[];
+  weightCategories?: GradeWeightCategory[];
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<ParentLessonAssignmentItem | null>(
@@ -145,6 +147,14 @@ export function LessonAssignmentsTable({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-3">
+                      {canManage && row.flow === "OnlineAssessment" ? (
+                        <Link
+                          href={`/courses/${courseId}/${lessonId}/assessment/${row.id}`}
+                          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          Questions
+                        </Link>
+                      ) : null}
                       {row.action ? (
                         <Link
                           href={row.action.href}
@@ -194,6 +204,7 @@ export function LessonAssignmentsTable({
           lessonId={lessonId}
           lessons={lessons}
           reportPeriods={reportPeriods}
+          weightCategories={weightCategories}
           onClose={() => setEditing(null)}
         />
       ) : null}

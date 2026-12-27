@@ -34,7 +34,14 @@ export function LessonsTable({ courseId, rows }: LessonsTableProps) {
               key={row.id}
               className="border-b border-black/5 last:border-0 dark:border-white/5"
             >
-              <td className="px-4 py-3">{row.title}</td>
+              <td className="px-4 py-3">
+                <Link
+                  href={`/courses/${courseId}/${row.id}`}
+                  className="font-medium hover:underline"
+                >
+                  {row.title}
+                </Link>
+              </td>
               <td className="px-4 py-3">
                 {formatProgress(row.progressPercent)}
               </td>

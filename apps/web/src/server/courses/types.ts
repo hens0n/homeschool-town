@@ -76,6 +76,7 @@ export type ParentLessonAssignmentItem = {
   sortOrder: number;
   expectedDurationSeconds: number | null;
   flow: "OnlineAssessment" | "EcontentTask" | "Other";
+  weightCategory?: string | null;
   takingId: string | null;
   status: string | null;
   graded: boolean;

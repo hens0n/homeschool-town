@@ -58,7 +58,7 @@ test.describe("10-slice parent & student flows", () => {
     const addLessonDialog = page.getByRole("dialog", { name: "Add Lesson" });
     await addLessonDialog.getByLabel("Title").fill("Temp Lesson 99");
     await addLessonDialog.getByLabel("Date").fill("2026-11-25");
-    await addLessonDialog.getByRole("button", { name: "Save" }).click();
+    await addLessonDialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(addLessonDialog).toHaveCount(0);
 
     await page

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { isAssessmentUnlocked } from "@/auth/assessment-unlock";
 import { db } from "@/db/client";
 import {
@@ -78,6 +78,7 @@ export async function listAvailableAssessmentsForStudent(
         eq(assignmentTakings.studentUserId, studentUserId),
         eq(assignmentTakings.status, "Incomplete"),
         eq(assignments.flow, "OnlineAssessment"),
+        sql`exists (select 1 from ${questions} where ${questions.assignmentId} = ${assignments.id})`,
       ),
     );
 

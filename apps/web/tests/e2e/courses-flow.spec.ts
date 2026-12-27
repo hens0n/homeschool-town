@@ -38,7 +38,7 @@ test.describe("parent courses flow", () => {
     await geometryRow.getByRole("link", { name: "Details" }).click();
     await expect(page).toHaveURL(new RegExp(`/courses/${COURSE_ID}$`));
     await expect(page.getByRole("heading", { name: "Geometry" })).toBeVisible();
-    await expect(page.getByText("Course Week 2 of 3")).toBeVisible();
+    await expect(page.getByText("Lesson 2 of 3")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Course Gradebook", exact: true }),
     ).toHaveCount(0);

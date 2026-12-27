@@ -209,6 +209,28 @@ export function StudentTakeForm({
     );
   }
 
+  if (total === 0) {
+    return (
+      <div className="mt-6 max-w-lg rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
+        <h2 className="text-base font-semibold">
+          This assessment isn&apos;t ready yet
+        </h2>
+        <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">
+          No questions have been added to this assessment yet. Ask your parent
+          to finish setting it up before you start.
+        </p>
+        <div className="mt-4">
+          <a
+            href="/student/assignments"
+            className="inline-flex rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+          >
+            Back to Assignments
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   const primary = takePrimaryAction(step, total);
   const showPrevious =
     step.kind === "review" || (step.kind === "question" && step.index > 0);

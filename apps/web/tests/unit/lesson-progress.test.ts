@@ -85,9 +85,9 @@ describe("courseResumeLessonHref", () => {
 });
 
 describe("courseWeekLabel", () => {
-  it("formats Course Week current of total", () => {
-    expect(courseWeekLabel(2, 3)).toBe("Course Week 2 of 3");
-    expect(courseWeekLabel(16, 39)).toBe("Course Week 16 of 39");
+  it("formats Lesson current of total", () => {
+    expect(courseWeekLabel(2, 3)).toBe("Lesson 2 of 3");
+    expect(courseWeekLabel(16, 39)).toBe("Lesson 16 of 39");
   });
 });
 

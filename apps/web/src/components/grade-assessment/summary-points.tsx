@@ -1,3 +1,5 @@
+import { letterForPercent } from "@/domain/gradebook";
+
 type SummaryQuestion = {
   id: string;
   prompt: string;
@@ -8,17 +10,36 @@ type SummaryQuestion = {
 type SummaryPointsProps = {
   questions: SummaryQuestion[];
   pointsByQuestion: Record<string, number>;
+  gradeScale?: string;
   onPointsChange: (questionId: string, value: number) => void;
 };
 
 export function SummaryPoints({
   questions,
   pointsByQuestion,
+  gradeScale = "10-point",
   onPointsChange,
 }: SummaryPointsProps) {
+  const totalPossible = questions.reduce((sum, q) => sum + q.pointsPossible, 0);
+  const totalEarned = questions.reduce(
+    (sum, q) => sum + (pointsByQuestion[q.id] ?? q.pointsEarned),
+    0,
+  );
+  const percent =
+    totalPossible > 0 ? Math.round((100 * totalEarned) / totalPossible) : null;
+  const letter =
+    percent != null ? letterForPercent(percent, gradeScale) : null;
+
   return (
     <section className="mt-10">
-      <h2 className="text-lg font-semibold tracking-tight">Summary</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight">Summary</h2>
+        {percent != null && letter ? (
+          <p className="text-sm font-medium">
+            Total: {totalEarned} / {totalPossible} ({percent}% {letter})
+          </p>
+        ) : null}
+      </div>
       <ul className="mt-4 divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/10">
         {questions.map((question) => (
           <li

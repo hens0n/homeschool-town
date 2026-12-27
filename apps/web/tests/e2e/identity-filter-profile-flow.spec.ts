@@ -67,7 +67,7 @@ test.describe("identity, student filter, profile", () => {
       page.getByRole("heading", { name: "Assigned Courses" }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Geometry" })).toBeVisible();
-    await expect(page.getByText("Course Week 2 of 3 · 80% B")).toBeVisible();
+    await expect(page.getByText("Lesson 2 of 3 · 80% B")).toBeVisible();
 
     await page.getByRole("link", { name: "Back to Parent Profile" }).click();
     await expect(page).toHaveURL(/\/profile$/);

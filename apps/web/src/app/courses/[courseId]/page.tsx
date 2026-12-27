@@ -128,7 +128,7 @@ export default async function CourseDetailPage({
         ) : null}
         {course.productExpiresAt ? (
           <span>
-            Product Expires: {formatLongCourseDate(course.productExpiresAt)}
+            Access Expires: {formatLongCourseDate(course.productExpiresAt)}
           </span>
         ) : null}
       </p>
@@ -142,7 +142,7 @@ export default async function CourseDetailPage({
           href={`/courses/planner/${course.id}`}
           className="font-medium text-blue-600 hover:underline dark:text-blue-400"
         >
-          Planner
+          Course Schedule
         </Link>
         {course.studentUserId ? (
           <Link
@@ -160,7 +160,10 @@ export default async function CourseDetailPage({
             Resume
           </Link>
         ) : null}
-        <AddLessonButton courseId={course.id} />
+        <AddLessonButton
+          courseId={course.id}
+          variant={lessons.length === 0 ? "primary" : "secondary"}
+        />
         <CourseSettingsButton
           courseId={course.id}
           initial={{
@@ -182,7 +185,12 @@ export default async function CourseDetailPage({
           students={students}
           totalLessons={lessons.length}
         />
-        <CourseStatusButtons courseId={course.id} status={course.status} />
+        <CourseStatusButtons
+          courseId={course.id}
+          status={course.status}
+          hasAssignedStudent={Boolean(course.studentUserId)}
+          hasEnrollments={enrollments.length > 0}
+        />
       </div>
       <CourseEnrollmentsSection
         courseId={course.id}
@@ -321,7 +329,16 @@ export default async function CourseDetailPage({
         <>
           <h2 className="mt-6 text-lg font-semibold tracking-tight">Lessons</h2>
           <div className="mt-4">
-            <LessonsTable courseId={course.id} rows={lessons} />
+            {lessons.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-black/15 p-6 text-center dark:border-white/20">
+                <p className="text-sm text-black/60 dark:text-white/60">
+                  No lessons yet. Click <strong>Add Lesson</strong> above to
+                  create your first lesson.
+                </p>
+              </div>
+            ) : (
+              <LessonsTable courseId={course.id} rows={lessons} />
+            )}
           </div>
         </>
       )}

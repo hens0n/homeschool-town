@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   computeAutoScheduleDates,
   diffPlannerDrafts,
+  formatCourseScheduleSummary,
+  scheduleDaysToWeekdayNumbers,
   toPlannerDrafts,
   type PlannerLessonRow,
 } from "@/domain/course-planner";
@@ -67,5 +69,27 @@ describe("course planner domain", () => {
       { lessonId: "l3", dueDate: "2026-11-25", skipped: false },
     ]);
     expect(diffPlannerDrafts(initial, initial)).toEqual([]);
+  });
+
+  it("auto-schedules using custom course days and lessonsPerDay", () => {
+    const drafts = [
+      { id: "l1", included: true, dueDate: "" },
+      { id: "l2", included: true, dueDate: "" },
+      { id: "l3", included: true, dueDate: "" },
+    ];
+    const mwf = scheduleDaysToWeekdayNumbers(["Mon", "Wed", "Fri"]);
+    expect(mwf).toEqual([1, 3, 5]);
+    // 2026-11-16 is Monday; 2 lessons/day places l1 & l2 on Mon, l3 on Wed
+    expect(computeAutoScheduleDates(drafts, "2026-11-16", mwf, 2)).toEqual([
+      { id: "l1", included: true, dueDate: "2026-11-16" },
+      { id: "l2", included: true, dueDate: "2026-11-16" },
+      { id: "l3", included: true, dueDate: "2026-11-18" },
+    ]);
+    expect(formatCourseScheduleSummary(["Mon", "Wed", "Fri"], 2)).toBe(
+      "Mon/Wed/Fri · 2/day",
+    );
+    expect(
+      formatCourseScheduleSummary(["Mon", "Tue", "Wed", "Thu", "Fri"], 1),
+    ).toBe("Mon–Fri · 1/day");
   });
 });

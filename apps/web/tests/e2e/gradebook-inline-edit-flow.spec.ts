@@ -24,7 +24,7 @@ test.describe("Gradebook inline grade editing", () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto(`/gradebook/${COURSE_ID}`);
-    await expect(page.getByText("Your Grade: 80% B")).toBeVisible();
+    await expect(page.getByText("Course Grade: 80% B")).toBeVisible();
 
     const saveBtn = page.getByRole("button", { name: "Save", exact: true });
     await expect(saveBtn).toBeDisabled();
@@ -38,7 +38,7 @@ test.describe("Gradebook inline grade editing", () => {
     await expect(saveBtn).toBeEnabled();
     await saveBtn.click();
 
-    await expect(page.getByText("Your Grade: 100% A")).toBeVisible();
+    await expect(page.getByText("Course Grade: 100% A")).toBeVisible();
     await expect(saveBtn).toBeDisabled();
 
     // Grade an ungraded row inline on Ungraded tab

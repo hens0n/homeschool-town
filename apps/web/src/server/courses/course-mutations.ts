@@ -33,7 +33,11 @@ export async function updateCourseStatusForParent(
 
 export async function createCourseForParent(
   parentUserId: string,
-  input: { title: string },
+  input: {
+    title: string;
+    color?: string;
+    gradeScale?: "10-point" | "7-point";
+  },
 ): Promise<{ id: string } | null> {
   const householdId = await householdIdForParent(parentUserId);
   if (!householdId) return null;
@@ -41,14 +45,32 @@ export async function createCourseForParent(
   const title = input.title.trim();
   if (!title) throw new Error("Title is required");
 
-  const [created] = await db
-    .insert(courses)
-    .values({
-      householdId,
-      studentUserId: null,
-      title,
-    })
-    .returning({ id: courses.id });
+  const created = await db.transaction(async (tx) => {
+    const [course] = await tx
+      .insert(courses)
+      .values({
+        householdId,
+        studentUserId: null,
+        title,
+        ...(input.color ? { color: input.color } : {}),
+      })
+      .returning({ id: courses.id });
+
+    if (input.gradeScale) {
+      await tx
+        .insert(courseGradeSettings)
+        .values({
+          courseId: course.id,
+          gradeScale: input.gradeScale,
+        })
+        .onConflictDoUpdate({
+          target: courseGradeSettings.courseId,
+          set: { gradeScale: input.gradeScale },
+        });
+    }
+
+    return course;
+  });
 
   return { id: created.id };
 }

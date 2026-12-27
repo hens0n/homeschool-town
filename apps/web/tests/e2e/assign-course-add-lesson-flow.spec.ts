@@ -65,12 +65,12 @@ test.describe("Course → Lessons → School Year Enrollment → Per-Student Dat
     await lessonDialog
       .getByLabel("Lesson Details")
       .fill("Read chapter 1 and map Mesopotamia.");
-    await lessonDialog.getByRole("button", { name: "Save" }).click();
+    await lessonDialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(lessonDialog).toHaveCount(0);
 
     await page.getByRole("button", { name: "Add Lesson" }).click();
     await lessonDialog.getByLabel("Title").fill("Lesson 2 — Classical Greece");
-    await lessonDialog.getByRole("button", { name: "Save" }).click();
+    await lessonDialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(lessonDialog).toHaveCount(0);
 
     await expect(

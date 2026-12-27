@@ -54,7 +54,7 @@ test.describe("parent gradebook flow", () => {
     await expect(
       page.getByRole("heading", { name: "Geometry", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Your Grade: 80% B")).toBeVisible();
+    await expect(page.getByText("Course Grade: 80% B")).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Export" }).click();

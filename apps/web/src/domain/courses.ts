@@ -43,7 +43,7 @@ export function courseResumeLessonHref(
 }
 
 export function courseWeekLabel(currentWeek: number, totalWeeks: number): string {
-  return `Course Week ${currentWeek} of ${totalWeeks}`;
+  return `Lesson ${currentWeek} of ${totalWeeks}`;
 }
 
 export function adjacentLessonHrefs(

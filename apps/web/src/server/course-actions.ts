@@ -26,14 +26,26 @@ import {
 
 const createCourseSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
+  color: z
+    .enum(COURSE_COLORS.map((c) => c.value) as [string, ...string[]])
+    .optional(),
+  gradeScale: z
+    .enum(COURSE_GRADE_SCALES.map((s) => s.value) as [string, ...string[]])
+    .optional(),
 });
 
 export async function createCourseAction(input: {
   title: string;
+  color?: string;
+  gradeScale?: "10-point" | "7-point";
 }): Promise<{ id: string }> {
   const session = await requireParent();
   const parsed = createCourseSchema.parse(input);
-  const created = await createCourseForParent(session.userId, parsed);
+  const created = await createCourseForParent(session.userId, {
+    title: parsed.title,
+    color: parsed.color,
+    gradeScale: parsed.gradeScale as "10-point" | "7-point" | undefined,
+  });
   if (!created) {
     throw new Error("Could not create course");
   }
