@@ -4,6 +4,7 @@ import { LessonsTable } from "@/components/lessons-table";
 import { NotesWorkspace } from "@/components/notes-workspace";
 import { StudentShell } from "@/components/student-shell";
 import { requireStudent } from "@/auth/session";
+import { formatISODate } from "@/domain/calendar";
 import {
   courseResumeLessonHref,
   courseWeekLabel,
@@ -14,12 +15,14 @@ import {
   studentCourseGradebookLabel,
 } from "@/domain/gradebook";
 import { parseCourseDetailTab } from "@/domain/notes";
+import { isLessonLockedByWorkAhead } from "@/domain/settings";
 import { isUuid } from "@/domain/uuid";
 import {
   getCourseForStudent,
   listLessonsForStudentCourse,
 } from "@/server/courses";
 import { listNoteTagsForUser, listNotesForUser } from "@/server/notes";
+import { getUserSettings } from "@/server/settings";
 
 type Props = {
   params: Promise<{ courseId: string }>;
@@ -37,7 +40,7 @@ export default async function StudentCourseDetailPage({
   const course = await getCourseForStudent(session.userId, courseId);
   if (!course) notFound();
 
-  const [lessons, courseNotes, noteTags] = await Promise.all([
+  const [lessons, courseNotes, noteTags, studentSettings] = await Promise.all([
     listLessonsForStudentCourse(session.userId, course.id),
     activeTab === "notes"
       ? listNotesForUser(session.userId, course.id)
@@ -45,8 +48,13 @@ export default async function StudentCourseDetailPage({
     activeTab === "notes"
       ? listNoteTagsForUser(session.userId)
       : Promise.resolve([]),
+    getUserSettings(session.userId),
   ]);
-  const resumeHref = courseResumeLessonHref(course.id, lessons);
+  const todayISO = formatISODate(new Date());
+  const unlockedLessons = lessons.filter(
+    (l) => !isLessonLockedByWorkAhead(l.dueDate, todayISO, studentSettings.workAhead),
+  );
+  const resumeHref = courseResumeLessonHref(course.id, unlockedLessons);
   const week = courseWeekNumbers(lessons);
 
   return (
@@ -66,12 +74,14 @@ export default async function StudentCourseDetailPage({
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-4 text-sm">
-        <Link
-          href={studentCourseGradebookHref(course.id)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-        >
-          {studentCourseGradebookLabel()}
-        </Link>
+        {studentSettings.allowSeeGrades ? (
+          <Link
+            href={studentCourseGradebookHref(course.id)}
+            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {studentCourseGradebookLabel()}
+          </Link>
+        ) : null}
         {resumeHref ? (
           <Link
             href={resumeHref}
@@ -130,7 +140,12 @@ export default async function StudentCourseDetailPage({
         <>
           <h2 className="mt-6 text-lg font-semibold tracking-tight">Lessons</h2>
           <div className="mt-4">
-            <LessonsTable courseId={course.id} rows={lessons} />
+            <LessonsTable
+              courseId={course.id}
+              rows={lessons}
+              workAhead={studentSettings.workAhead}
+              todayISO={todayISO}
+            />
           </div>
         </>
       )}

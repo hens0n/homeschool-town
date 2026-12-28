@@ -1,14 +1,19 @@
 "use client";
 
 import {
+  HONORS_LEVELS,
   PLAN_GRADE_LEVELS,
   SUBJECT_AREAS,
   getSubjectAreaMeta,
   gradeLevelLabel,
+  honorsLevelLabel,
+  honorsLevelShortLabel,
   type HighSchoolPlanRecord,
+  type HonorsLevel,
   type PlanGradeLevel,
   type PlannedCourse,
   type PlannedCourseStatus,
+  type PlannerLinkedCourseOption,
   type PoolCourse,
   type SubjectAreaKey,
   type SubjectTargets,
@@ -67,6 +72,9 @@ type PlanTabProps = {
   onAddCourseToPlan: (gradeLevel: PlanGradeLevel) => void;
   onCycleStatus: (course: PlannedCourse) => void;
   onMoveGrade: (course: PlannedCourse, newGrade: PlanGradeLevel) => void;
+  onLinkCourse: (course: PlannedCourse, courseId: string | null) => void;
+  onChangeHonorsLevel: (course: PlannedCourse, level: HonorsLevel) => void;
+  availableCourses: PlannerLinkedCourseOption[];
   onDeletePlannedCourse: (course: PlannedCourse) => void;
 };
 
@@ -103,6 +111,9 @@ export function PlanTab({
   onAddCourseToPlan,
   onCycleStatus,
   onMoveGrade,
+  onLinkCourse,
+  onChangeHonorsLevel,
+  availableCourses,
   onDeletePlannedCourse,
 }: PlanTabProps) {
   const visibleGrades: PlanGradeLevel[] = showEighthGrade
@@ -412,6 +423,33 @@ export function PlanTab({
                               <span>{meta.shortLabel}</span>
                               <span>·</span>
                               <span>{course.credits} cr</span>
+                              {honorsLevelShortLabel(
+                                course.honorsLevel ?? "standard",
+                              ) ? (
+                                <>
+                                  <span>·</span>
+                                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-medium text-accent">
+                                    {honorsLevelShortLabel(
+                                      course.honorsLevel ?? "standard",
+                                    )}
+                                  </span>
+                                </>
+                              ) : null}
+                              {course.linkedCourseTitle ? (
+                                <>
+                                  <span>·</span>
+                                  <span className="font-medium text-foreground">
+                                    {course.linkedLetter &&
+                                    course.linkedGradePercent != null
+                                      ? `${course.linkedLetter} (${course.linkedGradePercent}%)`
+                                      : "Linked"}
+                                    {course.linkedTotalLessons != null &&
+                                    course.linkedTotalLessons > 0
+                                      ? ` · ${course.linkedCompletedLessons ?? 0}/${course.linkedTotalLessons} lessons`
+                                      : ""}
+                                  </span>
+                                </>
+                              ) : null}
                             </div>
                             {course.notes ? (
                               <div className="mt-1 text-xs text-black/50 dark:text-white/50">
@@ -431,25 +469,67 @@ export function PlanTab({
                           </button>
                         </div>
 
-                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-xs dark:border-white/5">
-                          <select
-                            aria-label={`Move ${course.title} to grade`}
-                            value={course.gradeLevel}
-                            disabled={isPending}
-                            onChange={(e) =>
-                              onMoveGrade(
-                                course,
-                                Number(e.target.value) as PlanGradeLevel,
-                              )
-                            }
-                            className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
-                          >
-                            {PLAN_GRADE_LEVELS.map((g) => (
-                              <option key={g} value={g}>
-                                {g === 8 ? "8th (Prior)" : `${g}th Grade`}
-                              </option>
-                            ))}
-                          </select>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2 text-xs dark:border-white/5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              aria-label={`Move ${course.title} to grade`}
+                              value={course.gradeLevel}
+                              disabled={isPending}
+                              onChange={(e) =>
+                                onMoveGrade(
+                                  course,
+                                  Number(e.target.value) as PlanGradeLevel,
+                                )
+                              }
+                              className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                            >
+                              {PLAN_GRADE_LEVELS.map((g) => (
+                                <option key={g} value={g}>
+                                  {g === 8 ? "8th (Prior)" : `${g}th Grade`}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              aria-label={`Course level for ${course.title}`}
+                              value={course.honorsLevel ?? "standard"}
+                              disabled={isPending}
+                              onChange={(e) =>
+                                onChangeHonorsLevel(
+                                  course,
+                                  e.target.value as HonorsLevel,
+                                )
+                              }
+                              className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                            >
+                              {HONORS_LEVELS.map((lvl) => (
+                                <option key={lvl} value={lvl}>
+                                  {honorsLevelLabel(lvl)}
+                                </option>
+                              ))}
+                            </select>
+                            {availableCourses.length > 0 ? (
+                              <select
+                                aria-label={`Link enrolled course for ${course.title}`}
+                                value={course.courseId ?? ""}
+                                disabled={isPending}
+                                onChange={(e) =>
+                                  onLinkCourse(
+                                    course,
+                                    e.target.value ? e.target.value : null,
+                                  )
+                                }
+                                className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                              >
+                                <option value="">Not linked</option>
+                                {availableCourses.map((ac) => (
+                                  <option key={ac.id} value={ac.id}>
+                                    {ac.title}
+                                    {ac.letter ? ` (${ac.letter})` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : null}
+                          </div>
                           <button
                             type="button"
                             disabled={isPending}

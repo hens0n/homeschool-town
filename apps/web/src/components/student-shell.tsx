@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireStudent } from "@/auth/session";
+import { AlertsMenu } from "@/components/alerts-menu";
 import { LogoutButton } from "@/components/logout-button";
 import { shellAppearanceClasses } from "@/domain/settings";
+import { listAlertsForStudent } from "@/server/student-alerts";
 import { getSessionUser } from "@/server/profile";
 import { getUserSettings } from "@/server/settings";
 
@@ -14,7 +16,8 @@ type NavKey =
   | "calendar"
   | "notes"
   | "support"
-  | "profile";
+  | "profile"
+  | "alerts";
 
 const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "dashboard", href: "/student/dashboard", label: "Dashboard" },
@@ -71,9 +74,10 @@ export async function StudentShell({
   children,
 }: StudentShellProps) {
   const session = await requireStudent();
-  const [user, settings] = await Promise.all([
+  const [user, settings, alerts] = await Promise.all([
     getSessionUser(session.userId),
     getUserSettings(session.userId),
+    testMode ? Promise.resolve([]) : listAlertsForStudent(session.userId),
   ]);
   const appearance = shellAppearanceClasses(settings);
 
@@ -129,6 +133,9 @@ export async function StudentShell({
             })}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            {!testMode ? (
+              <AlertsMenu alerts={alerts} alertsHref="/student/alerts" />
+            ) : null}
             {user ? (
               <p className="inline-flex items-center gap-1.5 text-[13px] text-muted">
                 {testMode ? (

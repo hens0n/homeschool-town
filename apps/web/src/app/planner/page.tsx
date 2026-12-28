@@ -36,10 +36,12 @@ export default async function HighSchoolPlannerPage({ searchParams }: Props) {
       <div className="mt-6">
         <HighSchoolPlannerWorkspace
           key={data.selectedStudentId ?? "no-student"}
+          householdName={data.householdName}
           students={data.students}
           selectedStudentId={data.selectedStudentId}
           initialPool={data.pool}
           initialPlan={data.plan}
+          availableCourses={data.availableCourses}
         />
       </div>
     </AppShell>

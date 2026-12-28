@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
-import type { ParentAlert } from "@/domain/alerts";
+import type { AppAlert } from "@/domain/alerts";
 import { dismissAlertAction } from "@/server/alerts-actions";
 
-export function AlertsList({ alerts }: { alerts: ParentAlert[] }) {
+export function AlertsList({ alerts }: { alerts: AppAlert[] }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -22,19 +23,27 @@ export function AlertsList({ alerts }: { alerts: ParentAlert[] }) {
             </span>
             <h2 className="mt-0.5 text-sm font-medium">{alert.pageMessage}</h2>
           </div>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => {
-              startTransition(async () => {
-                await dismissAlertAction(alert.id);
-                router.refresh();
-              });
-            }}
-            className="rounded-md border border-black/15 px-3 py-1 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Mark as Read
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              href={alert.viewHref}
+              className="rounded-md px-2.5 py-1 text-xs font-medium text-accent hover:underline"
+            >
+              View
+            </Link>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => {
+                startTransition(async () => {
+                  await dismissAlertAction(alert.id);
+                  router.refresh();
+                });
+              }}
+              className="rounded-md border border-black/15 px-3 py-1 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+            >
+              Mark as Read
+            </button>
+          </div>
         </li>
       ))}
     </ul>

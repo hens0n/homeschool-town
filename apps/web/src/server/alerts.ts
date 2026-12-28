@@ -24,14 +24,16 @@ import {
   resolveLessonDueDate,
 } from "@/server/course-enrollments";
 import { getSessionUser, listHouseholdStudents } from "@/server/profile";
+import { getUserSettings } from "@/server/settings";
 
 async function loadAlertsForParent(
   parentUserId: string,
   todayISO: string,
 ): Promise<ParentAlert[]> {
-  const [parent, students] = await Promise.all([
+  const [parent, students, parentSettings] = await Promise.all([
     getSessionUser(parentUserId),
     listHouseholdStudents(parentUserId),
+    getUserSettings(parentUserId),
   ]);
   if (!parent || parent.role !== "parent" || students.length === 0) return [];
 
@@ -174,7 +176,11 @@ async function loadAlertsForParent(
   });
 
   const dismissedKeys = new Set(dismissedRows.map((r) => r.alertKey));
-  return buildParentAlerts(counts).filter((a) => !dismissedKeys.has(a.id));
+  return buildParentAlerts(counts).filter((a) => {
+    if (dismissedKeys.has(a.id)) return false;
+    if (a.kind === "LATE" && !parentSettings.lateLessonsAlert) return false;
+    return true;
+  });
 }
 
 const cachedAlertsForParent = cache(loadAlertsForParent);

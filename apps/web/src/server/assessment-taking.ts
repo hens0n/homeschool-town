@@ -217,6 +217,7 @@ export async function getStudentReviewAssessment(
     flow: taking.flow,
     status: taking.status,
     allowImmediateReview: settings.allowImmediateReview,
+    enableAllReviewByParent: settings.enableAllReviewByParent,
   });
   if (reviewState !== "review") return null;
 

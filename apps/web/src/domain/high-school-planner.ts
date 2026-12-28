@@ -71,6 +71,31 @@ export const PLANNED_COURSE_STATUSES = [
 ] as const;
 export type PlannedCourseStatus = (typeof PLANNED_COURSE_STATUSES)[number];
 
+export const HONORS_LEVELS = ["standard", "honors", "ap_de"] as const;
+export type HonorsLevel = (typeof HONORS_LEVELS)[number];
+
+export function isHonorsLevel(value: string): value is HonorsLevel {
+  return (HONORS_LEVELS as readonly string[]).includes(value);
+}
+
+export function honorsLevelLabel(level: HonorsLevel): string {
+  if (level === "honors") return "Honors (+0.5)";
+  if (level === "ap_de") return "AP / Dual Enrollment (+1.0)";
+  return "Standard";
+}
+
+export function honorsLevelShortLabel(level: HonorsLevel): string | null {
+  if (level === "honors") return "Honors";
+  if (level === "ap_de") return "AP/DE";
+  return null;
+}
+
+export function honorsBonusPoints(level: HonorsLevel): number {
+  if (level === "honors") return 0.5;
+  if (level === "ap_de") return 1.0;
+  return 0;
+}
+
 export type SubjectTargets = Record<SubjectAreaKey, number>;
 
 export type TrackPresetKey = "alabama_option_a" | "alabama_option_b";
@@ -232,13 +257,31 @@ export type PoolCourse = {
 export type PlannedCourse = {
   id: string;
   poolCourseId: string | null;
+  courseId?: string | null;
   title: string;
   subjectArea: SubjectAreaKey;
   gradeLevel: PlanGradeLevel;
   credits: number;
+  honorsLevel?: HonorsLevel;
   status: PlannedCourseStatus;
   notes: string | null;
   sortOrder: number;
+  linkedCourseTitle?: string | null;
+  linkedGradePercent?: number | null;
+  linkedLetter?: string | null;
+  linkedCompletedLessons?: number;
+  linkedTotalLessons?: number;
+};
+
+export type PlannerLinkedCourseOption = {
+  id: string;
+  title: string;
+  credits: number;
+  gradePercent: number | null;
+  letter: string | null;
+  completedLessons: number;
+  totalLessons: number;
+  status: string;
 };
 
 export type HighSchoolPlanRecord = {

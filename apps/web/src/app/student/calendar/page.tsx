@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AddEventButton } from "@/components/add-event-button";
+import { CalendarExportButton } from "@/components/calendar-export-button";
 import { CalendarView } from "@/components/calendar-view";
 import { GoToDate } from "@/components/go-to-date";
 import { ShowSkippedLessonsToggle } from "@/components/show-skipped-lessons-toggle";
@@ -18,6 +19,7 @@ import {
   listCalendarEventsForStudent,
   listCalendarLessonsForStudent,
 } from "@/server/calendar";
+import { getCalendarFeedToken } from "@/server/calendar-feed";
 
 type SearchParams = Promise<{
   view?: string;
@@ -48,10 +50,12 @@ export default async function StudentCalendarPage({
   const focusDate = parseFocusDate(params.date);
   const showSkipped = params.skipped === "1";
   const { from, to } = rangeForView(focusDate, view);
-  const [rawLessons, events] = await Promise.all([
+  const [rawLessons, events, feedToken] = await Promise.all([
     listCalendarLessonsForStudent(session.userId, from, to),
     listCalendarEventsForStudent(session.userId, from, to),
+    getCalendarFeedToken(session.userId),
   ]);
+  const exportHref = showSkipped ? "/calendar/export?skipped=1" : "/calendar/export";
   const chips = filterCalendarChips(rawLessons, showSkipped);
 
   const prevDate = shiftFocus(focusDate, view, -1);
@@ -72,6 +76,10 @@ export default async function StudentCalendarPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
         <div className="flex flex-wrap items-center gap-2">
+          <CalendarExportButton
+            initialToken={feedToken}
+            exportHref={exportHref}
+          />
           <AddEventButton defaultDate={focusDate} />
           <Link
             href={href(`${base}?view=${view}&date=${today}`)}

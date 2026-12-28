@@ -22,6 +22,7 @@ import {
   listUpcomingEventsForStudent,
   loadStudentDashboardOverview,
 } from "@/server/dashboard";
+import { getUserSettings } from "@/server/settings";
 import { listAvailableAssessmentsForStudent } from "@/server/student-assignments";
 
 export default async function StudentDashboardPage() {
@@ -32,14 +33,17 @@ export default async function StudentDashboardPage() {
     upcomingEvents,
     readingList,
     recentNotes,
+    studentSettings,
   ] = await Promise.all([
     listAvailableAssessmentsForStudent(session.userId),
     loadStudentDashboardOverview(session.userId),
     listUpcomingEventsForStudent(session.userId),
     listReadingListForStudent(session.userId),
     listRecentNotesForDashboard(session.userId, 4),
+    getUserSettings(session.userId),
   ]);
   const { courses, upcoming, completed, future, late } = overview;
+  const allowSeeGrades = studentSettings.allowSeeGrades;
 
   const count = available.length;
   const summary =
@@ -78,14 +82,15 @@ export default async function StudentDashboardPage() {
     },
     {
       label: "Overall Grade",
-      value: avgGrade.label,
-      detail:
-        avgGrade.percent != null
+      value: allowSeeGrades ? avgGrade.label : "Hidden",
+      detail: allowSeeGrades
+        ? avgGrade.percent != null
           ? `${courses.length} ${courses.length === 1 ? "course" : "courses"}`
-          : "No grades yet",
+          : "No grades yet"
+        : "Hidden by parent",
       href: "/student/gradebook",
       tone:
-        avgGrade.percent != null && avgGrade.percent >= 80
+        allowSeeGrades && avgGrade.percent != null && avgGrade.percent >= 80
           ? "success"
           : "default",
     },
@@ -164,8 +169,10 @@ export default async function StudentDashboardPage() {
                       >
                         {course.title}
                         <span className="ml-2 text-xs font-normal text-muted">
-                          {course.weekLabel ? `${course.weekLabel} · ` : ""}
-                          {course.gradeLabel}
+                          {course.weekLabel ? course.weekLabel : ""}
+                          {allowSeeGrades
+                            ? `${course.weekLabel ? " · " : ""}${course.gradeLabel}`
+                            : ""}
                         </span>
                       </Link>
                       {course.totalLessons > 0 ? (
@@ -229,7 +236,9 @@ export default async function StudentDashboardPage() {
           )}
         </section>
 
-        <StudentRecentGradesWidget completed={completed} />
+        {allowSeeGrades ? (
+          <StudentRecentGradesWidget completed={completed} />
+        ) : null}
 
         <UpcomingEventsWidget
           events={upcomingEvents}

@@ -13,7 +13,10 @@ import {
 import { studentTakingMatchesAllAssignmentsTab } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
 import { isStudentAnswerCorrect } from "@/domain/grading";
-import { canStudentReviewTaking } from "@/domain/settings";
+import {
+  canStudentReviewTaking,
+  isLessonLockedByWorkAhead,
+} from "@/domain/settings";
 import type { StudentAllAssignmentsTab } from "@/domain/types";
 import { loadUserContext } from "@/server/auth-context";
 import {
@@ -60,39 +63,65 @@ export type StudentTakeDto = {
 
 export async function listAvailableAssessmentsForStudent(
   studentUserId: string,
+  todayISO: string = formatISODate(new Date()),
 ): Promise<StudentAvailableItem[]> {
   const student = await loadUserContext(studentUserId);
   if (!student || student.role !== "student") return [];
 
-  const rows = await db
-    .select({
-      id: assignmentTakings.id,
-      title: assignments.title,
-      courseTitle: courses.title,
-    })
-    .from(assignmentTakings)
-    .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
-    .innerJoin(courses, eq(assignments.courseId, courses.id))
-    .where(
-      and(
-        eq(assignmentTakings.studentUserId, studentUserId),
-        eq(assignmentTakings.status, "Incomplete"),
-        eq(assignments.flow, "OnlineAssessment"),
-        sql`exists (select 1 from ${questions} where ${questions.assignmentId} = ${assignments.id})`,
+  const [rows, settings] = await Promise.all([
+    db
+      .select({
+        id: assignmentTakings.id,
+        title: assignments.title,
+        courseTitle: courses.title,
+        lessonId: assignments.lessonId,
+        dueDate: lessons.dueDate,
+      })
+      .from(assignmentTakings)
+      .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+      .innerJoin(courses, eq(assignments.courseId, courses.id))
+      .leftJoin(lessons, eq(assignments.lessonId, lessons.id))
+      .where(
+        and(
+          eq(assignmentTakings.studentUserId, studentUserId),
+          eq(assignmentTakings.status, "Incomplete"),
+          eq(assignments.flow, "OnlineAssessment"),
+          sql`exists (select 1 from ${questions} where ${questions.assignmentId} = ${assignments.id})`,
+        ),
       ),
-    );
+    getUserSettings(studentUserId),
+  ]);
 
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    courseTitle: row.courseTitle,
-    href: `/assessment/take/${row.id}`,
-  }));
+  const scheduledMap = settings.workAhead
+    ? new Map<string, string | null>()
+    : await loadScheduledDueDateMap(
+        rows.map((r) => r.lessonId).filter((id): id is string => id !== null),
+        [studentUserId],
+      );
+
+  return rows
+    .filter((row) => {
+      if (settings.workAhead) return true;
+      const effectiveDue = resolveLessonDueDate(
+        row.lessonId,
+        studentUserId,
+        row.dueDate,
+        scheduledMap,
+      );
+      return !isLessonLockedByWorkAhead(effectiveDue, todayISO, false);
+    })
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      courseTitle: row.courseTitle,
+      href: `/assessment/take/${row.id}`,
+    }));
 }
 
 export async function getStudentTakeAssessment(
   takingId: string,
   studentUserId: string,
+  todayISO: string = formatISODate(new Date()),
 ): Promise<StudentTakeDto | null> {
   const [row] = await db
     .select({
@@ -101,9 +130,12 @@ export async function getStudentTakeAssessment(
       status: assignmentTakings.status,
       studentUserId: assignmentTakings.studentUserId,
       flow: assignments.flow,
+      lessonId: assignments.lessonId,
+      dueDate: lessons.dueDate,
     })
     .from(assignmentTakings)
     .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+    .leftJoin(lessons, eq(assignments.lessonId, lessons.id))
     .where(eq(assignmentTakings.id, takingId))
     .limit(1);
 
@@ -120,6 +152,22 @@ export async function getStudentTakeAssessment(
     getUserSettings(studentUserId),
     getRequiredAssessmentPasswordForStudent(studentUserId),
   ]);
+
+  if (!settings.workAhead && row.lessonId) {
+    const scheduledMap = await loadScheduledDueDateMap(
+      [row.lessonId],
+      [studentUserId],
+    );
+    const effectiveDue = resolveLessonDueDate(
+      row.lessonId,
+      studentUserId,
+      row.dueDate,
+      scheduledMap,
+    );
+    if (isLessonLockedByWorkAhead(effectiveDue, todayISO, false)) {
+      return null;
+    }
+  }
 
   const unlocked =
     requiredPassword === null
@@ -384,12 +432,18 @@ export async function listAllAssignmentsForStudentByTabs(
       dueDate: row.dueDate,
       status: row.status,
       graded: row.graded,
-      pointsEarned: row.graded ? (earnedByTaking.get(row.id) ?? 0) : null,
-      pointsPossible: possibleByAssignment.get(row.assignmentId) ?? 0,
+      pointsEarned:
+        settings.allowSeeGrades && row.graded
+          ? (earnedByTaking.get(row.id) ?? 0)
+          : null,
+      pointsPossible: settings.allowSeeGrades
+        ? (possibleByAssignment.get(row.assignmentId) ?? 0)
+        : null,
       reviewState: canStudentReviewTaking({
         flow: row.flow,
         status: row.status,
         allowImmediateReview: settings.allowImmediateReview,
+        enableAllReviewByParent: settings.enableAllReviewByParent,
       }),
     }));
   }

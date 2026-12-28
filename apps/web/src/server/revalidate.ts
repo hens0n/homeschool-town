@@ -83,7 +83,9 @@ export function revalidateCourseSurfaces(
 export function revalidateAlertSurfaces(): void {
   revalidateAll([
     "/alerts",
+    "/student/alerts",
     "/dashboard",
+    "/student/dashboard",
     "/assignments",
     "/courses",
     "/calendar",
@@ -148,7 +150,7 @@ export function revalidateLibrarySurfaces(bookId?: string): void {
 }
 
 export function revalidatePlannerSurfaces(): void {
-  revalidateAll(["/planner"]);
+  revalidateAll(["/planner", "/profile/transcript"]);
 }
 
 export function revalidateSchoolYearSurfaces(): void {

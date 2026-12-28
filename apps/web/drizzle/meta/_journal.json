@@ -134,6 +134,13 @@
       "when": 1798177330044,
       "tag": "0018_add_user_session_version",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798423423180,
+      "tag": "0019_quick_wins_links_and_calendar_feed",
+      "breakpoints": true
     }
   ]
 }

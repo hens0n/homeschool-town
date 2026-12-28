@@ -2,13 +2,31 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { emptyAlertsMessage, type ParentAlert } from "@/domain/alerts";
+import {
+  emptyAlertsMessage,
+  type AlertKind,
+  type AppAlert,
+} from "@/domain/alerts";
 
 type AlertsMenuProps = {
-  alerts: ParentAlert[];
+  alerts: AppAlert[];
+  alertsHref?: string;
 };
 
-export function AlertsMenu({ alerts }: AlertsMenuProps) {
+function alertBadgeClass(kind: AlertKind): string {
+  switch (kind) {
+    case "LATE":
+      return "inline-flex rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger";
+    case "GRADED":
+      return "inline-flex rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success";
+    case "UPCOMING":
+      return "inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300";
+    default:
+      return "inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent";
+  }
+}
+
+export function AlertsMenu({ alerts, alertsHref = "/alerts" }: AlertsMenuProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -72,13 +90,7 @@ export function AlertsMenu({ alerts }: AlertsMenuProps) {
                   className="flex items-start justify-between gap-3 py-2.5 text-sm first:pt-1 last:pb-1"
                 >
                   <div>
-                    <span
-                      className={
-                        alert.kind === "REVIEW"
-                          ? "inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent"
-                          : "inline-flex rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger"
-                      }
-                    >
+                    <span className={alertBadgeClass(alert.kind)}>
                       {alert.kind}
                     </span>
                     <p className="mt-1 text-[13px] leading-snug text-foreground">
@@ -99,7 +111,7 @@ export function AlertsMenu({ alerts }: AlertsMenuProps) {
 
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-xs">
             <Link
-              href="/alerts"
+              href={alertsHref}
               onClick={() => setOpen(false)}
               className="font-medium text-accent hover:underline"
             >

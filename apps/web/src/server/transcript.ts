@@ -5,11 +5,19 @@ import {
   assignments,
   courseGradeSettings,
   gradeLines,
+  highSchoolPlannedCourses,
+  highSchoolPlans,
   lessonSchedules,
   lessons,
   questions,
 } from "@/db/schema";
+import {
+  isHonorsLevel,
+  isPlanGradeLevel,
+  isSubjectAreaKey,
+} from "@/domain/high-school-planner";
 import { resolveStudentEffectiveCourses } from "@/server/course-enrollments";
+import { loadStudentCourseStatsMap } from "@/server/high-school-planner";
 import {
   computeCurrentGrade,
   DEFAULT_COURSE_GRADE_SETTINGS,
@@ -19,9 +27,12 @@ import {
   type GradeScore,
 } from "@/domain/gradebook";
 import {
+  computeFourYearTranscriptSummary,
   computeTranscriptSummary,
+  type FourYearTranscriptSummary,
   type TranscriptSummary,
 } from "@/domain/transcript";
+import { asc } from "drizzle-orm";
 import { getHouseholdStudentProfile } from "@/server/profile";
 
 export type TranscriptPageData = {
@@ -249,6 +260,113 @@ export async function getTranscriptDataForParent(
     studentEmail: student.email,
     startDate: input.startDate,
     endDate: input.endDate,
+    summary,
+  };
+}
+
+export type FourYearTranscriptPageData = {
+  schoolName: string;
+  studentName: string;
+  studentEmail: string;
+  trackName: string;
+  graduationYear: number | null;
+  summary: FourYearTranscriptSummary;
+};
+
+export async function getFourYearTranscriptDataForParent(
+  parentUserId: string,
+  input: {
+    studentId: string;
+    schoolName: string;
+  },
+): Promise<FourYearTranscriptPageData | null> {
+  const student = await getHouseholdStudentProfile(
+    parentUserId,
+    input.studentId,
+  );
+  if (!student) return null;
+
+  const [planRow] = await db
+    .select()
+    .from(highSchoolPlans)
+    .where(eq(highSchoolPlans.studentUserId, student.id))
+    .limit(1);
+
+  if (!planRow) {
+    return {
+      schoolName: input.schoolName,
+      studentName: student.name,
+      studentEmail: student.email,
+      trackName: "High School Plan",
+      graduationYear: null,
+      summary: computeFourYearTranscriptSummary([]),
+    };
+  }
+
+  const [plannedRows, statsMap] = await Promise.all([
+    db
+      .select()
+      .from(highSchoolPlannedCourses)
+      .where(eq(highSchoolPlannedCourses.planId, planRow.id))
+      .orderBy(
+        asc(highSchoolPlannedCourses.gradeLevel),
+        asc(highSchoolPlannedCourses.sortOrder),
+        asc(highSchoolPlannedCourses.title),
+      ),
+    loadStudentCourseStatsMap(student.id),
+  ]);
+
+  const linkedCourseIds = [
+    ...new Set(
+      plannedRows
+        .map((r) => r.courseId)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+
+  const scaleByCourse = new Map<string, string>();
+  if (linkedCourseIds.length > 0) {
+    const scaleRows = await db
+      .select({
+        courseId: courseGradeSettings.courseId,
+        gradeScale: courseGradeSettings.gradeScale,
+      })
+      .from(courseGradeSettings)
+      .where(inArray(courseGradeSettings.courseId, linkedCourseIds));
+    for (const s of scaleRows) {
+      scaleByCourse.set(s.courseId, s.gradeScale);
+    }
+  }
+
+  const summary = computeFourYearTranscriptSummary(
+    plannedRows.map((row) => {
+      const linked = row.courseId ? statsMap.get(row.courseId) : undefined;
+      return {
+        id: row.id,
+        title: row.title,
+        subjectArea: isSubjectAreaKey(row.subjectArea)
+          ? row.subjectArea
+          : "electives",
+        gradeLevel: isPlanGradeLevel(row.gradeLevel) ? row.gradeLevel : 9,
+        credits: row.credits,
+        honorsLevel: isHonorsLevel(row.honorsLevel)
+          ? row.honorsLevel
+          : "standard",
+        status: row.status,
+        gradePercent: linked?.gradePercent ?? null,
+        gradeScale: row.courseId
+          ? scaleByCourse.get(row.courseId)
+          : undefined,
+      };
+    }),
+  );
+
+  return {
+    schoolName: input.schoolName,
+    studentName: student.name,
+    studentEmail: student.email,
+    trackName: planRow.trackName,
+    graduationYear: planRow.graduationYear,
     summary,
   };
 }

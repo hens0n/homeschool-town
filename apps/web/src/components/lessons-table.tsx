@@ -1,16 +1,24 @@
 import Link from "next/link";
+import { isLessonLockedByWorkAhead } from "@/domain/settings";
 import type { ParentLessonListItem } from "@/server/courses";
 
 type LessonsTableProps = {
   courseId: string;
   rows: ParentLessonListItem[];
+  workAhead?: boolean;
+  todayISO?: string;
 };
 
 function formatProgress(percent: number | null): string {
   return percent == null ? "—" : `${percent}%`;
 }
 
-export function LessonsTable({ courseId, rows }: LessonsTableProps) {
+export function LessonsTable({
+  courseId,
+  rows,
+  workAhead = true,
+  todayISO,
+}: LessonsTableProps) {
   if (rows.length === 0) {
     return (
       <p className="text-sm text-black/60 dark:text-white/60">No lessons.</p>
@@ -29,33 +37,51 @@ export function LessonsTable({ courseId, rows }: LessonsTableProps) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              className="border-b border-black/5 last:border-0 dark:border-white/5"
-            >
-              <td className="px-4 py-3">
-                <Link
-                  href={`/courses/${courseId}/${row.id}`}
-                  className="font-medium hover:underline"
-                >
-                  {row.title}
-                </Link>
-              </td>
-              <td className="px-4 py-3">
-                {formatProgress(row.progressPercent)}
-              </td>
-              <td className="px-4 py-3">{row.dueLabel ?? "—"}</td>
-              <td className="px-4 py-3">
-                <Link
-                  href={`/courses/${courseId}/${row.id}`}
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
-                >
-                  View Lesson
-                </Link>
-              </td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const locked =
+              !workAhead &&
+              todayISO != null &&
+              isLessonLockedByWorkAhead(row.dueDate, todayISO, false);
+            return (
+              <tr
+                key={row.id}
+                className="border-b border-black/5 last:border-0 dark:border-white/5"
+              >
+                <td className="px-4 py-3">
+                  {locked ? (
+                    <span className="font-medium text-muted">
+                      {row.title}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/courses/${courseId}/${row.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {row.title}
+                    </Link>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {formatProgress(row.progressPercent)}
+                </td>
+                <td className="px-4 py-3">{row.dueLabel ?? "—"}</td>
+                <td className="px-4 py-3">
+                  {locked ? (
+                    <span className="text-xs font-medium text-muted">
+                      Unlocks {row.dueDate}
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/courses/${courseId}/${row.id}`}
+                      className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      View Lesson
+                    </Link>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

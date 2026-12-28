@@ -15,6 +15,8 @@ import {
   lessonDueLine,
   lessonProgressLabel,
 } from "@/domain/courses";
+import { formatISODate } from "@/domain/calendar";
+import { isLessonLockedByWorkAhead } from "@/domain/settings";
 import {
   DEFAULT_COURSE_GRADE_SETTINGS,
   type GradeWeightCategory,
@@ -35,6 +37,7 @@ import {
 import { getCourseGradeSettings } from "@/server/gradebook";
 import { listNoteTagsForUser, listNotesForUser } from "@/server/notes";
 import { listReportPeriodsForCourse } from "@/server/report-periods";
+import { getUserSettings } from "@/server/settings";
 import { getLessonVideoInfo, type LessonVideoDto } from "@/server/video";
 
 function parseLessonTab(
@@ -61,6 +64,7 @@ function LessonView({
   lessonVideo,
   reportPeriods = [],
   weightCategories = [],
+  lockedByWorkAheadDate = null,
 }: {
   backHref: string;
   courseTitle: string;
@@ -77,6 +81,7 @@ function LessonView({
   lessonVideo: LessonVideoDto | null;
   reportPeriods?: ReportPeriodDto[];
   weightCategories?: GradeWeightCategory[];
+  lockedByWorkAheadDate?: string | null;
 }) {
   const current = lessons.find((lesson) => lesson.id === lessonId);
   const nav = adjacentLessonHrefs(courseId, lessons, lessonId);
@@ -201,7 +206,17 @@ function LessonView({
         </Link>
       </div>
 
-      {activeTab === "video" && lessonVideo ? (
+      {lockedByWorkAheadDate ? (
+        <div
+          role="status"
+          className="mt-6 rounded-lg border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <h2 className="text-base font-semibold">Lesson Locked Until {lockedByWorkAheadDate}</h2>
+          <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">
+            Working ahead is currently disabled. Come back on {lockedByWorkAheadDate} or ask your parent to enable Work Ahead in your settings.
+          </p>
+        </div>
+      ) : activeTab === "video" && lessonVideo ? (
         <LessonVideoPlayer initialVideo={lessonVideo} />
       ) : activeTab === "notes" ? (
         <div className="mt-6">
@@ -336,7 +351,7 @@ export default async function LessonPage({
     );
     if (!lesson) notFound();
 
-    const [assignmentRows, lessons, lessonNotes, noteTags, lessonVideo] =
+    const [assignmentRows, lessons, lessonNotes, noteTags, lessonVideo, studentSettings] =
       await Promise.all([
         listAssignmentsForLessonAsStudent(session.userId, courseId, lessonId),
         listLessonsForStudentCourse(session.userId, courseId),
@@ -349,7 +364,18 @@ export default async function LessonPage({
         activeTab === "video"
           ? getLessonVideoInfo(lessonId, session.userId)
           : Promise.resolve(null),
+        getUserSettings(session.userId),
       ]);
+
+    const currentLesson = lessons.find((l) => l.id === lessonId);
+    const todayISO = formatISODate(new Date());
+    const lockedByWorkAheadDate = isLessonLockedByWorkAhead(
+      currentLesson?.dueDate ?? null,
+      todayISO,
+      studentSettings.workAhead,
+    )
+      ? (currentLesson?.dueDate ?? null)
+      : null;
 
     return (
       <LessonView
@@ -361,11 +387,12 @@ export default async function LessonPage({
         lessons={lessons}
         courseId={courseId}
         lessonId={lessonId}
-        assignments={assignmentRows}
+        assignments={lockedByWorkAheadDate ? [] : assignmentRows}
         activeTab={activeTab}
         lessonNotes={lessonNotes}
         noteTags={noteTags}
-        lessonVideo={lessonVideo}
+        lessonVideo={lockedByWorkAheadDate ? null : lessonVideo}
+        lockedByWorkAheadDate={lockedByWorkAheadDate}
       />
     );
   }

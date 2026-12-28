@@ -11,14 +11,17 @@ import {
   nextCourseStatus,
   summarizePlanCredits,
   type HighSchoolPlanRecord,
+  type HonorsLevel,
   type PlanGradeLevel,
   type PlanMilestone,
   type PlannedCourse,
+  type PlannerLinkedCourseOption,
   type PoolCourse,
   type SubjectAreaKey,
   type SubjectTargets,
   type TrackPresetKey,
 } from "@/domain/high-school-planner";
+import { plannerTranscriptHref } from "@/domain/transcript";
 import type { PlannerStudentOption } from "@/server/high-school-planner";
 import {
   addPlannedCourseAction,
@@ -34,17 +37,21 @@ import {
 type TabKey = "plan" | "pool" | "milestones";
 
 type Props = {
+  householdName?: string;
   students: PlannerStudentOption[];
   selectedStudentId: string | null;
   initialPool: PoolCourse[];
   initialPlan: HighSchoolPlanRecord | null;
+  availableCourses?: PlannerLinkedCourseOption[];
 };
 
 export function HighSchoolPlannerWorkspace({
+  householdName = "Homeschool Academy",
   students,
   selectedStudentId,
   initialPool,
   initialPlan,
+  availableCourses = [],
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabKey>("plan");
   const [pool, setPool] = useState<PoolCourse[]>(initialPool);
@@ -276,6 +283,48 @@ export function HighSchoolPlannerWorkspace({
     });
   }
 
+  function handleLinkCourse(course: PlannedCourse, courseId: string | null) {
+    if (!selectedStudentId) return;
+    startTransition(async () => {
+      try {
+        const updated = await updatePlannedCourseAction({
+          studentUserId: selectedStudentId,
+          plannedCourseId: course.id,
+          courseId,
+        });
+        syncPlanState(updated);
+        notify(
+          courseId
+            ? `Linked "${course.title}" to enrolled course.`
+            : `Unlinked "${course.title}".`,
+        );
+      } catch (err) {
+        notifyError(err);
+      }
+    });
+  }
+
+  function handleChangeHonorsLevel(
+    course: PlannedCourse,
+    honorsLevel: HonorsLevel,
+  ) {
+    if (!selectedStudentId || honorsLevel === (course.honorsLevel ?? "standard")) {
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const updated = await updatePlannedCourseAction({
+          studentUserId: selectedStudentId,
+          plannedCourseId: course.id,
+          honorsLevel,
+        });
+        syncPlanState(updated);
+      } catch (err) {
+        notifyError(err);
+      }
+    });
+  }
+
   function handleDeletePlannedCourse(course: PlannedCourse) {
     if (!selectedStudentId) return;
     startTransition(async () => {
@@ -433,6 +482,17 @@ export function HighSchoolPlannerWorkspace({
               {completedMilestonesCount} / {milestonesDraft.length}
             </div>
           </div>
+          <Link
+            href={
+              plannerTranscriptHref({
+                studentId: selectedStudentId,
+                schoolName: householdName,
+              }) ?? "/profile"
+            }
+            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+          >
+            4-Year Transcript
+          </Link>
         </div>
       </div>
 
@@ -511,6 +571,9 @@ export function HighSchoolPlannerWorkspace({
           onAddCourseToPlan={handleAddCourseToPlan}
           onCycleStatus={handleCycleStatus}
           onMoveGrade={handleMoveGrade}
+          onLinkCourse={handleLinkCourse}
+          onChangeHonorsLevel={handleChangeHonorsLevel}
+          availableCourses={availableCourses}
           onDeletePlannedCourse={handleDeletePlannedCourse}
         />
       ) : null}

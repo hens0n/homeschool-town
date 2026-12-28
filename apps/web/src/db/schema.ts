@@ -52,6 +52,7 @@ export const users = pgTable("users", {
   aheReviewRequestedAt: timestamp("ahe_review_requested_at"),
   themePreference: text("theme_preference").notNull().default("default"),
   sessionVersion: integer("session_version").notNull().default(1),
+  calendarFeedToken: text("calendar_feed_token").unique(),
 });
 
 export const courses = pgTable(
@@ -547,10 +548,14 @@ export const highSchoolPlannedCourses = pgTable(
       () => highSchoolCoursePool.id,
       { onDelete: "set null" },
     ),
+    courseId: uuid("course_id").references(() => courses.id, {
+      onDelete: "set null",
+    }),
     title: text("title").notNull(),
     subjectArea: text("subject_area").notNull(),
     gradeLevel: integer("grade_level").notNull(),
     credits: doublePrecision("credits").notNull().default(1),
+    honorsLevel: text("honors_level").notNull().default("standard"),
     status: text("status").notNull().default("planned"),
     notes: text("notes"),
     sortOrder: doublePrecision("sort_order").notNull().default(0),

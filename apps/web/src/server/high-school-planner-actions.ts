@@ -4,10 +4,12 @@ import { z } from "zod";
 import { requireParent } from "@/auth/session";
 import { revalidatePlannerSurfaces } from "@/server/revalidate";
 import {
+  HONORS_LEVELS,
   PLAN_GRADE_LEVELS,
   PLANNED_COURSE_STATUSES,
   SUBJECT_AREA_KEYS,
   type HighSchoolPlanRecord,
+  type HonorsLevel,
   type PlanGradeLevel,
   type PlanMilestone,
   type PlannedCourseStatus,
@@ -82,13 +84,19 @@ const saveMilestonesSchema = z.object({
   milestones: z.array(milestoneSchema).max(50),
 });
 
+const honorsLevelSchema = z.enum(
+  HONORS_LEVELS as unknown as [HonorsLevel, ...HonorsLevel[]],
+);
+
 const addPlannedCourseSchema = z.object({
   studentUserId: z.string().uuid(),
   poolCourseId: z.string().uuid().nullable().optional(),
+  courseId: z.string().uuid().nullable().optional(),
   title: z.string().trim().min(1, "Course title is required").max(160),
   subjectArea: subjectAreaSchema,
   gradeLevel: gradeLevelSchema,
   credits: z.number().min(0.25).max(10),
+  honorsLevel: honorsLevelSchema.optional(),
   status: statusSchema.optional(),
   notes: z.string().trim().max(500).nullable().optional(),
 });
@@ -96,10 +104,12 @@ const addPlannedCourseSchema = z.object({
 const updatePlannedCourseSchema = z.object({
   studentUserId: z.string().uuid(),
   plannedCourseId: z.string().uuid(),
+  courseId: z.string().uuid().nullable().optional(),
   title: z.string().trim().min(1).max(160).optional(),
   subjectArea: subjectAreaSchema.optional(),
   gradeLevel: gradeLevelSchema.optional(),
   credits: z.number().min(0.25).max(10).optional(),
+  honorsLevel: honorsLevelSchema.optional(),
   status: statusSchema.optional(),
   notes: z.string().trim().max(500).nullable().optional(),
 });
@@ -163,10 +173,12 @@ export async function saveHighSchoolMilestonesAction(input: {
 export async function addPlannedCourseAction(input: {
   studentUserId: string;
   poolCourseId?: string | null;
+  courseId?: string | null;
   title: string;
   subjectArea: SubjectAreaKey;
   gradeLevel: PlanGradeLevel;
   credits: number;
+  honorsLevel?: HonorsLevel;
   status?: PlannedCourseStatus;
   notes?: string | null;
 }): Promise<HighSchoolPlanRecord> {
@@ -180,10 +192,12 @@ export async function addPlannedCourseAction(input: {
 export async function updatePlannedCourseAction(input: {
   studentUserId: string;
   plannedCourseId: string;
+  courseId?: string | null;
   title?: string;
   subjectArea?: SubjectAreaKey;
   gradeLevel?: PlanGradeLevel;
   credits?: number;
+  honorsLevel?: HonorsLevel;
   status?: PlannedCourseStatus;
   notes?: string | null;
 }): Promise<HighSchoolPlanRecord> {

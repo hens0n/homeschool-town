@@ -6,12 +6,42 @@ import type { StudentTakeDto } from "@/server/student-assignments";
 import { verifyAssessmentPasswordAction } from "@/server/assessment-password-action";
 import { submitStudentAssessmentAction } from "@/server/submit-student-assessment-action";
 import {
+  formatElapsedTimer,
   nextTakeStep,
   previousTakeStep,
   takePrimaryAction,
   takeQuestionLabel,
   type TakeStep,
 } from "@/domain/take-steps";
+
+const timerListeners = new Set<() => void>();
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+function subscribeClock(listener: () => void): () => void {
+  timerListeners.add(listener);
+  if (timerInterval === null) {
+    timerInterval = setInterval(() => {
+      for (const l of timerListeners) {
+        l();
+      }
+    }, 1000);
+  }
+  return () => {
+    timerListeners.delete(listener);
+    if (timerListeners.size === 0 && timerInterval !== null) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  };
+}
+
+function getClockSnapshot(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
+function getServerClockSnapshot(): number | null {
+  return null;
+}
 
 const draftListeners = new Set<() => void>();
 
@@ -105,6 +135,14 @@ export function StudentTakeForm({
   const [startedAt] = useState(() =>
     new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   );
+  const [startedAtEpochSec] = useState(() => Math.floor(Date.now() / 1000));
+  const nowEpochSec = useSyncExternalStore(
+    subscribeClock,
+    getClockSnapshot,
+    getServerClockSnapshot,
+  );
+  const elapsedSeconds =
+    nowEpochSec === null ? 0 : Math.max(0, nowEpochSec - startedAtEpochSec);
 
   const rawDraft = useSyncExternalStore(
     subscribeDraft,
@@ -253,7 +291,14 @@ export function StudentTakeForm({
           <span>
             Answered {answeredCount} of {total}
           </span>
-          {assessment.showTimer ? <span>Started {startedAt}</span> : null}
+          {assessment.showTimer ? (
+            <span className="inline-flex items-center gap-2 tabular-nums">
+              <span aria-label="Elapsed time">
+                Elapsed {formatElapsedTimer(elapsedSeconds)}
+              </span>
+              <span className="opacity-75">· Started {startedAt}</span>
+            </span>
+          ) : null}
         </span>
       </div>
 

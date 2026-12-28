@@ -84,6 +84,7 @@ export function canStudentReviewTaking(input: {
   flow: string;
   status: string;
   allowImmediateReview: boolean;
+  enableAllReviewByParent?: boolean;
 }): "review" | "pending" | "none" {
   if (input.flow !== "OnlineAssessment" && input.flow !== "EcontentTask") {
     return "none";
@@ -92,7 +93,9 @@ export function canStudentReviewTaking(input: {
     return "review";
   }
   if (input.status === "Submitted") {
-    return input.allowImmediateReview ? "review" : "pending";
+    return input.allowImmediateReview || input.enableAllReviewByParent
+      ? "review"
+      : "pending";
   }
   return "none";
 }

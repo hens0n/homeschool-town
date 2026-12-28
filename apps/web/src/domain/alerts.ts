@@ -1,17 +1,114 @@
 import { appendStudentParam } from "@/domain/student-filter";
 
 export type ParentAlertKind = "REVIEW" | "LATE";
+export type StudentAlertKind = "GRADED" | "COMMENT" | "RETAKE" | "UPCOMING";
+export type AlertKind = ParentAlertKind | StudentAlertKind;
 
-export type ParentAlert = {
+export type AppAlert = {
   id: string;
-  kind: ParentAlertKind;
-  studentId: string;
-  studentName: string;
-  count: number;
+  kind: AlertKind;
   panelMessage: string;
   pageMessage: string;
   viewHref: string;
 };
+
+export type ParentAlert = AppAlert & {
+  kind: ParentAlertKind;
+  studentId: string;
+  studentName: string;
+  count: number;
+};
+
+export type StudentAlert = AppAlert & {
+  kind: StudentAlertKind;
+};
+
+export type StudentAlertSource = {
+  graded: Array<{
+    takingId: string;
+    title: string;
+    courseTitle: string;
+    courseId: string;
+    pointsEarned: number | null;
+    pointsPossible: number | null;
+    allowSeeGrades: boolean;
+  }>;
+  comments: Array<{
+    takingId: string;
+    title: string;
+    courseTitle: string;
+    commentCount: number;
+  }>;
+  retakes: Array<{
+    takingId: string;
+    title: string;
+    courseTitle: string;
+    attemptNumber: number;
+  }>;
+  upcoming: Array<{
+    lessonId: string;
+    courseId: string;
+    title: string;
+    courseTitle: string;
+    dueDate: string;
+  }>;
+};
+
+export function buildStudentAlerts(source: StudentAlertSource): StudentAlert[] {
+  const alerts: StudentAlert[] = [];
+
+  for (const item of source.retakes) {
+    alerts.push({
+      id: `retake-${item.takingId}`,
+      kind: "RETAKE",
+      panelMessage: `Retake available: ${item.title} (${item.courseTitle})`,
+      pageMessage: `A retake (Attempt ${item.attemptNumber}) is ready for ${item.title} in ${item.courseTitle}.`,
+      viewHref: `/assessment/take/${item.takingId}`,
+    });
+  }
+
+  for (const item of source.comments) {
+    const label = item.commentCount === 1 ? "1 comment" : `${item.commentCount} comments`;
+    alerts.push({
+      id: `comment-${item.takingId}`,
+      kind: "COMMENT",
+      panelMessage: `${label} from parent on ${item.title}`,
+      pageMessage: `Your parent left ${label} on ${item.title} (${item.courseTitle}).`,
+      viewHref: `/assessment/review/${item.takingId}`,
+    });
+  }
+
+  for (const item of source.graded) {
+    const scoreSuffix =
+      item.allowSeeGrades &&
+      item.pointsEarned != null &&
+      item.pointsPossible != null &&
+      item.pointsPossible > 0
+        ? ` — ${item.pointsEarned}/${item.pointsPossible}`
+        : "";
+    alerts.push({
+      id: `graded-${item.takingId}`,
+      kind: "GRADED",
+      panelMessage: `Graded: ${item.title}${scoreSuffix}`,
+      pageMessage: `${item.title} in ${item.courseTitle} has been graded${scoreSuffix}.`,
+      viewHref: item.allowSeeGrades
+        ? `/student/gradebook/${item.courseId}`
+        : `/student/assignments`,
+    });
+  }
+
+  for (const item of source.upcoming) {
+    alerts.push({
+      id: `upcoming-${item.lessonId}-${item.dueDate}`,
+      kind: "UPCOMING",
+      panelMessage: `Due ${item.dueDate}: ${item.title} (${item.courseTitle})`,
+      pageMessage: `${item.title} in ${item.courseTitle} is due on ${item.dueDate}.`,
+      viewHref: `/courses/${item.courseId}/${item.lessonId}`,
+    });
+  }
+
+  return alerts;
+}
 
 export type StudentAlertCounts = {
   studentId: string;

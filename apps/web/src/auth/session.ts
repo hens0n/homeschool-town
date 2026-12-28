@@ -59,6 +59,14 @@ export async function clearSession(): Promise<void> {
   jar.delete(COOKIE_NAME);
 }
 
+export async function requireSession(): Promise<SessionPayload> {
+  const session = await readSession();
+  if (!session) {
+    redirect("/auth");
+  }
+  return session;
+}
+
 export async function requireParent(): Promise<SessionPayload> {
   const session = await readSession();
   if (!session || session.role !== "parent") {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AddEventButton } from "@/components/add-event-button";
 import { AppShell } from "@/components/app-shell";
+import { CalendarExportButton } from "@/components/calendar-export-button";
 import { CalendarUndoButton } from "@/components/calendar-undo-button";
 import { CalendarView } from "@/components/calendar-view";
 import { GoToDate } from "@/components/go-to-date";
@@ -25,6 +26,7 @@ import {
   listCalendarLessons,
   listHouseholdCoursesForCalendar,
 } from "@/server/calendar";
+import { getCalendarFeedToken } from "@/server/calendar-feed";
 import { getLastCalendarOperationForParent } from "@/server/calendar-undo";
 import {
   listHouseholdStudents,
@@ -65,14 +67,22 @@ export default async function CalendarPage({
     parseStudentFilter(params.student),
   );
   const { from, to } = rangeForView(focusDate, view);
-  const [rawLessons, events, students, householdCourses, lastOp] =
+  const [rawLessons, events, students, householdCourses, lastOp, feedToken] =
     await Promise.all([
       listCalendarLessons(session.userId, from, to, studentId),
       listCalendarEvents(session.userId, from, to, studentId),
       listHouseholdStudents(session.userId),
       listHouseholdCoursesForCalendar(session.userId),
       getLastCalendarOperationForParent(session.userId),
+      getCalendarFeedToken(session.userId),
     ]);
+  const exportHref = (() => {
+    const params = new URLSearchParams();
+    if (studentId) params.set("student", studentId);
+    if (showSkipped) params.set("skipped", "1");
+    const qs = params.toString();
+    return qs ? `/calendar/export?${qs}` : "/calendar/export";
+  })();
   const chips = filterCalendarChips(rawLessons, showSkipped);
 
   const prevDate = shiftFocus(focusDate, view, -1);
@@ -102,6 +112,10 @@ export default async function CalendarPage({
           <p className="mt-0.5 text-sm text-muted">{title}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <CalendarExportButton
+            initialToken={feedToken}
+            exportHref={exportHref}
+          />
           <CalendarUndoButton lastOperationLabel={lastOp?.label ?? null} />
           <RescheduleToolsButton
             defaultDate={focusDate}
