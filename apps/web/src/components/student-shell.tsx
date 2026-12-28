@@ -9,24 +9,28 @@ import { getUserSettings } from "@/server/settings";
 
 type NavKey =
   | "dashboard"
+  | "today"
   | "assignments"
   | "courses"
   | "library"
   | "gradebook"
   | "calendar"
   | "notes"
+  | "logs"
   | "support"
   | "profile"
   | "alerts";
 
 const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "dashboard", href: "/student/dashboard", label: "Dashboard" },
+  { key: "today", href: "/student/today", label: "Today" },
   { key: "assignments", href: "/student/assignments", label: "Assignments" },
   { key: "courses", href: "/student/courses", label: "Courses" },
   { key: "library", href: "/etextbooks", label: "Library" },
   { key: "gradebook", href: "/student/gradebook", label: "Gradebook" },
   { key: "calendar", href: "/student/calendar", label: "Calendar" },
   { key: "notes", href: "/student/notes", label: "Notes" },
+  { key: "logs", href: "/logs", label: "Logs" },
   { key: "support", href: "/support", label: "Support" },
 ];
 

@@ -43,6 +43,7 @@ type Props = {
   initialPool: PoolCourse[];
   initialPlan: HighSchoolPlanRecord | null;
   availableCourses?: PlannerLinkedCourseOption[];
+  volunteerHours?: number;
 };
 
 export function HighSchoolPlannerWorkspace({
@@ -52,6 +53,7 @@ export function HighSchoolPlannerWorkspace({
   initialPool,
   initialPlan,
   availableCourses = [],
+  volunteerHours = 0,
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabKey>("plan");
   const [pool, setPool] = useState<PoolCourse[]>(initialPool);
@@ -481,6 +483,17 @@ export function HighSchoolPlannerWorkspace({
             <div className="font-medium">
               {completedMilestonesCount} / {milestonesDraft.length}
             </div>
+          </div>
+          <div>
+            <div className="text-xs text-black/50 dark:text-white/50">
+              Service Hours
+            </div>
+            <Link
+              href={`/logs?student=${selectedStudentId}`}
+              className="font-medium text-accent hover:underline"
+            >
+              {volunteerHours}h logged
+            </Link>
           </div>
           <Link
             href={

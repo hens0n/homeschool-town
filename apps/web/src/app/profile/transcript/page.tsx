@@ -260,6 +260,29 @@ export default async function TranscriptPage({
             </div>
           </footer>
 
+          {data.activities.length > 0 ? (
+            <section className="mt-6 border-t border-black/10 pt-4 text-sm dark:border-white/15 break-inside-avoid">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-black/70 dark:text-white/70">
+                  Extracurriculars &amp; Community Service
+                </h2>
+                <span className="text-xs text-black/60 dark:text-white/60">
+                  Total Volunteer Hours: {data.volunteerHours.toFixed(1)}h
+                </span>
+              </div>
+              <ul className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+                {data.activities.map((a) => (
+                  <li key={a.id}>
+                    <span className="font-medium">{a.activity}</span>{" "}
+                    <span className="text-black/60 dark:text-white/60">
+                      ({a.category} · {a.hours}h)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <SignatureBlock />
         </article>
       </AppShell>

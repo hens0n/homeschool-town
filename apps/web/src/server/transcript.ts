@@ -4,6 +4,7 @@ import {
   assignmentTakings,
   assignments,
   courseGradeSettings,
+  extracurricularLogs,
   gradeLines,
   highSchoolPlannedCourses,
   highSchoolPlans,
@@ -271,6 +272,13 @@ export type FourYearTranscriptPageData = {
   trackName: string;
   graduationYear: number | null;
   summary: FourYearTranscriptSummary;
+  activities: Array<{
+    id: string;
+    activity: string;
+    category: string;
+    hours: number;
+  }>;
+  volunteerHours: number;
 };
 
 export async function getFourYearTranscriptDataForParent(
@@ -286,11 +294,28 @@ export async function getFourYearTranscriptDataForParent(
   );
   if (!student) return null;
 
-  const [planRow] = await db
-    .select()
-    .from(highSchoolPlans)
-    .where(eq(highSchoolPlans.studentUserId, student.id))
-    .limit(1);
+  const [planRows, activityRows] = await Promise.all([
+    db
+      .select()
+      .from(highSchoolPlans)
+      .where(eq(highSchoolPlans.studentUserId, student.id))
+      .limit(1),
+    db
+      .select({
+        id: extracurricularLogs.id,
+        activity: extracurricularLogs.activity,
+        category: extracurricularLogs.category,
+        hours: extracurricularLogs.hours,
+      })
+      .from(extracurricularLogs)
+      .where(eq(extracurricularLogs.studentUserId, student.id)),
+  ]);
+  const planRow = planRows[0];
+  const volunteerHours = Math.round(
+    activityRows
+      .filter((a) => a.category === "volunteer")
+      .reduce((sum, a) => sum + a.hours, 0) * 100,
+  ) / 100;
 
   if (!planRow) {
     return {
@@ -300,6 +325,8 @@ export async function getFourYearTranscriptDataForParent(
       trackName: "High School Plan",
       graduationYear: null,
       summary: computeFourYearTranscriptSummary([]),
+      activities: activityRows,
+      volunteerHours,
     };
   }
 
@@ -368,5 +395,7 @@ export async function getFourYearTranscriptDataForParent(
     trackName: planRow.trackName,
     graduationYear: planRow.graduationYear,
     summary,
+    activities: activityRows,
+    volunteerHours,
   };
 }

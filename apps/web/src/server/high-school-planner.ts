@@ -51,6 +51,7 @@ import {
 } from "@/domain/high-school-planner";
 import { householdIdForParent } from "@/server/auth-context";
 import { resolveStudentEffectiveCourses } from "@/server/course-enrollments";
+import { getVolunteerHoursForStudent } from "@/server/logs";
 
 export type PlannerStudentOption = {
   id: string;
@@ -64,6 +65,7 @@ export type HighSchoolPlannerWorkspaceData = {
   pool: PoolCourse[];
   plan: HighSchoolPlanRecord | null;
   availableCourses: PlannerLinkedCourseOption[];
+  volunteerHours: number;
 };
 
 export async function loadStudentCourseStatsMap(
@@ -461,11 +463,14 @@ export async function getHighSchoolPlannerWorkspaceData(
       ? students.find((s) => s.id === preferredStudentId)
       : undefined) ?? students[0] ?? null;
 
-  const [pool, courseStatsMap] = await Promise.all([
+  const [pool, courseStatsMap, volunteerHours] = await Promise.all([
     listPoolCoursesForHousehold(householdId),
     selectedStudent
       ? loadStudentCourseStatsMap(selectedStudent.id)
       : Promise.resolve(new Map<string, PlannerLinkedCourseOption>()),
+    selectedStudent
+      ? getVolunteerHoursForStudent(selectedStudent.id)
+      : Promise.resolve(0),
   ]);
   const plan = selectedStudent
     ? await loadPlanRecord(householdId, selectedStudent.id, courseStatsMap)
@@ -482,6 +487,7 @@ export async function getHighSchoolPlannerWorkspaceData(
     pool,
     plan,
     availableCourses,
+    volunteerHours,
   };
 }
 

@@ -64,7 +64,10 @@ function draftStorageKey(takingId: string): string {
 
 function readRawDraft(takingId: string): string | null {
   try {
-    return window.sessionStorage.getItem(draftStorageKey(takingId));
+    const key = draftStorageKey(takingId);
+    return (
+      window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)
+    );
   } catch {
     return null;
   }
@@ -72,10 +75,8 @@ function readRawDraft(takingId: string): string | null {
 
 function writeDraft(takingId: string, answers: Record<string, string>): void {
   try {
-    window.sessionStorage.setItem(
-      draftStorageKey(takingId),
-      JSON.stringify(answers),
-    );
+    const key = draftStorageKey(takingId);
+    window.localStorage.setItem(key, JSON.stringify(answers));
     notifyDraftListeners();
   } catch {
     // Ignore storage quota/availability errors.
@@ -84,7 +85,9 @@ function writeDraft(takingId: string, answers: Record<string, string>): void {
 
 function clearDraft(takingId: string): void {
   try {
-    window.sessionStorage.removeItem(draftStorageKey(takingId));
+    const key = draftStorageKey(takingId);
+    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
     notifyDraftListeners();
   } catch {
     // Ignore storage availability errors.

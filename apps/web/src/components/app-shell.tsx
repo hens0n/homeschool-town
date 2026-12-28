@@ -23,6 +23,7 @@ type NavKey =
   | "calendar"
   | "reports"
   | "notes"
+  | "records"
   | "support"
   | "profile"
   | "alerts";
@@ -37,6 +38,7 @@ const NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "calendar", href: "/calendar", label: "Calendar" },
   { key: "reports", href: "/reports", label: "Reports" },
   { key: "notes", href: "/notes", label: "Notes" },
+  { key: "records", href: "/records", label: "Records" },
   { key: "support", href: "/support", label: "Support" },
 ];
 
@@ -148,6 +150,7 @@ export async function AppShell({ active, children }: AppShellProps) {
               <Link
                 href="/profile"
                 title={user.name}
+                aria-label={user.name}
                 className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1 text-[12px] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-surface-muted"
               >
                 <span
@@ -156,7 +159,9 @@ export async function AppShell({ active, children }: AppShellProps) {
                 >
                   {getInitials(user.name)}
                 </span>
-                <span className="max-w-[96px] truncate">{user.name}</span>
+                <span className="hidden max-w-[96px] truncate 2xl:inline">
+                  {user.name}
+                </span>
               </Link>
             ) : null}
             <LogoutButton />
