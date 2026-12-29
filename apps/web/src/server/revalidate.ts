@@ -150,7 +150,12 @@ export function revalidateLibrarySurfaces(bookId?: string): void {
 }
 
 export function revalidatePlannerSurfaces(): void {
-  revalidateAll(["/planner", "/profile/transcript"]);
+  revalidateAll([
+    "/planner",
+    "/profile/transcript",
+    "/profile/transcript/service-log",
+    "/logs",
+  ]);
 }
 
 export function revalidateSchoolYearSurfaces(): void {

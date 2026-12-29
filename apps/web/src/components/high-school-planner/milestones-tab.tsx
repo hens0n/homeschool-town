@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import type { PlanMilestone } from "@/domain/high-school-planner";
+import type { computeServiceHoursProgress } from "@/domain/transcript-activities";
+
+type ServiceProgress = ReturnType<typeof computeServiceHoursProgress>;
 
 type MilestonesTabProps = {
   studentName?: string;
+  studentId: string;
   milestonesDraft: PlanMilestone[];
   onMilestonesDraftChange: (
     updater: PlanMilestone[] | ((prev: PlanMilestone[]) => PlanMilestone[]),
@@ -15,10 +20,18 @@ type MilestonesTabProps = {
   isPending: boolean;
   onSaveMilestones: (nextMilestones: PlanMilestone[]) => void;
   onAddMilestone: (e: React.FormEvent) => void;
+  serviceProgress: ServiceProgress;
+  totalActivityHours: number;
+  honorsCount: number;
+  serviceTargetInput: string;
+  onServiceTargetInputChange: (value: string) => void;
+  onSaveServiceTarget: () => void;
+  serviceLogUrl: string;
 };
 
 export function MilestonesTab({
   studentName,
+  studentId,
   milestonesDraft,
   onMilestonesDraftChange,
   newMilestoneLabel,
@@ -28,9 +41,123 @@ export function MilestonesTab({
   isPending,
   onSaveMilestones,
   onAddMilestone,
+  serviceProgress,
+  totalActivityHours,
+  honorsCount,
+  serviceTargetInput,
+  onServiceTargetInputChange,
+  onSaveServiceTarget,
+  serviceLogUrl,
 }: MilestonesTabProps) {
   return (
     <div className="space-y-6">
+      <section className="rounded-lg border border-black/10 p-4 dark:border-white/10">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">
+              Community Service, Activities &amp; Honors ({studentName})
+            </h2>
+            <p className="text-xs text-black/60 dark:text-white/60">
+              Synced automatically from Logs &amp; Hours and reflected on the official 4-year transcript.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
+            <Link
+              href={`/logs?student=${studentId}&tab=activities`}
+              className="rounded-md border border-black/15 px-2.5 py-1.5 font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+            >
+              Manage Activities
+            </Link>
+            <Link
+              href={`/logs?student=${studentId}&tab=honors`}
+              className="rounded-md border border-black/15 px-2.5 py-1.5 font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+            >
+              Honors &amp; Awards ({honorsCount})
+            </Link>
+            <Link
+              href={serviceLogUrl}
+              className="rounded-md bg-blue-600 px-2.5 py-1.5 font-medium text-white hover:bg-blue-700"
+            >
+              Printable Service Log
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+            <div className="text-xs text-black/60 dark:text-white/60">
+              Volunteer / Service Hours
+            </div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">
+              {serviceProgress.loggedHours}h
+              {serviceProgress.targetHours != null ? (
+                <span className="text-sm font-normal text-black/55 dark:text-white/55">
+                  {" "}
+                  / {serviceProgress.targetHours}h
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-400">
+              {serviceProgress.verifiedHours}h verified
+            </div>
+            {serviceProgress.percentComplete != null ? (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                <div
+                  className={
+                    serviceProgress.met
+                      ? "h-full rounded-full bg-emerald-500"
+                      : "h-full rounded-full bg-blue-500"
+                  }
+                  style={{ width: `${serviceProgress.percentComplete}%` }}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+            <div className="text-xs text-black/60 dark:text-white/60">
+              Total Activities &amp; Service
+            </div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">
+              {totalActivityHours}h
+            </div>
+            <div className="mt-0.5 text-xs text-black/55 dark:text-white/55">
+              {honorsCount} honors / awards recorded
+            </div>
+          </div>
+
+          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+            <label
+              htmlFor="service-hours-target"
+              className="block text-xs text-black/60 dark:text-white/60"
+            >
+              Graduation Service Goal (hours)
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="service-hours-target"
+                type="number"
+                min="0"
+                max="5000"
+                step="1"
+                placeholder="e.g. 40"
+                value={serviceTargetInput}
+                onChange={(e) => onServiceTargetInputChange(e.target.value)}
+                className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1 text-sm dark:border-white/15"
+              />
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={onSaveServiceTarget}
+                className="rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

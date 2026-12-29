@@ -31,8 +31,13 @@ import {
   deletePoolCourseAction,
   saveHighSchoolMilestonesAction,
   saveHighSchoolPlanSettingsAction,
+  saveServiceHoursTargetAction,
   updatePlannedCourseAction,
 } from "@/server/high-school-planner-actions";
+import {
+  computeServiceHoursProgress,
+  serviceLogHref,
+} from "@/domain/transcript-activities";
 
 type TabKey = "plan" | "pool" | "milestones";
 
@@ -44,6 +49,9 @@ type Props = {
   initialPlan: HighSchoolPlanRecord | null;
   availableCourses?: PlannerLinkedCourseOption[];
   volunteerHours?: number;
+  verifiedVolunteerHours?: number;
+  totalActivityHours?: number;
+  honorsCount?: number;
 };
 
 export function HighSchoolPlannerWorkspace({
@@ -54,6 +62,9 @@ export function HighSchoolPlannerWorkspace({
   initialPlan,
   availableCourses = [],
   volunteerHours = 0,
+  verifiedVolunteerHours = 0,
+  totalActivityHours = 0,
+  honorsCount = 0,
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabKey>("plan");
   const [pool, setPool] = useState<PoolCourse[]>(initialPool);
@@ -97,6 +108,11 @@ export function HighSchoolPlannerWorkspace({
   );
   const [newMilestoneLabel, setNewMilestoneLabel] = useState("");
   const [newMilestoneCategory, setNewMilestoneCategory] = useState("Custom");
+  const [serviceTargetInput, setServiceTargetInput] = useState(
+    initialPlan?.serviceHoursTarget != null
+      ? String(initialPlan.serviceHoursTarget)
+      : "",
+  );
 
   function notify(msg: string) {
     setErrorMessage(null);
@@ -132,8 +148,38 @@ export function HighSchoolPlannerWorkspace({
     setGraduationYearInput(
       updated.graduationYear ? String(updated.graduationYear) : "",
     );
+    setServiceTargetInput(
+      updated.serviceHoursTarget != null
+        ? String(updated.serviceHoursTarget)
+        : "",
+    );
     setTargetsDraft(updated.subjectTargets);
     setMilestonesDraft(updated.milestones);
+  }
+
+  function handleSaveServiceTarget() {
+    if (!selectedStudentId) return;
+    const trimmed = serviceTargetInput.trim();
+    const parsed = trimmed ? Number(trimmed) : null;
+    if (
+      parsed !== null &&
+      (!Number.isFinite(parsed) || parsed < 0 || parsed > 5000)
+    ) {
+      setErrorMessage("Service hours target must be between 0 and 5000.");
+      return;
+    }
+    startTransition(async () => {
+      try {
+        const updated = await saveServiceHoursTargetAction({
+          studentUserId: selectedStudentId,
+          serviceHoursTarget: parsed && parsed > 0 ? parsed : null,
+        });
+        syncPlanState(updated);
+        notify("Saved community service hours goal.");
+      } catch (err) {
+        notifyError(err);
+      }
+    });
   }
 
   function handleSaveSettings() {
@@ -489,11 +535,17 @@ export function HighSchoolPlannerWorkspace({
               Service Hours
             </div>
             <Link
-              href={`/logs?student=${selectedStudentId}`}
+              href={`/logs?student=${selectedStudentId}&tab=activities`}
               className="font-medium text-accent hover:underline"
             >
-              {volunteerHours}h logged
+              {volunteerHours}h
+              {plan.serviceHoursTarget ? ` / ${plan.serviceHoursTarget}h` : " logged"}
             </Link>
+            {verifiedVolunteerHours > 0 ? (
+              <div className="text-[11px] text-success">
+                {verifiedVolunteerHours}h verified
+              </div>
+            ) : null}
           </div>
           <Link
             href={
@@ -619,6 +671,7 @@ export function HighSchoolPlannerWorkspace({
       {activeTab === "milestones" ? (
         <MilestonesTab
           studentName={selectedStudent?.name}
+          studentId={selectedStudentId}
           milestonesDraft={milestonesDraft}
           onMilestonesDraftChange={setMilestonesDraft}
           newMilestoneLabel={newMilestoneLabel}
@@ -628,6 +681,22 @@ export function HighSchoolPlannerWorkspace({
           isPending={isPending}
           onSaveMilestones={handleSaveMilestones}
           onAddMilestone={handleAddMilestone}
+          serviceProgress={computeServiceHoursProgress({
+            loggedHours: volunteerHours,
+            verifiedHours: verifiedVolunteerHours,
+            targetHours: plan.serviceHoursTarget ?? null,
+          })}
+          totalActivityHours={totalActivityHours}
+          honorsCount={honorsCount}
+          serviceTargetInput={serviceTargetInput}
+          onServiceTargetInputChange={setServiceTargetInput}
+          onSaveServiceTarget={handleSaveServiceTarget}
+          serviceLogUrl={
+            serviceLogHref({
+              studentId: selectedStudentId,
+              schoolName: householdName,
+            }) ?? `/logs?student=${selectedStudentId}&tab=activities`
+          }
         />
       ) : null}
     </div>

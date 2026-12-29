@@ -26,6 +26,7 @@ import {
   deletePoolCourseForHousehold,
   saveHighSchoolMilestones,
   saveHighSchoolPlanSettings,
+  saveServiceHoursTargetForStudent,
   updatePlannedCourseForStudent,
 } from "@/server/high-school-planner";
 
@@ -71,7 +72,13 @@ const saveSettingsSchema = z.object({
   studentUserId: z.string().uuid(),
   trackName: z.string().trim().min(1).max(120),
   graduationYear: z.number().int().min(2020).max(2050).nullable(),
+  serviceHoursTarget: z.number().min(0).max(5000).nullable().optional(),
   subjectTargets: subjectTargetsSchema,
+});
+
+const saveServiceTargetSchema = z.object({
+  studentUserId: z.string().uuid(),
+  serviceHoursTarget: z.number().min(0).max(5000).nullable(),
 });
 
 const applyPresetSchema = z.object({
@@ -135,11 +142,27 @@ export async function saveHighSchoolPlanSettingsAction(input: {
   studentUserId: string;
   trackName: string;
   graduationYear: number | null;
+  serviceHoursTarget?: number | null;
   subjectTargets: SubjectTargets;
 }): Promise<HighSchoolPlanRecord> {
   const session = await requireParent();
   const parsed = saveSettingsSchema.parse(input);
   const plan = await saveHighSchoolPlanSettings(session.userId, parsed);
+  revalidatePlannerSurfaces();
+  return plan;
+}
+
+export async function saveServiceHoursTargetAction(input: {
+  studentUserId: string;
+  serviceHoursTarget: number | null;
+}): Promise<HighSchoolPlanRecord> {
+  const session = await requireParent();
+  const parsed = saveServiceTargetSchema.parse(input);
+  const plan = await saveServiceHoursTargetForStudent(
+    session.userId,
+    parsed.studentUserId,
+    parsed.serviceHoursTarget,
+  );
   revalidatePlannerSurfaces();
   return plan;
 }

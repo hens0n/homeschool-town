@@ -51,7 +51,7 @@ import {
 } from "@/domain/high-school-planner";
 import { householdIdForParent } from "@/server/auth-context";
 import { resolveStudentEffectiveCourses } from "@/server/course-enrollments";
-import { getVolunteerHoursForStudent } from "@/server/logs";
+import { getActivityTotalsForStudent } from "@/server/logs";
 
 export type PlannerStudentOption = {
   id: string;
@@ -66,6 +66,9 @@ export type HighSchoolPlannerWorkspaceData = {
   plan: HighSchoolPlanRecord | null;
   availableCourses: PlannerLinkedCourseOption[];
   volunteerHours: number;
+  verifiedVolunteerHours: number;
+  totalActivityHours: number;
+  honorsCount: number;
 };
 
 export async function loadStudentCourseStatsMap(
@@ -431,6 +434,7 @@ async function loadPlanRecord(
     studentUserId: planRow.studentUserId,
     trackName: planRow.trackName,
     graduationYear: planRow.graduationYear,
+    serviceHoursTarget: planRow.serviceHoursTarget ?? null,
     subjectTargets: parseSubjectTargets(planRow.subjectTargetsJson),
     milestones: parseMilestones(planRow.milestonesJson),
     plannedCourses,
@@ -463,14 +467,19 @@ export async function getHighSchoolPlannerWorkspaceData(
       ? students.find((s) => s.id === preferredStudentId)
       : undefined) ?? students[0] ?? null;
 
-  const [pool, courseStatsMap, volunteerHours] = await Promise.all([
+  const [pool, courseStatsMap, activityTotals] = await Promise.all([
     listPoolCoursesForHousehold(householdId),
     selectedStudent
       ? loadStudentCourseStatsMap(selectedStudent.id)
       : Promise.resolve(new Map<string, PlannerLinkedCourseOption>()),
     selectedStudent
-      ? getVolunteerHoursForStudent(selectedStudent.id)
-      : Promise.resolve(0),
+      ? getActivityTotalsForStudent(selectedStudent.id)
+      : Promise.resolve({
+          volunteerHours: 0,
+          verifiedVolunteerHours: 0,
+          totalActivityHours: 0,
+          honorsCount: 0,
+        }),
   ]);
   const plan = selectedStudent
     ? await loadPlanRecord(householdId, selectedStudent.id, courseStatsMap)
@@ -487,7 +496,10 @@ export async function getHighSchoolPlannerWorkspaceData(
     pool,
     plan,
     availableCourses,
-    volunteerHours,
+    volunteerHours: activityTotals.volunteerHours,
+    verifiedVolunteerHours: activityTotals.verifiedVolunteerHours,
+    totalActivityHours: activityTotals.totalActivityHours,
+    honorsCount: activityTotals.honorsCount,
   };
 }
 
@@ -497,6 +509,7 @@ export async function saveHighSchoolPlanSettings(
     studentUserId: string;
     trackName: string;
     graduationYear: number | null;
+    serviceHoursTarget?: number | null;
     subjectTargets: SubjectTargets;
   },
 ): Promise<HighSchoolPlanRecord> {
@@ -504,17 +517,42 @@ export async function saveHighSchoolPlanSettings(
   await assertStudentInHousehold(householdId, input.studentUserId);
   const planRow = await ensurePlanRowForStudent(householdId, input.studentUserId);
 
+  const patch: Partial<typeof highSchoolPlans.$inferInsert> = {
+    trackName: input.trackName,
+    graduationYear: input.graduationYear,
+    subjectTargetsJson: JSON.stringify(input.subjectTargets),
+    updatedAt: new Date(),
+  };
+  if (input.serviceHoursTarget !== undefined) {
+    patch.serviceHoursTarget = input.serviceHoursTarget;
+  }
+
+  await db
+    .update(highSchoolPlans)
+    .set(patch)
+    .where(eq(highSchoolPlans.id, planRow.id));
+
+  return loadPlanRecord(householdId, input.studentUserId);
+}
+
+export async function saveServiceHoursTargetForStudent(
+  parentUserId: string,
+  studentUserId: string,
+  serviceHoursTarget: number | null,
+): Promise<HighSchoolPlanRecord> {
+  const householdId = await requireParentHousehold(parentUserId);
+  await assertStudentInHousehold(householdId, studentUserId);
+  const planRow = await ensurePlanRowForStudent(householdId, studentUserId);
+
   await db
     .update(highSchoolPlans)
     .set({
-      trackName: input.trackName,
-      graduationYear: input.graduationYear,
-      subjectTargetsJson: JSON.stringify(input.subjectTargets),
+      serviceHoursTarget,
       updatedAt: new Date(),
     })
     .where(eq(highSchoolPlans.id, planRow.id));
 
-  return loadPlanRecord(householdId, input.studentUserId);
+  return loadPlanRecord(householdId, studentUserId);
 }
 
 export async function applyTrackPresetForStudent(

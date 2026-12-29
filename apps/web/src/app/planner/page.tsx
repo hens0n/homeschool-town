@@ -43,6 +43,9 @@ export default async function HighSchoolPlannerPage({ searchParams }: Props) {
           initialPlan={data.plan}
           availableCourses={data.availableCourses}
           volunteerHours={data.volunteerHours}
+          verifiedVolunteerHours={data.verifiedVolunteerHours}
+          totalActivityHours={data.totalActivityHours}
+          honorsCount={data.honorsCount}
         />
       </div>
     </AppShell>

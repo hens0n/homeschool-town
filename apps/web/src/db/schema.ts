@@ -532,6 +532,7 @@ export const highSchoolPlans = pgTable("high_school_plans", {
     .references(() => users.id, { onDelete: "cascade" }),
   trackName: text("track_name").notNull().default("Alabama Option A (General)"),
   graduationYear: integer("graduation_year"),
+  serviceHoursTarget: doublePrecision("service_hours_target"),
   subjectTargetsJson: text("subject_targets_json").notNull(),
   milestonesJson: text("milestones_json").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -661,6 +662,13 @@ export const extracurricularLogs = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     activity: text("activity").notNull(),
     category: text("category").notNull().default("volunteer"),
+    organization: text("organization"),
+    positionRole: text("position_role"),
+    gradeLevel: integer("grade_level"),
+    supervisorName: text("supervisor_name"),
+    supervisorContact: text("supervisor_contact"),
+    verified: boolean("verified").notNull().default(false),
+    includeOnTranscript: boolean("include_on_transcript").notNull().default(true),
     activityDate: date("activity_date").notNull(),
     hours: doublePrecision("hours").notNull().default(0),
     notes: text("notes"),
@@ -668,6 +676,33 @@ export const extracurricularLogs = pgTable(
   },
   (table) => [
     index("extracurricular_logs_household_student_idx").on(
+      table.householdId,
+      table.studentUserId,
+    ),
+  ],
+);
+
+export const studentHonors = pgTable(
+  "student_honors",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    organization: text("organization"),
+    level: text("level").notNull().default("local"),
+    awardDate: date("award_date"),
+    gradeLevel: integer("grade_level"),
+    notes: text("notes"),
+    includeOnTranscript: boolean("include_on_transcript").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("student_honors_household_student_idx").on(
       table.householdId,
       table.studentUserId,
     ),

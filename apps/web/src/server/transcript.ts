@@ -11,14 +11,24 @@ import {
   lessonSchedules,
   lessons,
   questions,
+  studentHonors,
 } from "@/db/schema";
 import {
   isHonorsLevel,
   isPlanGradeLevel,
   isSubjectAreaKey,
 } from "@/domain/high-school-planner";
+import {
+  computeServiceHoursProgress,
+  groupActivitiesForTranscript,
+  isHonorLevel,
+  type GroupedTranscriptActivitiesSummary,
+  type HonorLevel,
+  type TranscriptActivityEntry,
+} from "@/domain/transcript-activities";
 import { resolveStudentEffectiveCourses } from "@/server/course-enrollments";
 import { loadStudentCourseStatsMap } from "@/server/high-school-planner";
+import { desc } from "drizzle-orm";
 import {
   computeCurrentGrade,
   DEFAULT_COURSE_GRADE_SETTINGS,
@@ -36,6 +46,16 @@ import {
 import { asc } from "drizzle-orm";
 import { getHouseholdStudentProfile } from "@/server/profile";
 
+export type TranscriptHonorItem = {
+  id: string;
+  title: string;
+  organization: string | null;
+  level: HonorLevel;
+  awardDate: string | null;
+  gradeLevel: number | null;
+  notes: string | null;
+};
+
 export type TranscriptPageData = {
   schoolName: string;
   studentName: string;
@@ -43,6 +63,8 @@ export type TranscriptPageData = {
   startDate: string;
   endDate: string;
   summary: TranscriptSummary;
+  activitiesSummary: GroupedTranscriptActivitiesSummary;
+  honors: TranscriptHonorItem[];
 };
 
 export async function getTranscriptDataForParent(
@@ -70,6 +92,29 @@ export async function getTranscriptDataForParent(
     .sort((a, b) => a.title.localeCompare(b.title));
 
   if (studentCourses.length === 0) {
+    const [emptyActs, emptyHonors] = await Promise.all([
+      db
+        .select()
+        .from(extracurricularLogs)
+        .where(
+          and(
+            eq(extracurricularLogs.studentUserId, student.id),
+            eq(extracurricularLogs.includeOnTranscript, true),
+          ),
+        )
+        .orderBy(desc(extracurricularLogs.activityDate)),
+      db
+        .select()
+        .from(studentHonors)
+        .where(
+          and(
+            eq(studentHonors.studentUserId, student.id),
+            eq(studentHonors.includeOnTranscript, true),
+          ),
+        )
+        .orderBy(desc(studentHonors.gradeLevel), desc(studentHonors.awardDate)),
+    ]);
+
     return {
       schoolName: input.schoolName,
       studentName: student.name,
@@ -77,6 +122,28 @@ export async function getTranscriptDataForParent(
       startDate: input.startDate,
       endDate: input.endDate,
       summary: computeTranscriptSummary([]),
+      activitiesSummary: groupActivitiesForTranscript(
+        emptyActs.filter(
+          (a) =>
+            a.activityDate >= input.startDate &&
+            a.activityDate <= input.endDate,
+        ),
+      ),
+      honors: emptyHonors
+        .filter(
+          (h) =>
+            h.awardDate == null ||
+            (h.awardDate >= input.startDate && h.awardDate <= input.endDate),
+        )
+        .map((h) => ({
+          id: h.id,
+          title: h.title,
+          organization: h.organization,
+          level: isHonorLevel(h.level) ? h.level : "local",
+          awardDate: h.awardDate,
+          gradeLevel: h.gradeLevel,
+          notes: h.notes,
+        })),
     };
   }
 
@@ -255,6 +322,48 @@ export async function getTranscriptDataForParent(
     }),
   );
 
+  const [activityRows, honorRows] = await Promise.all([
+    db
+      .select()
+      .from(extracurricularLogs)
+      .where(
+        and(
+          eq(extracurricularLogs.studentUserId, student.id),
+          eq(extracurricularLogs.includeOnTranscript, true),
+        ),
+      )
+      .orderBy(desc(extracurricularLogs.activityDate)),
+    db
+      .select()
+      .from(studentHonors)
+      .where(
+        and(
+          eq(studentHonors.studentUserId, student.id),
+          eq(studentHonors.includeOnTranscript, true),
+        ),
+      )
+      .orderBy(desc(studentHonors.gradeLevel), desc(studentHonors.awardDate)),
+  ]);
+
+  const inRangeActivities = activityRows.filter(
+    (a) => a.activityDate >= input.startDate && a.activityDate <= input.endDate,
+  );
+  const inRangeHonors: TranscriptHonorItem[] = honorRows
+    .filter(
+      (h) =>
+        h.awardDate == null ||
+        (h.awardDate >= input.startDate && h.awardDate <= input.endDate),
+    )
+    .map((h) => ({
+      id: h.id,
+      title: h.title,
+      organization: h.organization,
+      level: isHonorLevel(h.level) ? h.level : "local",
+      awardDate: h.awardDate,
+      gradeLevel: h.gradeLevel,
+      notes: h.notes,
+    }));
+
   return {
     schoolName: input.schoolName,
     studentName: student.name,
@@ -262,6 +371,8 @@ export async function getTranscriptDataForParent(
     startDate: input.startDate,
     endDate: input.endDate,
     summary,
+    activitiesSummary: groupActivitiesForTranscript(inRangeActivities),
+    honors: inRangeHonors,
   };
 }
 
@@ -272,13 +383,9 @@ export type FourYearTranscriptPageData = {
   trackName: string;
   graduationYear: number | null;
   summary: FourYearTranscriptSummary;
-  activities: Array<{
-    id: string;
-    activity: string;
-    category: string;
-    hours: number;
-  }>;
-  volunteerHours: number;
+  activitiesSummary: GroupedTranscriptActivitiesSummary;
+  serviceProgress: ReturnType<typeof computeServiceHoursProgress>;
+  honors: TranscriptHonorItem[];
 };
 
 export async function getFourYearTranscriptDataForParent(
@@ -294,28 +401,49 @@ export async function getFourYearTranscriptDataForParent(
   );
   if (!student) return null;
 
-  const [planRows, activityRows] = await Promise.all([
+  const [planRows, activityRows, honorRows] = await Promise.all([
     db
       .select()
       .from(highSchoolPlans)
       .where(eq(highSchoolPlans.studentUserId, student.id))
       .limit(1),
     db
-      .select({
-        id: extracurricularLogs.id,
-        activity: extracurricularLogs.activity,
-        category: extracurricularLogs.category,
-        hours: extracurricularLogs.hours,
-      })
+      .select()
       .from(extracurricularLogs)
-      .where(eq(extracurricularLogs.studentUserId, student.id)),
+      .where(
+        and(
+          eq(extracurricularLogs.studentUserId, student.id),
+          eq(extracurricularLogs.includeOnTranscript, true),
+        ),
+      )
+      .orderBy(desc(extracurricularLogs.activityDate)),
+    db
+      .select()
+      .from(studentHonors)
+      .where(
+        and(
+          eq(studentHonors.studentUserId, student.id),
+          eq(studentHonors.includeOnTranscript, true),
+        ),
+      )
+      .orderBy(desc(studentHonors.gradeLevel), desc(studentHonors.awardDate)),
   ]);
   const planRow = planRows[0];
-  const volunteerHours = Math.round(
-    activityRows
-      .filter((a) => a.category === "volunteer")
-      .reduce((sum, a) => sum + a.hours, 0) * 100,
-  ) / 100;
+  const activitiesSummary = groupActivitiesForTranscript(activityRows);
+  const serviceProgress = computeServiceHoursProgress({
+    loggedHours: activitiesSummary.totalVolunteerHours,
+    verifiedHours: activitiesSummary.verifiedVolunteerHours,
+    targetHours: planRow?.serviceHoursTarget ?? null,
+  });
+  const honors: TranscriptHonorItem[] = honorRows.map((h) => ({
+    id: h.id,
+    title: h.title,
+    organization: h.organization,
+    level: isHonorLevel(h.level) ? h.level : "local",
+    awardDate: h.awardDate,
+    gradeLevel: h.gradeLevel,
+    notes: h.notes,
+  }));
 
   if (!planRow) {
     return {
@@ -325,8 +453,9 @@ export async function getFourYearTranscriptDataForParent(
       trackName: "High School Plan",
       graduationYear: null,
       summary: computeFourYearTranscriptSummary([]),
-      activities: activityRows,
-      volunteerHours,
+      activitiesSummary,
+      serviceProgress,
+      honors,
     };
   }
 
@@ -395,7 +524,67 @@ export async function getFourYearTranscriptDataForParent(
     trackName: planRow.trackName,
     graduationYear: planRow.graduationYear,
     summary,
-    activities: activityRows,
-    volunteerHours,
+    activitiesSummary,
+    serviceProgress,
+    honors,
+  };
+}
+
+export type ServiceVerificationLogData = {
+  schoolName: string;
+  studentName: string;
+  studentEmail: string;
+  graduationYear: number | null;
+  sessions: TranscriptActivityEntry[];
+  activitiesSummary: GroupedTranscriptActivitiesSummary;
+  serviceProgress: ReturnType<typeof computeServiceHoursProgress>;
+};
+
+export async function getServiceVerificationLogDataForParent(
+  parentUserId: string,
+  input: { studentId: string; schoolName: string },
+): Promise<ServiceVerificationLogData | null> {
+  const student = await getHouseholdStudentProfile(
+    parentUserId,
+    input.studentId,
+  );
+  if (!student) return null;
+
+  const [planRows, sessionRows] = await Promise.all([
+    db
+      .select({
+        graduationYear: highSchoolPlans.graduationYear,
+        serviceHoursTarget: highSchoolPlans.serviceHoursTarget,
+      })
+      .from(highSchoolPlans)
+      .where(eq(highSchoolPlans.studentUserId, student.id))
+      .limit(1),
+    db
+      .select()
+      .from(extracurricularLogs)
+      .where(
+        and(
+          eq(extracurricularLogs.studentUserId, student.id),
+          eq(extracurricularLogs.category, "volunteer"),
+        ),
+      )
+      .orderBy(asc(extracurricularLogs.activityDate)),
+  ]);
+
+  const activitiesSummary = groupActivitiesForTranscript(sessionRows);
+  const serviceProgress = computeServiceHoursProgress({
+    loggedHours: activitiesSummary.totalVolunteerHours,
+    verifiedHours: activitiesSummary.verifiedVolunteerHours,
+    targetHours: planRows[0]?.serviceHoursTarget ?? null,
+  });
+
+  return {
+    schoolName: input.schoolName,
+    studentName: student.name,
+    studentEmail: student.email,
+    graduationYear: planRows[0]?.graduationYear ?? null,
+    sessions: sessionRows,
+    activitiesSummary,
+    serviceProgress,
   };
 }

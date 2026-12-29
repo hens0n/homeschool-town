@@ -289,6 +289,7 @@ export type HighSchoolPlanRecord = {
   studentUserId: string;
   trackName: string;
   graduationYear: number | null;
+  serviceHoursTarget?: number | null;
   subjectTargets: SubjectTargets;
   milestones: PlanMilestone[];
   plannedCourses: PlannedCourse[];
