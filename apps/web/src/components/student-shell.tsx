@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { requireStudent } from "@/auth/session";
 import { AlertsMenu } from "@/components/alerts-menu";
+import { CommandSearch } from "@/components/command-search";
 import { LogoutButton } from "@/components/logout-button";
+import { MobileNavMenu } from "@/components/mobile-nav-menu";
+import {
+  NavMoreMenu,
+  type NavMenuLinkItem,
+} from "@/components/nav-more-menu";
 import { shellAppearanceClasses } from "@/domain/settings";
-import { listAlertsForStudent } from "@/server/student-alerts";
 import { getSessionUser } from "@/server/profile";
 import { getUserSettings } from "@/server/settings";
+import { listAlertsForStudent } from "@/server/student-alerts";
 
 type NavKey =
   | "dashboard"
@@ -21,17 +27,40 @@ type NavKey =
   | "profile"
   | "alerts";
 
-const NAV: { key: NavKey; href: string; label: string }[] = [
+const PRIMARY_NAV: { key: NavKey; href: string; label: string }[] = [
   { key: "dashboard", href: "/student/dashboard", label: "Dashboard" },
   { key: "today", href: "/student/today", label: "Today" },
   { key: "assignments", href: "/student/assignments", label: "Assignments" },
   { key: "courses", href: "/student/courses", label: "Courses" },
-  { key: "library", href: "/etextbooks", label: "Library" },
-  { key: "gradebook", href: "/student/gradebook", label: "Gradebook" },
   { key: "calendar", href: "/student/calendar", label: "Calendar" },
-  { key: "notes", href: "/student/notes", label: "Notes" },
-  { key: "logs", href: "/logs", label: "Logs" },
-  { key: "support", href: "/support", label: "Support" },
+  { key: "gradebook", href: "/student/gradebook", label: "Gradebook" },
+];
+
+const MORE_NAV: NavMenuLinkItem[] = [
+  {
+    key: "library",
+    href: "/etextbooks",
+    label: "Library",
+    description: "Assigned eTextbooks and bookmarks",
+  },
+  {
+    key: "notes",
+    href: "/student/notes",
+    label: "Notes",
+    description: "Tagged study notes and export",
+  },
+  {
+    key: "logs",
+    href: "/logs",
+    label: "Logs",
+    description: "Reading log, field trips, and hours",
+  },
+  {
+    key: "support",
+    href: "/support",
+    label: "Support",
+    description: "FAQs and walkthrough guides",
+  },
 ];
 
 function getInitials(name: string): string {
@@ -47,7 +76,7 @@ function BrandMark() {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground shadow-sm"
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground shadow-sm"
     >
       <svg
         viewBox="0 0 24 24"
@@ -56,7 +85,7 @@ function BrandMark() {
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="h-4 w-4"
+        className="h-3.5 w-3.5"
       >
         <path d="M3 10.5 12 3l9 7.5" />
         <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
@@ -85,6 +114,12 @@ export async function StudentShell({
   ]);
   const appearance = shellAppearanceClasses(settings);
 
+  const mobilePrimaryItems: NavMenuLinkItem[] = PRIMARY_NAV.map((item) => ({
+    key: item.key,
+    href: item.href,
+    label: item.label,
+  }));
+
   return (
     <div
       data-theme={appearance.dataTheme}
@@ -92,17 +127,40 @@ export async function StudentShell({
       data-font-size={appearance.dataFontSize}
       className={`min-h-screen bg-background text-foreground ${appearance.className}`.trim()}
     >
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5">
-          <div className="flex shrink-0 items-center gap-2 pr-1 text-[15px] font-semibold tracking-tight">
-            <BrandMark />
-            <span>Homeschool Town</span>
+      <header className="sticky top-0 z-30">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 border-b border-border bg-surface/85 backdrop-blur-md"
+        />
+        <div className="mx-auto flex h-[53px] max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <div className="flex shrink-0 items-center gap-2">
+            <MobileNavMenu
+              primaryItems={mobilePrimaryItems}
+              secondaryItems={MORE_NAV}
+              activeKey={active}
+              disabled={testMode}
+            />
+            {testMode ? (
+              <div className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[14px] font-semibold tracking-tight text-foreground opacity-75">
+                <BrandMark />
+                <span className="hidden sm:inline">Homeschool Town</span>
+              </div>
+            ) : (
+              <Link
+                href="/student/dashboard"
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[14px] font-semibold tracking-tight text-foreground transition-opacity hover:opacity-85"
+              >
+                <BrandMark />
+                <span className="hidden sm:inline">Homeschool Town</span>
+              </Link>
+            )}
           </div>
+
           <nav
-            className="flex flex-wrap items-center gap-0.5"
+            className="hidden items-center gap-0.5 lg:flex"
             aria-label="Student navigation"
           >
-            {NAV.map((item) => {
+            {PRIMARY_NAV.map((item) => {
               const isActive = item.key === active;
               if (testMode) {
                 return (
@@ -112,8 +170,8 @@ export async function StudentShell({
                     title="Disabled during test mode"
                     className={
                       isActive
-                        ? "cursor-not-allowed rounded-lg bg-accent-soft px-2.5 py-1.5 text-[13px] font-medium opacity-50"
-                        : "cursor-not-allowed rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted opacity-50"
+                        ? "cursor-not-allowed rounded-lg bg-accent-soft px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap opacity-50"
+                        : "cursor-not-allowed rounded-lg px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-muted opacity-50"
                     }
                   >
                     {item.label}
@@ -127,16 +185,23 @@ export async function StudentShell({
                   aria-current={isActive ? "page" : undefined}
                   className={
                     isActive
-                      ? "rounded-lg bg-accent-soft px-2.5 py-1.5 text-[13px] font-medium text-accent transition-colors"
-                      : "rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                      ? "rounded-lg bg-accent-soft px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-accent transition-colors"
+                      : "rounded-lg px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                   }
                 >
                   {item.label}
                 </Link>
               );
             })}
+            <NavMoreMenu
+              items={MORE_NAV}
+              activeKey={active}
+              disabled={testMode}
+            />
           </nav>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <CommandSearch userRole="student" disabled={testMode} />
             {!testMode ? (
               <AlertsMenu alerts={alerts} alertsHref="/student/alerts" />
             ) : null}
@@ -153,11 +218,13 @@ export async function StudentShell({
                     >
                       {getInitials(user.name)}
                     </span>
-                    {user.name}
+                    <span className="hidden xl:inline">{user.name}</span>
                   </span>
                 ) : (
                   <Link
                     href="/profile"
+                    title={user.name}
+                    aria-label={user.name}
                     className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 font-medium text-foreground transition-colors hover:bg-surface-muted"
                   >
                     <span
@@ -166,19 +233,21 @@ export async function StudentShell({
                     >
                       {getInitials(user.name)}
                     </span>
-                    <span>{user.name}</span>
+                    <span className="hidden xl:inline">{user.name}</span>
                   </Link>
                 )}
-                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">
+                <span className="hidden rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted md:inline">
                   Student
                 </span>
               </p>
             ) : null}
-            <LogoutButton />
+            <div className="hidden sm:block">
+              <LogoutButton />
+            </div>
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-5 py-7">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-7 sm:px-6">{children}</main>
     </div>
   );
 }
