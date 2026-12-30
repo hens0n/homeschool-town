@@ -1,6 +1,6 @@
 import { appendStudentParam } from "@/domain/student-filter";
 
-export type ParentAlertKind = "REVIEW" | "LATE";
+export type ParentAlertKind = "REVIEW" | "LATE" | "RENEWAL";
 export type StudentAlertKind = "GRADED" | "COMMENT" | "RETAKE" | "UPCOMING";
 export type AlertKind = ParentAlertKind | StudentAlertKind;
 
@@ -14,8 +14,8 @@ export type AppAlert = {
 
 export type ParentAlert = AppAlert & {
   kind: ParentAlertKind;
-  studentId: string;
-  studentName: string;
+  studentId: string | null;
+  studentName: string | null;
   count: number;
 };
 
@@ -194,4 +194,42 @@ export function countReadyForReviewFromAlerts(alerts: ParentAlert[]): number {
 export function formatLateLessonsLabel(count: number): string | null {
   if (count <= 0) return null;
   return count === 1 ? "1 late lesson" : `${count} late lessons`;
+}
+
+export type RenewalAlertInput = {
+  id: string;
+  title: string;
+  source: "Budget" | "Course License";
+  renewalDate: string;
+  amountCents?: number | null;
+};
+
+export function formatCurrencyCompact(cents: number): string {
+  const dollars = cents / 100;
+  return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
+}
+
+export function buildRenewalAlerts(
+  renewals: ReadonlyArray<RenewalAlertInput>,
+): ParentAlert[] {
+  return renewals.map((renewal) => {
+    const amountSuffix =
+      typeof renewal.amountCents === "number" && renewal.amountCents > 0
+        ? ` (${formatCurrencyCompact(renewal.amountCents)})`
+        : "";
+    return {
+      id: `renewal-${renewal.id}`,
+      kind: "RENEWAL",
+      studentId: null,
+      studentName: null,
+      count: 1,
+      panelMessage: `${renewal.title} renews ${renewal.renewalDate}${amountSuffix}`,
+      pageMessage: `${renewal.source} renewal due ${renewal.renewalDate}: ${renewal.title}${amountSuffix}.`,
+      viewHref: "/budget",
+    };
+  });
+}
+
+export function countRenewalsFromAlerts(alerts: ParentAlert[]): number {
+  return alerts.filter((alert) => alert.kind === "RENEWAL").length;
 }

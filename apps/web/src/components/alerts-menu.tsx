@@ -20,7 +20,8 @@ function alertBadgeClass(kind: AlertKind): string {
     case "GRADED":
       return "inline-flex rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success";
     case "UPCOMING":
-      return "inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300";
+    case "RENEWAL":
+      return "inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning";
     default:
       return "inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent";
   }
@@ -29,6 +30,12 @@ function alertBadgeClass(kind: AlertKind): string {
 export function AlertsMenu({ alerts, alertsHref = "/alerts" }: AlertsMenuProps) {
   const [open, setOpen] = useState(false);
 
+  const handleEscape = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape" && open) {
+      setOpen(false);
+    }
+  };
+
   return (
     <div className="relative">
       <button
@@ -36,6 +43,7 @@ export function AlertsMenu({ alerts, alertsHref = "/alerts" }: AlertsMenuProps) 
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={handleEscape}
         className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-strong bg-surface px-2 text-[12px] font-medium text-foreground transition-colors hover:bg-surface-muted"
       >
         <svg
@@ -64,11 +72,17 @@ export function AlertsMenu({ alerts, alertsHref = "/alerts" }: AlertsMenuProps) 
       </button>
 
       {open ? (
-        <div
-          role="dialog"
-          aria-label="Alerts"
-          className="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-popover)]"
-        >
+        <>
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-30"
+            onClick={() => setOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-label="Alerts"
+            className="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-popover)]"
+          >
           <div className="mb-2 flex items-center justify-between border-b border-border pb-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Notifications
@@ -125,7 +139,8 @@ export function AlertsMenu({ alerts, alertsHref = "/alerts" }: AlertsMenuProps) 
               Close
             </button>
           </div>
-        </div>
+          </div>
+        </>
       ) : null}
     </div>
   );

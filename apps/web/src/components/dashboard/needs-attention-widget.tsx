@@ -40,25 +40,50 @@ export function NeedsAttentionWidget({
         <ul className="mt-4 space-y-2 text-sm">
           {alerts.slice(0, 5).map((alert) => {
             const isReview = alert.kind === "REVIEW";
+            const isRenewal = alert.kind === "RENEWAL";
+            const rowBg = isRenewal
+              ? "bg-warning-soft/75 border-warning/25"
+              : isReview
+                ? "bg-accent-soft/55 border-border"
+                : "bg-danger-soft/55 border-border";
+            const dotClass = isRenewal
+              ? "bg-warning"
+              : isReview
+                ? "bg-accent"
+                : "bg-danger";
+            const badgeClass = isRenewal
+              ? "bg-warning-soft text-warning"
+              : isReview
+                ? "bg-accent-soft text-accent"
+                : "bg-danger-soft text-danger";
+            const actionLabel = isRenewal
+              ? "Budget"
+              : isReview
+                ? "Review"
+                : "View Student";
+
             return (
               <li
                 key={alert.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-muted/50 px-3.5 py-2.5"
+                className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 ${rowBg}`}
               >
-                <span className="flex items-center gap-2.5 text-foreground">
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-foreground">
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      isReview ? "bg-accent" : "bg-danger"
-                    }`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
                   />
-                  <span>{alert.pageMessage}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClass}`}
+                  >
+                    {alert.kind}
+                  </span>
+                  <span className="truncate">{alert.pageMessage}</span>
                 </span>
                 <Link
                   href={alert.viewHref}
                   className="shrink-0 rounded-md bg-surface px-2.5 py-1 text-xs font-medium text-accent ring-1 ring-border transition-colors hover:bg-accent-soft"
                 >
-                  {isReview ? "Review" : "View Student"}
+                  {actionLabel}
                 </Link>
               </li>
             );

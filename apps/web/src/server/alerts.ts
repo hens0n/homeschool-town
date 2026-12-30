@@ -4,11 +4,14 @@ import { db } from "@/db/client";
 import {
   assignmentTakings,
   assignments,
+  budgetItems,
+  courses,
   dismissedAlerts,
   lessons,
 } from "@/db/schema";
 import {
   buildParentAlerts,
+  buildRenewalAlerts,
   countLateLessons,
   type ParentAlert,
 } from "@/domain/alerts";
@@ -18,6 +21,7 @@ import {
   lessonProgressPercent,
   takingCountsTowardLessonProgress,
 } from "@/domain/courses";
+import { findUpcomingRenewals } from "@/domain/records";
 import {
   loadScheduledDueDateMap,
   resolveHouseholdCourseStudents,
@@ -35,15 +39,67 @@ async function loadAlertsForParent(
     listHouseholdStudents(parentUserId),
     getUserSettings(parentUserId),
   ]);
-  if (!parent || parent.role !== "parent" || students.length === 0) return [];
+  if (!parent || parent.role !== "parent") return [];
 
-  const [courseEntries, dismissedRows] = await Promise.all([
-    resolveHouseholdCourseStudents(parent.householdId),
-    db
-      .select({ alertKey: dismissedAlerts.alertKey })
-      .from(dismissedAlerts)
-      .where(eq(dismissedAlerts.userId, parentUserId)),
-  ]);
+  const [courseEntries, dismissedRows, budgetRows, licenseCourses] =
+    await Promise.all([
+      resolveHouseholdCourseStudents(parent.householdId),
+      db
+        .select({ alertKey: dismissedAlerts.alertKey })
+        .from(dismissedAlerts)
+        .where(eq(dismissedAlerts.userId, parentUserId)),
+      db
+        .select({
+          id: budgetItems.id,
+          title: budgetItems.title,
+          renewalDate: budgetItems.renewalDate,
+          amountCents: budgetItems.amountCents,
+        })
+        .from(budgetItems)
+        .where(eq(budgetItems.householdId, parent.householdId)),
+      db
+        .select({
+          id: courses.id,
+          title: courses.title,
+          productExpiresAt: courses.productExpiresAt,
+        })
+        .from(courses)
+        .where(eq(courses.householdId, parent.householdId)),
+    ]);
+
+  const upcomingRenewals = findUpcomingRenewals(
+    [
+      ...budgetRows
+        .filter((b): b is typeof b & { renewalDate: string } => b.renewalDate != null)
+        .map((b) => ({
+          id: `budget-${b.id}`,
+          title: b.title,
+          source: "Budget" as const,
+          renewalDate: b.renewalDate,
+          amountCents: b.amountCents,
+        })),
+      ...licenseCourses
+        .filter(
+          (c): c is typeof c & { productExpiresAt: string } =>
+            c.productExpiresAt != null,
+        )
+        .map((c) => ({
+          id: `course-${c.id}`,
+          title: c.title,
+          source: "Course License" as const,
+          renewalDate: c.productExpiresAt,
+          amountCents: null,
+        })),
+    ],
+    todayISO,
+    60,
+  );
+  const renewalAlerts = buildRenewalAlerts(upcomingRenewals);
+  const dismissedKeys = new Set(dismissedRows.map((r) => r.alertKey));
+
+  if (students.length === 0) {
+    return renewalAlerts.filter((a) => !dismissedKeys.has(a.id));
+  }
 
   const courseIds = [...new Set(courseEntries.map((e) => e.courseId))];
   const studentIds = students.map((s) => s.id);
@@ -175,8 +231,7 @@ async function loadAlertsForParent(
     };
   });
 
-  const dismissedKeys = new Set(dismissedRows.map((r) => r.alertKey));
-  return buildParentAlerts(counts).filter((a) => {
+  return [...buildParentAlerts(counts), ...renewalAlerts].filter((a) => {
     if (dismissedKeys.has(a.id)) return false;
     if (a.kind === "LATE" && !parentSettings.lateLessonsAlert) return false;
     return true;

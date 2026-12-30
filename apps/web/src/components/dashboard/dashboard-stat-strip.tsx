@@ -5,7 +5,7 @@ export type DashboardStatCard = {
   value: string;
   detail?: string;
   href?: string;
-  tone?: "default" | "accent" | "warning" | "success";
+  tone?: "default" | "accent" | "warning" | "danger" | "success";
 };
 
 const TONE_VALUE_CLASS: Record<
@@ -14,14 +14,16 @@ const TONE_VALUE_CLASS: Record<
 > = {
   default: "text-foreground",
   accent: "text-accent",
-  warning: "text-danger",
+  warning: "text-warning",
+  danger: "text-danger",
   success: "text-success",
 };
 
 const TONE_DOT_CLASS: Record<NonNullable<DashboardStatCard["tone"]>, string> = {
   default: "bg-muted/50",
   accent: "bg-accent",
-  warning: "bg-danger",
+  warning: "bg-warning",
+  danger: "bg-danger",
   success: "bg-success",
 };
 

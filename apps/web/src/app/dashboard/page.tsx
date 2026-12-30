@@ -5,17 +5,25 @@ import {
   DashboardStatStrip,
   type DashboardStatCard,
 } from "@/components/dashboard/dashboard-stat-strip";
+import { GradeTrendWidget } from "@/components/dashboard/grade-trend-widget";
 import { NeedsAttentionWidget } from "@/components/dashboard/needs-attention-widget";
 import { ReadingListWidget } from "@/components/dashboard/reading-list-widget";
 import { RecentNotesWidget } from "@/components/dashboard/recent-notes-widget";
 import { StudentSnapshotsWidget } from "@/components/dashboard/student-snapshots-widget";
 import { UpcomingEventsWidget } from "@/components/dashboard/upcoming-events-widget";
+import { WeeklyHoursChart } from "@/components/dashboard/weekly-hours-chart";
 import { requireParent } from "@/auth/session";
+import { countRenewalsFromAlerts } from "@/domain/alerts";
+import { formatISODate } from "@/domain/calendar";
 import {
   computeAverageGrade,
   computeCompletionPercent,
   emptyUpcomingLessonsMessage,
 } from "@/domain/dashboard";
+import {
+  buildContextualDailySummary,
+  formatHoursLabel,
+} from "@/domain/dashboard-analytics";
 import { appendStudentParam, parseStudentFilter } from "@/domain/student-filter";
 import { listAlertsForParent } from "@/server/alerts";
 import {
@@ -24,6 +32,7 @@ import {
   listUpcomingEventsForParent,
   loadParentDashboardOverview,
 } from "@/server/dashboard";
+import { loadParentDashboardAnalytics } from "@/server/dashboard-analytics";
 import { resolveStudentFilter } from "@/server/profile";
 
 type Props = { searchParams: Promise<{ student?: string }> };
@@ -35,16 +44,19 @@ export default async function DashboardPage({ searchParams }: Props) {
     session.userId,
     parseStudentFilter(params.student),
   );
+  const todayISO = formatISODate(new Date());
   const [
     overview,
+    analytics,
     alerts,
     upcomingEvents,
     readingList,
     recentNotes,
   ] = await Promise.all([
-    loadParentDashboardOverview(session.userId, studentId),
-    listAlertsForParent(session.userId),
-    listUpcomingEventsForParent(session.userId, studentId),
+    loadParentDashboardOverview(session.userId, studentId, todayISO),
+    loadParentDashboardAnalytics(session.userId, studentId, todayISO),
+    listAlertsForParent(session.userId, todayISO),
+    listUpcomingEventsForParent(session.userId, studentId, todayISO),
     listReadingListForParent(session.userId, studentId),
     listRecentNotesForDashboard(session.userId, 4),
   ]);
@@ -52,18 +64,25 @@ export default async function DashboardPage({ searchParams }: Props) {
     overview;
 
   const filteredAlerts = studentId
-    ? alerts.filter((alert) => alert.studentId === studentId)
+    ? alerts.filter(
+        (alert) => alert.studentId == null || alert.studentId === studentId,
+      )
     : alerts;
+  const renewalCount = countRenewalsFromAlerts(filteredAlerts);
   const activityItems = [...ready, ...completed].slice(0, 6);
   const count = ready.length;
   const summary =
     count === 0
       ? "No items ready for review"
       : `${count} ready for review`;
+
   const assignmentsHref = appendStudentParam("/assignments", studentId);
   const coursesHref = appendStudentParam("/courses", studentId);
   const calendarHref = appendStudentParam("/calendar", studentId);
   const gradebookHref = appendStudentParam("/gradebook", studentId);
+  const attendanceHref = appendStudentParam("/attendance", studentId);
+  const logsHref = appendStudentParam("/logs", studentId);
+  const gradeNextHref = ready[0]?.action?.href ?? assignmentsHref;
 
   const avgGrade = computeAverageGrade(courses.map((c) => c.gradePercent));
   const lateLessonTotal = snapshots.reduce(
@@ -72,84 +91,121 @@ export default async function DashboardPage({ searchParams }: Props) {
   );
   const totalLateCount = late.length + lateLessonTotal;
 
+  const hoursDelta = analytics.weeklyHours.deltaPercent;
+  const hoursDetail =
+    hoursDelta != null && analytics.weeklyHours.thisWeekHours > 0
+      ? `${hoursDelta >= 0 ? "+" : ""}${hoursDelta}% vs prior avg`
+      : `Target ${analytics.weeklyHours.targetHours}h / week`;
+
   const statCards: DashboardStatCard[] = [
     {
       label: "Ready to Grade",
       value: String(count),
       detail: count === 0 ? "All caught up" : "Awaiting review",
-      href: assignmentsHref,
+      href: gradeNextHref,
       tone: count > 0 ? "accent" : "success",
     },
     {
-      label: "Late Items",
-      value: String(totalLateCount),
+      label: "Upcoming Renewals",
+      value: String(renewalCount),
       detail:
-        totalLateCount === 0
-          ? "On schedule"
-          : `${late.length} ${late.length === 1 ? "assignment" : "assignments"} · ${lateLessonTotal} ${lateLessonTotal === 1 ? "lesson" : "lessons"}`,
-      href: assignmentsHref,
-      tone: totalLateCount > 0 ? "warning" : "success",
+        renewalCount === 0
+          ? "None in next 60 days"
+          : "Budget & course licenses",
+      href: "/budget",
+      tone: renewalCount > 0 ? "warning" : "success",
     },
     {
-      label: "Active Courses",
-      value: String(courses.length),
-      detail: `${snapshots.length} ${snapshots.length === 1 ? "student" : "students"}`,
-      href: coursesHref,
-    },
-    {
-      label: "Average Grade",
-      value: avgGrade.label,
-      detail:
-        avgGrade.percent != null
-          ? "Across graded courses"
-          : "No graded courses yet",
-      href: gradebookHref,
+      label: "Hours Logged (Wk)",
+      value: formatHoursLabel(analytics.weeklyHours.thisWeekHours),
+      detail: hoursDetail,
+      href: logsHref,
       tone:
-        avgGrade.percent != null && avgGrade.percent >= 80
+        analytics.weeklyHours.thisWeekHours >= analytics.weeklyHours.targetHours
           ? "success"
           : "default",
     },
+    {
+      label: "Needs Attention",
+      value: String(totalLateCount),
+      detail:
+        totalLateCount === 0
+          ? avgGrade.percent != null
+            ? `On track · ${avgGrade.label} avg`
+            : "On schedule"
+          : `${late.length} ${late.length === 1 ? "assignment" : "assignments"} · ${lateLessonTotal} ${lateLessonTotal === 1 ? "lesson" : "lessons"}`,
+      href: assignmentsHref,
+      tone: totalLateCount > 0 ? "danger" : "success",
+    },
   ];
+
+  const dailySummary = buildContextualDailySummary({
+    todayISO,
+    readyToGradeCount: count,
+    renewalCount,
+    thisWeekHours: analytics.weeklyHours.thisWeekHours,
+    lateCount: totalLateCount,
+  });
 
   return (
     <AppShell active="dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Dashboard
-          </h1>
-          <p className="mt-0.5 text-sm text-muted">
-            Overview of student progress, grading, and upcoming work
-          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Dashboard
+            </h1>
+            <Link
+              href={assignmentsHref}
+              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                count > 0
+                  ? "bg-accent-soft text-accent hover:opacity-90"
+                  : "bg-success-soft text-success hover:opacity-90"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  count > 0 ? "bg-accent" : "bg-success"
+                }`}
+              />
+              {summary}
+            </Link>
+          </div>
+          <p className="mt-1 text-sm text-muted">{dailySummary}</p>
         </div>
-        <Link
-          href={assignmentsHref}
-          className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            count > 0
-              ? "bg-accent-soft text-accent hover:opacity-90"
-              : "bg-success-soft text-success hover:opacity-90"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full ${
-              count > 0 ? "bg-accent" : "bg-success"
-            }`}
-          />
-          {summary}
-        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={attendanceHref} className="ui-btn-secondary text-xs">
+            Log Attendance
+          </Link>
+          <Link href={assignmentsHref} className="ui-btn-secondary text-xs">
+            + Add Assignment
+          </Link>
+          <Link href={gradeNextHref} className="ui-btn-primary text-xs">
+            {count > 0 ? `Grade Next (${count})` : "Open Assignments"}
+          </Link>
+        </div>
       </div>
 
       <DashboardStatStrip cards={statCards} />
 
-      <div className="mt-5">
-        <StudentSnapshotsWidget
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.55fr_1fr]">
+        <WeeklyHoursChart summary={analytics.weeklyHours} logsHref={logsHref} />
+        <GradeTrendWidget
+          trend={analytics.gradeTrend}
           snapshots={snapshots}
-          activeStudentId={studentId}
+          gradebookHref={gradebookHref}
         />
       </div>
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
+        <NeedsAttentionWidget
+          alerts={filteredAlerts}
+          lateAssignmentCount={late.length}
+          assignmentsHref={assignmentsHref}
+        />
+
         <section
           aria-labelledby="course-progress-heading"
           className="ui-card p-5"
@@ -216,13 +272,16 @@ export default async function DashboardPage({ searchParams }: Props) {
             </ul>
           )}
         </section>
+      </div>
 
-        <NeedsAttentionWidget
-          alerts={filteredAlerts}
-          lateAssignmentCount={late.length}
-          assignmentsHref={assignmentsHref}
+      <div className="mt-5">
+        <StudentSnapshotsWidget
+          snapshots={snapshots}
+          activeStudentId={studentId}
         />
+      </div>
 
+      <div className="mt-5 grid gap-5 md:grid-cols-2">
         <section
           aria-labelledby="upcoming-heading"
           className="ui-card p-5"
