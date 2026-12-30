@@ -1,6 +1,7 @@
 import { requireParent } from "@/auth/session";
 import { AppShell } from "@/components/app-shell";
 import { HighSchoolPlannerWorkspace } from "@/components/high-school-planner-workspace";
+import { PlannerSubnav } from "@/components/planner-subnav";
 import { parseStudentFilter } from "@/domain/student-filter";
 import { getHighSchoolPlannerWorkspaceData } from "@/server/high-school-planner";
 import { resolveStudentFilter } from "@/server/profile";
@@ -33,7 +34,13 @@ export default async function HighSchoolPlannerPage({ searchParams }: Props) {
         </div>
       </div>
 
-      <div className="mt-6">
+      <PlannerSubnav
+        active="plan"
+        studentId={data.selectedStudentId}
+        householdName={data.householdName}
+      />
+
+      <div className="mt-5">
         <HighSchoolPlannerWorkspace
           key={data.selectedStudentId ?? "no-student"}
           householdName={data.householdName}

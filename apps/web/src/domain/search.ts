@@ -65,6 +65,14 @@ const PARENT_QUICK_ACTIONS: SearchResultItem[] = [
     badge: "Plan",
   },
   {
+    id: "action-open-tests",
+    kind: "action",
+    title: "Standardized Tests & Co-op",
+    subtitle: "SAT, ACT, AP scores, transfer credits, and evaluators",
+    href: "/planner/tests",
+    badge: "Plan",
+  },
+  {
     id: "action-open-transcript",
     kind: "action",
     title: "Official Transcript",

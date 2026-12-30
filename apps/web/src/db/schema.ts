@@ -821,3 +821,89 @@ export const budgetItems = pgTable(
     index("budget_items_household_idx").on(table.householdId),
   ],
 );
+
+export const standardizedTests = pgTable(
+  "standardized_tests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    examType: text("exam_type").notNull().default("sat"),
+    label: text("label").notNull(),
+    testDate: date("test_date").notNull(),
+    compositeScore: doublePrecision("composite_score"),
+    maxScore: doublePrecision("max_score").notNull().default(1600),
+    targetScore: doublePrecision("target_score"),
+    percentile: integer("percentile"),
+    sectionsJson: text("sections_json").notNull().default("[]"),
+    includeOnTranscript: boolean("include_on_transcript").notNull().default(true),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("standardized_tests_household_student_idx").on(
+      table.householdId,
+      table.studentUserId,
+    ),
+  ],
+);
+
+export const externalCourseRecords = pgTable(
+  "external_course_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseTitle: text("course_title").notNull(),
+    providerName: text("provider_name").notNull(),
+    recordType: text("record_type").notNull().default("coop"),
+    subjectArea: text("subject_area").notNull().default("electives"),
+    gradeLevel: integer("grade_level"),
+    credits: doublePrecision("credits").notNull().default(1),
+    honorsLevel: text("honors_level").notNull().default("standard"),
+    gradeDisplay: text("grade_display").notNull(),
+    gpaPoints: doublePrecision("gpa_points"),
+    includeOnTranscript: boolean("include_on_transcript").notNull().default(true),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("external_course_records_household_student_idx").on(
+      table.householdId,
+      table.studentUserId,
+    ),
+  ],
+);
+
+export const externalReviewers = pgTable(
+  "external_reviewers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    name: text("name").notNull(),
+    email: text("email"),
+    roleType: text("role_type").notNull().default("coop_teacher"),
+    accessLevel: text("access_level").notNull().default("read_only"),
+    courseOrScope: text("course_or_scope").notNull(),
+    reviewDate: date("review_date"),
+    status: text("status").notNull().default("invited"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("external_reviewers_household_idx").on(table.householdId),
+  ],
+);
