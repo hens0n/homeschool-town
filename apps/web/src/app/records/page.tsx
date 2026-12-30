@@ -39,6 +39,12 @@ export default async function RecordsOverviewPage() {
       detail: `${portfolio.gradedAssessments.length} graded assessments · Printable archive`,
     },
     {
+      href: "/records/packet",
+      title: "Compliance Packet",
+      metric: "PDF & ZIP",
+      detail: "Bundle attendance, transcript, reading, service & files",
+    },
+    {
       href: "/routine",
       title: "Daily Routine & Chores",
       metric: `${tasks.filter((t) => t.completedToday).length} / ${tasks.length} done today`,

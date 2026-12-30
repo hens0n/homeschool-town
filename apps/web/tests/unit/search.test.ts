@@ -51,6 +51,7 @@ describe("search domain helpers", () => {
       expect(byBadge.map((a) => a.id)).toEqual([
         "action-open-transcript",
         "action-open-logs",
+        "action-open-packet",
         "action-open-budget",
       ]);
 

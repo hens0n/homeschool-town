@@ -5,6 +5,7 @@ export type RecordsTabKey =
   | "attendance"
   | "logs"
   | "portfolio"
+  | "packet"
   | "routine"
   | "budget";
 
@@ -13,6 +14,7 @@ const TABS: { key: RecordsTabKey; href: string; label: string }[] = [
   { key: "attendance", href: "/attendance", label: "Attendance" },
   { key: "logs", href: "/logs", label: "Logs & Hours" },
   { key: "portfolio", href: "/portfolio", label: "Portfolio" },
+  { key: "packet", href: "/records/packet", label: "Compliance Packet" },
   { key: "routine", href: "/routine", label: "Routine" },
   { key: "budget", href: "/budget", label: "Budget" },
 ];

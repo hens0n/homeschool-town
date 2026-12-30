@@ -81,6 +81,14 @@ const PARENT_QUICK_ACTIONS: SearchResultItem[] = [
     badge: "Records",
   },
   {
+    id: "action-open-packet",
+    kind: "action",
+    title: "Year-End Compliance Packet",
+    subtitle: "Generate printable PDF packet or ZIP archive",
+    href: "/records/packet",
+    badge: "Records",
+  },
+  {
     id: "action-open-budget",
     kind: "action",
     title: "Curriculum Budget",
