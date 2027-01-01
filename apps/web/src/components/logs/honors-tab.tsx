@@ -108,11 +108,17 @@ export function HonorsTab({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={handleSubmit} className="ui-card space-y-3 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">
-            {editingId ? "Edit Honor / Award" : "Add Honor or Award"}
-          </h2>
+      <form onSubmit={handleSubmit} className="ui-card space-y-4 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">
+              {editingId ? "Edit Honor / Award" : "Add Honor or Award"}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Record academic honors, scholarships, competitions, and
+              recognition for the high school transcript.
+            </p>
+          </div>
           {editingId ? (
             <button
               type="button"
@@ -123,76 +129,152 @@ export function HonorsTab({
             </button>
           ) : null}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-3">
           {role === "parent" && !editingId ? (
-            <select
-              aria-label="Student"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              className="ui-input"
+            <div>
+              <label
+                htmlFor="honor-student"
+                className="block text-xs font-medium text-muted"
+              >
+                Student
+              </label>
+              <select
+                id="honor-student"
+                value={studentId}
+                onChange={(e) => setStudentId(e.target.value)}
+                className="ui-input mt-1"
+              >
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <div>
+            <label
+              htmlFor="honor-title"
+              className="block text-xs font-medium text-muted"
             >
-              {students.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
+              Award Title <span className="text-danger">*</span>
+            </label>
+            <input
+              id="honor-title"
+              type="text"
+              required
+              placeholder="Title (e.g., National Merit Scholar, Eagle Scout)"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="ui-input mt-1"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="honor-organization"
+              className="block text-xs font-medium text-muted"
+            >
+              Issuing Organization
+            </label>
+            <input
+              id="honor-organization"
+              type="text"
+              placeholder="Issuing Organization (e.g., College Board)"
+              value={organization}
+              onChange={(e) => setOrganization(e.target.value)}
+              className="ui-input mt-1"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="honor-level"
+              className="block text-xs font-medium text-muted"
+            >
+              Recognition Level
+            </label>
+            <select
+              id="honor-level"
+              aria-describedby="honor-level-hint"
+              value={level}
+              onChange={(e) => setLevel(e.target.value as HonorLevel)}
+              className="ui-input mt-1"
+            >
+              {HONOR_LEVELS.map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  {honorLevelLabel(lvl)}
                 </option>
               ))}
             </select>
-          ) : null}
-          <input
-            type="text"
-            required
-            placeholder="Title (e.g., National Merit Scholar, Eagle Scout)"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="ui-input"
-          />
-          <input
-            type="text"
-            placeholder="Issuing Organization (e.g., College Board)"
-            value={organization}
-            onChange={(e) => setOrganization(e.target.value)}
-            className="ui-input"
-          />
-          <select
-            aria-label="Recognition Level"
-            value={level}
-            onChange={(e) => setLevel(e.target.value as HonorLevel)}
-            className="ui-input"
-          >
-            {HONOR_LEVELS.map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {honorLevelLabel(lvl)}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Grade Level"
-            value={gradeLevel}
-            onChange={(e) => setGradeLevel(e.target.value)}
-            className="ui-input"
-          >
-            <option value="">No specific grade</option>
-            {ACTIVITY_GRADE_LEVELS.map((g) => (
-              <option key={g} value={String(g)}>
-                {g}th Grade
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            aria-label="Award date"
-            value={awardDate}
-            onChange={(e) => setAwardDate(e.target.value)}
-            className="ui-input"
-          />
+            <p id="honor-level-hint" className="mt-1 text-[11px] text-muted">
+              Scope of recognition (Local, Regional, State, National, etc.).
+            </p>
+          </div>
+          <div>
+            <label
+              htmlFor="honor-grade"
+              className="block text-xs font-medium text-muted"
+            >
+              Grade Level
+            </label>
+            <select
+              id="honor-grade"
+              aria-describedby="honor-grade-hint"
+              value={gradeLevel}
+              onChange={(e) => setGradeLevel(e.target.value)}
+              className="ui-input mt-1"
+            >
+              <option value="">No specific grade</option>
+              {ACTIVITY_GRADE_LEVELS.map((g) => (
+                <option key={g} value={String(g)}>
+                  {g}th Grade
+                </option>
+              ))}
+            </select>
+            <p id="honor-grade-hint" className="mt-1 text-[11px] text-muted">
+              Grade earned, displayed on the official transcript.
+            </p>
+          </div>
+          <div>
+            <label
+              htmlFor="honor-date"
+              className="block text-xs font-medium text-muted"
+            >
+              Award Date
+            </label>
+            <input
+              id="honor-date"
+              type="date"
+              aria-describedby="honor-date-hint"
+              value={awardDate}
+              onChange={(e) => setAwardDate(e.target.value)}
+              className="ui-input mt-1"
+            />
+            <p id="honor-date-hint" className="mt-1 text-[11px] text-muted">
+              Date the honor or award was received.
+            </p>
+          </div>
         </div>
-        <input
-          type="text"
-          placeholder="Optional details or criteria..."
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className="ui-input w-full"
-        />
+        <div>
+          <label
+            htmlFor="honor-notes"
+            className="block text-xs font-medium text-muted"
+          >
+            Details / Criteria
+          </label>
+          <input
+            id="honor-notes"
+            type="text"
+            placeholder="Optional details or criteria..."
+            aria-describedby="honor-notes-hint"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="ui-input mt-1 w-full"
+          />
+          <p id="honor-notes-hint" className="mt-1 text-[11px] text-muted">
+            Optional context such as selection criteria, placement, or project
+            title.
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-4">
           {role === "parent" ? (
             <label className="inline-flex items-center gap-2 text-xs font-medium">

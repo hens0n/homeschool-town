@@ -91,7 +91,7 @@ export function LogsWorkspace({
   const [rStudent, setRStudent] = useState(defaultStudent);
   const [rTitle, setRTitle] = useState("");
   const [rAuthor, setRAuthor] = useState("");
-  const [rPages, setRPages] = useState("0");
+  const [rPages, setRPages] = useState("");
   const [rMinutes, setRMinutes] = useState("30");
   const [rDate, setRDate] = useState(todayISO);
   const [rRating, setRRating] = useState("5");
@@ -175,6 +175,7 @@ export function LogsWorkspace({
       }
       setRTitle("");
       setRAuthor("");
+      setRPages("");
       router.refresh();
     });
   }
@@ -374,73 +375,169 @@ export function LogsWorkspace({
 
       {tab === "reading" ? (
         <div className="space-y-4">
-          <form onSubmit={submitReading} className="ui-card space-y-3 p-5">
-            <h2 className="text-base font-semibold">Log Outside Reading</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+          <form onSubmit={submitReading} className="ui-card space-y-4 p-5">
+            <div>
+              <h2 className="text-base font-semibold">Log Outside Reading</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Record books, audiobooks, or independent reading completed
+                outside assigned coursework.
+              </p>
+            </div>
+            <div className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-3">
               {role === "parent" ? (
-                <select
-                  aria-label="Student"
-                  value={rStudent}
-                  onChange={(e) => setRStudent(e.target.value)}
-                  className="ui-input"
-                >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label
+                    htmlFor="reading-student"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    Student
+                  </label>
+                  <select
+                    id="reading-student"
+                    value={rStudent}
+                    onChange={(e) => setRStudent(e.target.value)}
+                    className="ui-input mt-1"
+                  >
+                    {students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               ) : null}
-              <input
-                type="text"
-                required
-                placeholder="Book title"
-                value={rTitle}
-                onChange={(e) => setRTitle(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Author"
-                value={rAuthor}
-                onChange={(e) => setRAuthor(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Pages"
-                value={rPages}
-                onChange={(e) => setRPages(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="Minutes read"
-                value={rMinutes}
-                onChange={(e) => setRMinutes(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="date"
-                value={rDate}
-                onChange={(e) => setRDate(e.target.value)}
-                className="ui-input"
-              />
-              <select
-                aria-label="Rating"
-                value={rRating}
-                onChange={(e) => setRRating(e.target.value)}
-                className="ui-input"
-              >
-                <option value="">No rating</option>
-                <option value="5">5 / 5</option>
-                <option value="4">4 / 5</option>
-                <option value="3">3 / 5</option>
-                <option value="2">2 / 5</option>
-                <option value="1">1 / 5</option>
-              </select>
+              <div>
+                <label
+                  htmlFor="reading-title"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Book Title <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="reading-title"
+                  type="text"
+                  required
+                  placeholder="e.g., The Hobbit"
+                  value={rTitle}
+                  onChange={(e) => setRTitle(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="reading-author"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Author
+                </label>
+                <input
+                  id="reading-author"
+                  type="text"
+                  placeholder="e.g., J.R.R. Tolkien (optional)"
+                  value={rAuthor}
+                  onChange={(e) => setRAuthor(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="reading-pages"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Pages Read
+                </label>
+                <input
+                  id="reading-pages"
+                  type="number"
+                  min="0"
+                  placeholder="e.g., 240"
+                  aria-describedby="reading-pages-hint"
+                  value={rPages}
+                  onChange={(e) => setRPages(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="reading-pages-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Leave blank or 0 for audiobooks or unknown page counts.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="reading-minutes"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Minutes Read
+                </label>
+                <input
+                  id="reading-minutes"
+                  type="number"
+                  min="0"
+                  placeholder="e.g., 30"
+                  aria-describedby="reading-minutes-hint"
+                  value={rMinutes}
+                  onChange={(e) => setRMinutes(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="reading-minutes-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Total reading time in minutes (counts toward reading hours).
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="reading-date"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Date Finished
+                </label>
+                <input
+                  id="reading-date"
+                  type="date"
+                  required
+                  aria-describedby="reading-date-hint"
+                  value={rDate}
+                  onChange={(e) => setRDate(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="reading-date-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Date the book or reading session was completed.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="reading-rating"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Rating
+                </label>
+                <select
+                  id="reading-rating"
+                  aria-describedby="reading-rating-hint"
+                  value={rRating}
+                  onChange={(e) => setRRating(e.target.value)}
+                  className="ui-input mt-1"
+                >
+                  <option value="">No rating</option>
+                  <option value="5">5 / 5 — Loved it</option>
+                  <option value="4">4 / 5 — Really liked it</option>
+                  <option value="3">3 / 5 — Good</option>
+                  <option value="2">2 / 5 — Okay</option>
+                  <option value="1">1 / 5 — Didn&apos;t enjoy</option>
+                </select>
+                <p
+                  id="reading-rating-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Optional 1–5 enjoyment rating.
+                </p>
+              </div>
             </div>
             <button
               type="submit"
@@ -495,61 +592,149 @@ export function LogsWorkspace({
 
       {tab === "trips" ? (
         <div className="space-y-4">
-          <form onSubmit={submitTrip} className="ui-card space-y-3 p-5">
-            <h2 className="text-base font-semibold">Log Field Trip</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+          <form onSubmit={submitTrip} className="ui-card space-y-4 p-5">
+            <div>
+              <h2 className="text-base font-semibold">Log Field Trip</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Record museum visits, nature walks, tours, and other educational
+                outings.
+              </p>
+            </div>
+            <div className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-3">
               {role === "parent" ? (
-                <select
-                  aria-label="Student"
-                  value={tStudent}
-                  onChange={(e) => setTStudent(e.target.value)}
-                  className="ui-input"
-                >
-                  <option value="">Whole Household</option>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label
+                    htmlFor="trip-student"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    Student
+                  </label>
+                  <select
+                    id="trip-student"
+                    aria-describedby="trip-student-hint"
+                    value={tStudent}
+                    onChange={(e) => setTStudent(e.target.value)}
+                    className="ui-input mt-1"
+                  >
+                    <option value="">Whole Household</option>
+                    {students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p
+                    id="trip-student-hint"
+                    className="mt-1 text-[11px] text-muted"
+                  >
+                    Choose one student or keep Whole Household.
+                  </p>
+                </div>
               ) : null}
-              <input
-                type="text"
-                required
-                placeholder="Trip title (e.g., Science Museum)"
-                value={tTitle}
-                onChange={(e) => setTTitle(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Location"
-                value={tLocation}
-                onChange={(e) => setTLocation(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="date"
-                value={tDate}
-                onChange={(e) => setTDate(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                placeholder="Hours"
-                value={tHours}
-                onChange={(e) => setTHours(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Subject tag (e.g., Science)"
-                value={tSubject}
-                onChange={(e) => setTSubject(e.target.value)}
-                className="ui-input"
-              />
+              <div>
+                <label
+                  htmlFor="trip-title"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Trip Title <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="trip-title"
+                  type="text"
+                  required
+                  placeholder="Trip title (e.g., Science Museum)"
+                  value={tTitle}
+                  onChange={(e) => setTTitle(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-location"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Location
+                </label>
+                <input
+                  id="trip-location"
+                  type="text"
+                  placeholder="e.g., Natural History Museum (optional)"
+                  value={tLocation}
+                  onChange={(e) => setTLocation(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-date"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Trip Date
+                </label>
+                <input
+                  id="trip-date"
+                  type="date"
+                  required
+                  aria-describedby="trip-date-hint"
+                  value={tDate}
+                  onChange={(e) => setTDate(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="trip-date-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Date the field trip took place.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-hours"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Hours
+                </label>
+                <input
+                  id="trip-hours"
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  placeholder="e.g., 2"
+                  aria-describedby="trip-hours-hint"
+                  value={tHours}
+                  onChange={(e) => setTHours(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="trip-hours-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Total trip duration in hours (0.5-hour steps).
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="trip-subject"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Subject Tag
+                </label>
+                <input
+                  id="trip-subject"
+                  type="text"
+                  placeholder="Subject tag (e.g., Science)"
+                  aria-describedby="trip-subject-hint"
+                  value={tSubject}
+                  onChange={(e) => setTSubject(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="trip-subject-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Optional subject area for portfolio or compliance records.
+                </p>
+              </div>
             </div>
             <button
               type="submit"
@@ -603,13 +788,19 @@ export function LogsWorkspace({
 
       {tab === "activities" ? (
         <div className="space-y-4">
-          <form onSubmit={submitActivity} className="ui-card space-y-3 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold">
-                {editingActivityId
-                  ? "Edit Activity / Service Entry"
-                  : "Log Extracurricular / Volunteer Hours"}
-              </h2>
+          <form onSubmit={submitActivity} className="ui-card space-y-4 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold">
+                  {editingActivityId
+                    ? "Edit Activity / Service Entry"
+                    : "Log Extracurricular / Volunteer Hours"}
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Track clubs, sports, arts, leadership, and community service
+                  hours for records and transcripts.
+                </p>
+              </div>
               {editingActivityId ? (
                 <button
                   type="button"
@@ -620,106 +811,245 @@ export function LogsWorkspace({
                 </button>
               ) : null}
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid items-start gap-x-3 gap-y-4 sm:grid-cols-3">
               {role === "parent" && !editingActivityId ? (
-                <select
-                  aria-label="Student"
-                  value={aStudent}
-                  onChange={(e) => setAStudent(e.target.value)}
-                  className="ui-input"
+                <div>
+                  <label
+                    htmlFor="activity-student"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    Student
+                  </label>
+                  <select
+                    id="activity-student"
+                    value={aStudent}
+                    onChange={(e) => setAStudent(e.target.value)}
+                    className="ui-input mt-1"
+                  >
+                    {students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              <div>
+                <label
+                  htmlFor="activity-title"
+                  className="block text-xs font-medium text-muted"
                 >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
+                  Activity <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="activity-title"
+                  type="text"
+                  required
+                  placeholder="Activity (e.g., Food bank volunteering)"
+                  value={aTitle}
+                  onChange={(e) => setATitle(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-category"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Category
+                </label>
+                <select
+                  id="activity-category"
+                  aria-describedby="activity-category-hint"
+                  value={aCat}
+                  onChange={(e) =>
+                    setACat(e.target.value as ExtracurricularCategory)
+                  }
+                  className="ui-input mt-1"
+                >
+                  {EXTRACURRICULAR_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {extracurricularCategoryLabel(c)}
                     </option>
                   ))}
                 </select>
-              ) : null}
-              <input
-                type="text"
-                required
-                placeholder="Activity (e.g., Food bank volunteering)"
-                value={aTitle}
-                onChange={(e) => setATitle(e.target.value)}
-                className="ui-input"
-              />
-              <select
-                aria-label="Category"
-                value={aCat}
-                onChange={(e) =>
-                  setACat(e.target.value as ExtracurricularCategory)
-                }
-                className="ui-input"
-              >
-                {EXTRACURRICULAR_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {extracurricularCategoryLabel(c)}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                placeholder="Organization (e.g., Oak Ridge Food Bank)"
-                value={aOrg}
-                onChange={(e) => setAOrg(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Role / Position (e.g., Lead Volunteer)"
-                value={aRole}
-                onChange={(e) => setARole(e.target.value)}
-                className="ui-input"
-              />
-              <select
-                aria-label="Grade Level"
-                value={aGrade}
-                onChange={(e) => setAGrade(e.target.value)}
-                className="ui-input"
-              >
-                <option value="">No specific grade</option>
-                {ACTIVITY_GRADE_LEVELS.map((g) => (
-                  <option key={g} value={String(g)}>
-                    {g}th Grade
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                value={aDate}
-                onChange={(e) => setADate(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="number"
-                step="0.25"
-                min="0"
-                placeholder="Hours"
-                value={aHours}
-                onChange={(e) => setAHours(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Supervisor name (optional)"
-                value={aSupervisor}
-                onChange={(e) => setASupervisor(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Supervisor email / phone (optional)"
-                value={aContact}
-                onChange={(e) => setAContact(e.target.value)}
-                className="ui-input"
-              />
-              <input
-                type="text"
-                placeholder="Notes (duties, achievements)"
-                value={aNotes}
-                onChange={(e) => setANotes(e.target.value)}
-                className="ui-input sm:col-span-2"
-              />
+                <p
+                  id="activity-category-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Volunteer entries count toward service hours goals.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-org"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Organization
+                </label>
+                <input
+                  id="activity-org"
+                  type="text"
+                  placeholder="Organization (e.g., Oak Ridge Food Bank)"
+                  value={aOrg}
+                  onChange={(e) => setAOrg(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-role"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Role / Position
+                </label>
+                <input
+                  id="activity-role"
+                  type="text"
+                  placeholder="Role / Position (e.g., Lead Volunteer)"
+                  value={aRole}
+                  onChange={(e) => setARole(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-grade"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Grade Level
+                </label>
+                <select
+                  id="activity-grade"
+                  aria-describedby="activity-grade-hint"
+                  value={aGrade}
+                  onChange={(e) => setAGrade(e.target.value)}
+                  className="ui-input mt-1"
+                >
+                  <option value="">No specific grade</option>
+                  {ACTIVITY_GRADE_LEVELS.map((g) => (
+                    <option key={g} value={String(g)}>
+                      {g}th Grade
+                    </option>
+                  ))}
+                </select>
+                <p
+                  id="activity-grade-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Groups activities by grade on high school transcripts.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-date"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Activity Date
+                </label>
+                <input
+                  id="activity-date"
+                  type="date"
+                  required
+                  aria-describedby="activity-date-hint"
+                  value={aDate}
+                  onChange={(e) => setADate(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="activity-date-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Date the session or event took place.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-hours"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Hours
+                </label>
+                <input
+                  id="activity-hours"
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  placeholder="Hours"
+                  aria-describedby="activity-hours-hint"
+                  value={aHours}
+                  onChange={(e) => setAHours(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="activity-hours-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Time logged in hours (0.25-hour increments, e.g., 1.5).
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-supervisor"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Supervisor Name
+                </label>
+                <input
+                  id="activity-supervisor"
+                  type="text"
+                  placeholder="Supervisor name (optional)"
+                  aria-describedby="activity-supervisor-hint"
+                  value={aSupervisor}
+                  onChange={(e) => setASupervisor(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="activity-supervisor-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Included on printable service verification logs.
+                </p>
+              </div>
+              <div>
+                <label
+                  htmlFor="activity-contact"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Supervisor Contact
+                </label>
+                <input
+                  id="activity-contact"
+                  type="text"
+                  placeholder="Supervisor email / phone (optional)"
+                  value={aContact}
+                  onChange={(e) => setAContact(e.target.value)}
+                  className="ui-input mt-1"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="activity-notes"
+                  className="block text-xs font-medium text-muted"
+                >
+                  Notes
+                </label>
+                <input
+                  id="activity-notes"
+                  type="text"
+                  placeholder="Notes (duties, achievements)"
+                  aria-describedby="activity-notes-hint"
+                  value={aNotes}
+                  onChange={(e) => setANotes(e.target.value)}
+                  className="ui-input mt-1"
+                />
+                <p
+                  id="activity-notes-hint"
+                  className="mt-1 text-[11px] text-muted"
+                >
+                  Optional summary of duties, impact, or accomplishments.
+                </p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               {role === "parent" ? (
