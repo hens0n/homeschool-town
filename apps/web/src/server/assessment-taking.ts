@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   assignmentTakings,
@@ -47,6 +47,8 @@ export type GradeAssessmentDto = {
   mode: "grade" | "review";
   flow: string;
   canGrantRetake: boolean;
+  nextReadyTakingId: string | null;
+  remainingReadyCount: number;
   questions: Array<{
     id: string;
     prompt: string;
@@ -169,6 +171,21 @@ export async function getGradeAssessment(
     };
   });
 
+  const otherReadyTakings = await db
+    .select({ id: assignmentTakings.id })
+    .from(assignmentTakings)
+    .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+    .innerJoin(courses, eq(assignments.courseId, courses.id))
+    .where(
+      and(
+        eq(courses.householdId, parent.householdId),
+        eq(assignmentTakings.readyForReview, true),
+        eq(assignmentTakings.graded, false),
+        ne(assignmentTakings.id, taking.takingId),
+      ),
+    )
+    .orderBy(asc(assignments.title));
+
   return {
     takingId: taking.takingId,
     assignmentId: taking.assignmentId,
@@ -180,6 +197,8 @@ export async function getGradeAssessment(
     mode,
     flow: taking.flow,
     canGrantRetake: canGrantRetake(taking.flow),
+    nextReadyTakingId: otherReadyTakings[0]?.id ?? null,
+    remainingReadyCount: otherReadyTakings.length,
     questions: mergedQuestions,
   };
 }

@@ -122,13 +122,13 @@ export function PlanTab({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-black/10 p-4 dark:border-white/10">
+      <section className="rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">
               Credit Requirements ({studentName})
             </h2>
-            <p className="text-xs text-black/60 dark:text-white/60">
+            <p className="text-xs text-muted">
               Starts with Alabama’s 24-credit diploma standard. Customize credits per subject area anytime.
             </p>
           </div>
@@ -137,7 +137,7 @@ export function PlanTab({
               type="button"
               disabled={isPending}
               onClick={() => onApplyPreset("alabama_option_a")}
-              className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted"
             >
               Alabama Option A (24)
             </button>
@@ -145,7 +145,7 @@ export function PlanTab({
               type="button"
               disabled={isPending}
               onClick={() => onApplyPreset("alabama_option_b")}
-              className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted"
             >
               Alabama Option B Workforce (24)
             </button>
@@ -160,21 +160,21 @@ export function PlanTab({
         </div>
 
         {showTargetEditor ? (
-          <div className="mt-4 rounded-md border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="mt-4 rounded-md border border-border bg-black/[0.02] p-4 dark:bg-white/[0.03]">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-xs">
-                <span className="font-medium text-black/70 dark:text-white/70">
+                <span className="font-medium text-muted">
                   Plan / Track Name
                 </span>
                 <input
                   type="text"
                   value={trackName}
                   onChange={(e) => onTrackNameChange(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                 />
               </label>
               <label className="block text-xs">
-                <span className="font-medium text-black/70 dark:text-white/70">
+                <span className="font-medium text-muted">
                   Target Graduation Year (optional)
                 </span>
                 <input
@@ -184,7 +184,7 @@ export function PlanTab({
                   placeholder="e.g. 2030"
                   value={graduationYearInput}
                   onChange={(e) => onGraduationYearChange(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                 />
               </label>
             </div>
@@ -208,14 +208,14 @@ export function PlanTab({
                         [area.key]: Number.isFinite(val) && val >= 0 ? val : 0,
                       }));
                     }}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                   />
                 </label>
               ))}
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <span className="text-xs text-black/60 dark:text-white/60">
+              <span className="text-xs text-muted">
                 Total Target Credits: <strong>{summary.totalTarget}</strong>
               </span>
               <button
@@ -239,7 +239,7 @@ export function PlanTab({
             return (
               <div
                 key={sub.key}
-                className="rounded-md border border-black/10 p-3 dark:border-white/10"
+                className="rounded-md border border-border p-3"
               >
                 <div className="flex items-center justify-between text-xs font-medium">
                   <span>{sub.shortLabel}</span>
@@ -247,13 +247,13 @@ export function PlanTab({
                     className={
                       sub.met
                         ? "text-emerald-700 dark:text-emerald-400"
-                        : "text-black/70 dark:text-white/70"
+                        : "text-muted"
                     }
                   >
                     {sub.total} / {sub.target}
                   </span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10">
                   <div
                     className={
                       sub.met
@@ -263,7 +263,7 @@ export function PlanTab({
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <div className="mt-1 text-[11px] text-black/50 dark:text-white/50">
+                <div className="mt-1 text-[11px] text-muted">
                   {sub.met
                     ? "Requirement met"
                     : `${sub.remaining} credit${sub.remaining === 1 ? "" : "s"} needed`}
@@ -276,7 +276,7 @@ export function PlanTab({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">4-Year Course Plan</h2>
-        <label className="inline-flex items-center gap-2 text-xs text-black/70 dark:text-white/70">
+        <label className="inline-flex items-center gap-2 text-xs text-muted">
           <input
             type="checkbox"
             checked={showEighthGrade}
@@ -297,14 +297,14 @@ export function PlanTab({
           return (
             <div
               key={grade}
-              className="flex flex-col rounded-lg border border-black/10 p-4 dark:border-white/10"
+              className="flex flex-col rounded-lg border border-border p-4"
             >
-              <div className="flex items-center justify-between border-b border-black/10 pb-2 dark:border-white/10">
+              <div className="flex items-center justify-between border-b border-border pb-2">
                 <div>
                   <h3 className="text-sm font-semibold">
                     {gradeLevelLabel(grade)}
                   </h3>
-                  <p className="text-xs text-black/55 dark:text-white/55">
+                  <p className="text-xs text-muted">
                     {gradeCredits} credit{gradeCredits === 1 ? "" : "s"} planned
                   </p>
                 </div>
@@ -313,7 +313,7 @@ export function PlanTab({
                   onClick={() =>
                     onToggleAddForGrade(isAddingHere ? null : grade)
                   }
-                  className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted"
                 >
                   {isAddingHere ? "Cancel" : "+ Add Course"}
                 </button>
@@ -326,7 +326,7 @@ export function PlanTab({
                     <select
                       value={selectedPoolId}
                       onChange={(e) => onSelectedPoolIdChange(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-2 py-1.5 text-sm dark:border-white/15"
+                      className="mt-1 w-full rounded-md border border-border-strong bg-background px-2 py-1.5 text-sm"
                     >
                       <option value="">— Or enter a custom course below —</option>
                       {pool.map((p) => (
@@ -339,7 +339,7 @@ export function PlanTab({
                   </label>
 
                   {!selectedPoolId ? (
-                    <div className="space-y-2 border-t border-black/10 pt-2 dark:border-white/10">
+                    <div className="space-y-2 border-t border-border pt-2">
                       <input
                         type="text"
                         placeholder="Custom course title (e.g. Dual Enrollment Calc)"
@@ -347,7 +347,7 @@ export function PlanTab({
                         onChange={(e) =>
                           onCustomCourseTitleChange(e.target.value)
                         }
-                        className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                        className="w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <select
@@ -357,7 +357,7 @@ export function PlanTab({
                               e.target.value as SubjectAreaKey,
                             )
                           }
-                          className="rounded-md border border-black/15 bg-background px-2 py-1.5 text-sm dark:border-white/15"
+                          className="rounded-md border border-border-strong bg-background px-2 py-1.5 text-sm"
                         >
                           {SUBJECT_AREAS.map((s) => (
                             <option key={s.key} value={s.key}>
@@ -375,7 +375,7 @@ export function PlanTab({
                             onCustomCourseCreditsChange(e.target.value)
                           }
                           placeholder="Credits"
-                          className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                          className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                         />
                       </div>
                       <input
@@ -385,7 +385,7 @@ export function PlanTab({
                         onChange={(e) =>
                           onCustomCourseNotesChange(e.target.value)
                         }
-                        className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+                        className="w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                       />
                     </div>
                   ) : null}
@@ -414,12 +414,12 @@ export function PlanTab({
                     return (
                       <div
                         key={course.id}
-                        className="rounded-md border border-black/10 p-2.5 text-sm dark:border-white/10"
+                        className="rounded-md border border-border p-2.5 text-sm"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="font-medium">{course.title}</div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-black/60 dark:text-white/60">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                               <span>{meta.shortLabel}</span>
                               <span>·</span>
                               <span>{course.credits} cr</span>
@@ -452,7 +452,7 @@ export function PlanTab({
                               ) : null}
                             </div>
                             {course.notes ? (
-                              <div className="mt-1 text-xs text-black/50 dark:text-white/50">
+                              <div className="mt-1 text-xs text-muted">
                                 {course.notes}
                               </div>
                             ) : null}
@@ -469,7 +469,7 @@ export function PlanTab({
                           </button>
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 pt-2 text-xs dark:border-white/5">
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             <select
                               aria-label={`Move ${course.title} to grade`}
@@ -481,7 +481,7 @@ export function PlanTab({
                                   Number(e.target.value) as PlanGradeLevel,
                                 )
                               }
-                              className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                              className="rounded border border-border-strong bg-background px-1.5 py-0.5 text-xs"
                             >
                               {PLAN_GRADE_LEVELS.map((g) => (
                                 <option key={g} value={g}>
@@ -499,7 +499,7 @@ export function PlanTab({
                                   e.target.value as HonorsLevel,
                                 )
                               }
-                              className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                              className="rounded border border-border-strong bg-background px-1.5 py-0.5 text-xs"
                             >
                               {HONORS_LEVELS.map((lvl) => (
                                 <option key={lvl} value={lvl}>
@@ -518,7 +518,7 @@ export function PlanTab({
                                     e.target.value ? e.target.value : null,
                                   )
                                 }
-                                className="rounded border border-black/15 bg-background px-1.5 py-0.5 text-xs dark:border-white/15"
+                                className="rounded border border-border-strong bg-background px-1.5 py-0.5 text-xs"
                               >
                                 <option value="">Not linked</option>
                                 {availableCourses.map((ac) => (

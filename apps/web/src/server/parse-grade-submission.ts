@@ -14,6 +14,7 @@ const gradeLineSchema = z.object({
 const gradeSubmissionSchema = z.object({
   takingId: z.uuid(),
   lines: z.array(gradeLineSchema).max(500),
+  redirectMode: z.enum(["completed", "next"]).optional(),
 });
 
 export type ParsedGradeSubmission = z.infer<typeof gradeSubmissionSchema>;

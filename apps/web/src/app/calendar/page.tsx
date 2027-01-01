@@ -112,6 +112,15 @@ export default async function CalendarPage({
           <p className="mt-0.5 text-sm text-muted">{title}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={appendStudentParam(
+              `/calendar/weekly?date=${focusDate}`,
+              studentId,
+            )}
+            className="ui-btn-secondary text-xs"
+          >
+            Print Weekly Checklist
+          </Link>
           <CalendarExportButton
             initialToken={feedToken}
             exportHref={exportHref}

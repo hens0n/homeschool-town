@@ -128,9 +128,9 @@ export function HighSchoolPlannerWorkspace({
 
   if (students.length === 0 || !selectedStudentId || !plan) {
     return (
-      <div className="rounded-lg border border-black/10 p-6 text-sm text-black/70 dark:border-white/10 dark:text-white/70">
+      <div className="rounded-lg border border-border p-6 text-sm text-muted">
         Add at least one student on your{" "}
-        <Link href="/profile" className="font-medium text-blue-600 hover:underline">
+        <Link href="/profile" className="font-medium text-accent hover:underline">
           Profile
         </Link>{" "}
         page to create a high school graduation plan.
@@ -475,9 +475,9 @@ export function HighSchoolPlannerWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-black/10 p-4 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border p-4">
         <div>
-          <div className="text-xs font-medium uppercase tracking-wide text-black/50 dark:text-white/50">
+          <div className="text-xs font-medium uppercase tracking-wide text-muted">
             Saved Plan Per Student
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -490,7 +490,7 @@ export function HighSchoolPlannerWorkspace({
                   className={
                     isSelected
                       ? "rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-                      : "rounded-md border border-black/15 px-3 py-1.5 text-sm text-black/75 hover:bg-black/5 dark:border-white/15 dark:text-white/80 dark:hover:bg-white/10"
+                      : "rounded-md border border-border-strong px-3 py-1.5 text-sm text-black/75 hover:bg-surface-muted  dark:text-white/80 "
                   }
                 >
                   {student.name}
@@ -502,11 +502,11 @@ export function HighSchoolPlannerWorkspace({
 
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <div>
-            <div className="text-xs text-black/50 dark:text-white/50">Track</div>
+            <div className="text-xs text-muted">Track</div>
             <div className="font-medium">{plan.trackName}</div>
           </div>
           <div>
-            <div className="text-xs text-black/50 dark:text-white/50">
+            <div className="text-xs text-muted">
               Total Planned Credits
             </div>
             <div className="font-semibold">
@@ -516,14 +516,14 @@ export function HighSchoolPlannerWorkspace({
                   Ready
                 </span>
               ) : (
-                <span className="ml-2 text-xs font-normal text-black/50 dark:text-white/50">
+                <span className="ml-2 text-xs font-normal text-muted">
                   ({summary.totalRemaining} remaining)
                 </span>
               )}
             </div>
           </div>
           <div>
-            <div className="text-xs text-black/50 dark:text-white/50">
+            <div className="text-xs text-muted">
               Milestones
             </div>
             <div className="font-medium">
@@ -531,7 +531,7 @@ export function HighSchoolPlannerWorkspace({
             </div>
           </div>
           <div>
-            <div className="text-xs text-black/50 dark:text-white/50">
+            <div className="text-xs text-muted">
               Service Hours
             </div>
             <Link
@@ -554,7 +554,7 @@ export function HighSchoolPlannerWorkspace({
                 schoolName: householdName,
               }) ?? "/profile"
             }
-            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
           >
             4-Year Transcript
           </Link>
@@ -572,7 +572,7 @@ export function HighSchoolPlannerWorkspace({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-black/10 pb-2 dark:border-white/10">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
         {(
           [
             { key: "plan", label: "4-Year Plan & Credits" },
@@ -590,7 +590,7 @@ export function HighSchoolPlannerWorkspace({
             className={
               activeTab === tab.key
                 ? "rounded-md bg-black/10 px-3 py-1.5 text-sm font-medium dark:bg-white/15"
-                : "rounded-md px-3 py-1.5 text-sm text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                : "rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-muted  "
             }
           >
             {tab.label}

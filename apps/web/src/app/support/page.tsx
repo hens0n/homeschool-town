@@ -21,20 +21,20 @@ export default async function SupportPage() {
       <h1 className="text-2xl font-semibold tracking-tight">
         Help &amp; Support
       </h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-2 text-sm text-muted">
         Browse frequently asked questions, walkthrough guides, or submit a help
         ticket.
       </p>
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section className="rounded-lg border border-black/10 p-5 dark:border-white/15">
+        <section className="rounded-lg border border-border p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold tracking-tight">
               Most Popular FAQs
             </h2>
             <Link
               href="/support/faqs"
-              className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="text-sm font-medium text-accent hover:underline"
             >
               See All FAQs
             </Link>
@@ -44,11 +44,11 @@ export default async function SupportPage() {
               <li key={faq.id}>
                 <Link
                   href={`/support/faqview?id=${encodeURIComponent(faq.id)}`}
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className="font-medium text-accent hover:underline"
                 >
                   {faq.title}
                 </Link>
-                <p className="text-xs text-black/60 dark:text-white/60">
+                <p className="text-xs text-muted">
                   {faq.summary}
                 </p>
               </li>
@@ -56,14 +56,14 @@ export default async function SupportPage() {
           </ul>
         </section>
 
-        <section className="rounded-lg border border-black/10 p-5 dark:border-white/15">
+        <section className="rounded-lg border border-border p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold tracking-tight">
               Walkthrough Videos
             </h2>
             <Link
               href="/support/faqvids"
-              className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="text-sm font-medium text-accent hover:underline"
             >
               All Walkthrough Videos
             </Link>
@@ -75,7 +75,7 @@ export default async function SupportPage() {
                 className="flex items-center justify-between gap-3"
               >
                 <span>{video.title}</span>
-                <span className="text-xs text-black/50 dark:text-white/50">
+                <span className="text-xs text-muted">
                   {video.duration}
                 </span>
               </li>
@@ -84,7 +84,7 @@ export default async function SupportPage() {
         </section>
       </div>
 
-      <section className="mt-8 rounded-lg border border-black/10 p-6 dark:border-white/15">
+      <section className="mt-8 rounded-lg border border-border p-6">
         <h2 className="text-lg font-semibold tracking-tight">Help Ticket</h2>
         <SupportTicketForm defaultName={user.name} />
       </section>

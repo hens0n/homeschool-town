@@ -51,26 +51,26 @@ export function MilestonesTab({
 }: MilestonesTabProps) {
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-black/10 p-4 dark:border-white/10">
+      <section className="rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">
               Community Service, Activities &amp; Honors ({studentName})
             </h2>
-            <p className="text-xs text-black/60 dark:text-white/60">
+            <p className="text-xs text-muted">
               Synced automatically from Logs &amp; Hours and reflected on the official 4-year transcript.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             <Link
               href={`/logs?student=${studentId}&tab=activities`}
-              className="rounded-md border border-black/15 px-2.5 py-1.5 font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-2.5 py-1.5 font-medium hover:bg-surface-muted"
             >
               Manage Activities
             </Link>
             <Link
               href={`/logs?student=${studentId}&tab=honors`}
-              className="rounded-md border border-black/15 px-2.5 py-1.5 font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-2.5 py-1.5 font-medium hover:bg-surface-muted"
             >
               Honors &amp; Awards ({honorsCount})
             </Link>
@@ -84,14 +84,14 @@ export function MilestonesTab({
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
-            <div className="text-xs text-black/60 dark:text-white/60">
+          <div className="rounded-md border border-border p-3">
+            <div className="text-xs text-muted">
               Volunteer / Service Hours
             </div>
             <div className="mt-1 text-xl font-semibold tabular-nums">
               {serviceProgress.loggedHours}h
               {serviceProgress.targetHours != null ? (
-                <span className="text-sm font-normal text-black/55 dark:text-white/55">
+                <span className="text-sm font-normal text-muted">
                   {" "}
                   / {serviceProgress.targetHours}h
                 </span>
@@ -101,7 +101,7 @@ export function MilestonesTab({
               {serviceProgress.verifiedHours}h verified
             </div>
             {serviceProgress.percentComplete != null ? (
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/10">
                 <div
                   className={
                     serviceProgress.met
@@ -114,22 +114,22 @@ export function MilestonesTab({
             ) : null}
           </div>
 
-          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
-            <div className="text-xs text-black/60 dark:text-white/60">
+          <div className="rounded-md border border-border p-3">
+            <div className="text-xs text-muted">
               Total Activities &amp; Service
             </div>
             <div className="mt-1 text-xl font-semibold tabular-nums">
               {totalActivityHours}h
             </div>
-            <div className="mt-0.5 text-xs text-black/55 dark:text-white/55">
+            <div className="mt-0.5 text-xs text-muted">
               {honorsCount} honors / awards recorded
             </div>
           </div>
 
-          <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+          <div className="rounded-md border border-border p-3">
             <label
               htmlFor="service-hours-target"
-              className="block text-xs text-black/60 dark:text-white/60"
+              className="block text-xs text-muted"
             >
               Graduation Service Goal (hours)
             </label>
@@ -143,7 +143,7 @@ export function MilestonesTab({
                 placeholder="e.g. 40"
                 value={serviceTargetInput}
                 onChange={(e) => onServiceTargetInputChange(e.target.value)}
-                className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1 text-sm dark:border-white/15"
+                className="w-full rounded-md border border-border-strong bg-background px-2.5 py-1 text-sm"
               />
               <button
                 type="button"
@@ -158,13 +158,13 @@ export function MilestonesTab({
         </div>
       </section>
 
-      <div className="rounded-lg border border-black/10 p-4 dark:border-white/10">
+      <div className="rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold">
               Graduation Milestones ({studentName})
             </h2>
-            <p className="text-xs text-black/60 dark:text-white/60">
+            <p className="text-xs text-muted">
               Track non-credit checkpoints like ACT/SAT scores, Alabama CCR indicators, Civics exam, FAFSA, and service hours.
             </p>
           </div>
@@ -178,7 +178,7 @@ export function MilestonesTab({
           </button>
         </div>
 
-        <div className="mt-4 divide-y divide-black/10 dark:divide-white/10">
+        <div className="mt-4 divide-y divide-border">
           {milestonesDraft.map((item, idx) => (
             <div key={item.id} className="py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -196,13 +196,13 @@ export function MilestonesTab({
                   <span
                     className={
                       item.completed
-                        ? "line-through text-black/50 dark:text-white/50"
+                        ? "line-through text-muted"
                         : ""
                     }
                   >
                     {item.label}
                   </span>
-                  <span className="rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-normal text-black/60 dark:bg-white/10 dark:text-white/60">
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-normal text-muted">
                     {item.category}
                   </span>
                 </label>
@@ -229,7 +229,7 @@ export function MilestonesTab({
                     prev.map((m, i) => (i === idx ? { ...m, notes: val } : m)),
                   );
                 }}
-                className="mt-2 w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-xs dark:border-white/15"
+                className="mt-2 w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-xs"
               />
             </div>
           ))}
@@ -237,26 +237,26 @@ export function MilestonesTab({
 
         <form
           onSubmit={onAddMilestone}
-          className="mt-4 flex flex-wrap gap-2 border-t border-black/10 pt-4 dark:border-white/10"
+          className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4"
         >
           <input
             type="text"
             placeholder="Add custom milestone (e.g. Dual Enrollment Orientation)"
             value={newMilestoneLabel}
             onChange={(e) => onNewMilestoneLabelChange(e.target.value)}
-            className="flex-1 rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+            className="flex-1 rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
           />
           <input
             type="text"
             placeholder="Category"
             value={newMilestoneCategory}
             onChange={(e) => onNewMilestoneCategoryChange(e.target.value)}
-            className="w-36 rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+            className="w-36 rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
           />
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
           >
             + Add Milestone
           </button>

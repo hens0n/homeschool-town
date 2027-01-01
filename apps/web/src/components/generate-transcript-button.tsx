@@ -78,7 +78,7 @@ export function GenerateTranscriptButton({
                   required
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -94,7 +94,7 @@ export function GenerateTranscriptButton({
                   required
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 >
                   <option value="">Select Student</option>
                   {students.map((student) => (
@@ -119,7 +119,7 @@ export function GenerateTranscriptButton({
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   />
                 </div>
                 <div>
@@ -135,13 +135,13 @@ export function GenerateTranscriptButton({
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   />
                 </div>
               </div>
 
               {startDate && endDate && startDate > endDate ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   End date must be on or after start date.
                 </p>
               ) : null}

@@ -63,10 +63,10 @@ export function PoolTab({
     <div className="space-y-6">
       <form
         onSubmit={onCreatePoolCourse}
-        className="rounded-lg border border-black/10 p-4 dark:border-white/10"
+        className="rounded-lg border border-border p-4"
       >
         <h2 className="text-base font-semibold">Add Course to Pool</h2>
-        <p className="text-xs text-black/60 dark:text-white/60">
+        <p className="text-xs text-muted">
           Courses in your pool can be reused when planning high school for any of your children.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-4">
@@ -76,14 +76,14 @@ export function PoolTab({
             placeholder="Course title (e.g. Apologia Biology)"
             value={poolTitle}
             onChange={(e) => onPoolTitleChange(e.target.value)}
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm sm:col-span-2 dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm sm:col-span-2"
           />
           <select
             value={poolSubject}
             onChange={(e) =>
               onPoolSubjectChange(e.target.value as SubjectAreaKey)
             }
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
           >
             {SUBJECT_AREAS.map((s) => (
               <option key={s.key} value={s.key}>
@@ -99,14 +99,14 @@ export function PoolTab({
             value={poolCredits}
             onChange={(e) => onPoolCreditsChange(e.target.value)}
             placeholder="Credits"
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
           />
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-4">
           <select
             value={poolRecGrade}
             onChange={(e) => onPoolRecGradeChange(e.target.value)}
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
           >
             <option value="">Any Grade</option>
             {PLAN_GRADE_LEVELS.map((g) => (
@@ -120,7 +120,7 @@ export function PoolTab({
             placeholder="Optional notes (curriculum, dual enrollment, etc.)"
             value={poolNotes}
             onChange={(e) => onPoolNotesChange(e.target.value)}
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm sm:col-span-2 dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm sm:col-span-2"
           />
           <button
             type="submit"
@@ -134,13 +134,13 @@ export function PoolTab({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-medium text-black/60 dark:text-white/60">
+          <span className="font-medium text-muted">
             Filter subject:
           </span>
           <select
             value={poolFilterSubject}
             onChange={(e) => onPoolFilterSubjectChange(e.target.value)}
-            className="rounded-md border border-black/15 bg-background px-2.5 py-1 text-sm dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2.5 py-1 text-sm"
           >
             <option value="all">All Subjects ({pool.length})</option>
             {SUBJECT_AREAS.map((s) => (
@@ -152,7 +152,7 @@ export function PoolTab({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-black/60 dark:text-white/60">
+          <span className="text-muted">
             Quick-add to {studentName}’s:
           </span>
           <select
@@ -160,7 +160,7 @@ export function PoolTab({
             onChange={(e) =>
               onPoolAddGradeChange(Number(e.target.value) as PlanGradeLevel)
             }
-            className="rounded-md border border-black/15 bg-background px-2 py-1 text-sm dark:border-white/15"
+            className="rounded-md border border-border-strong bg-background px-2 py-1 text-sm"
           >
             {PLAN_GRADE_LEVELS.map((g) => (
               <option key={g} value={g}>
@@ -171,9 +171,9 @@ export function PoolTab({
         </div>
       </div>
 
-      <div className="divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/10">
+      <div className="divide-y divide-border rounded-lg border border-border">
         {filteredPool.length === 0 ? (
-          <div className="p-6 text-center text-sm text-black/50 dark:text-white/50">
+          <div className="p-6 text-center text-sm text-muted">
             No courses in this subject yet. Add one above.
           </div>
         ) : (
@@ -186,7 +186,7 @@ export function PoolTab({
               >
                 <div>
                   <div className="font-medium">{course.title}</div>
-                  <div className="text-xs text-black/60 dark:text-white/60">
+                  <div className="text-xs text-muted">
                     {meta.label} · {course.defaultCredits} credit
                     {course.defaultCredits === 1 ? "" : "s"}
                     {course.recommendedGrade
@@ -200,7 +200,7 @@ export function PoolTab({
                     type="button"
                     disabled={isPending}
                     onClick={() => onQuickAddFromPool(course, poolAddGrade)}
-                    className="rounded-md border border-blue-600/40 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+                    className="rounded-md border border-blue-600/40 px-2.5 py-1 text-xs font-medium text-accent hover:bg-blue-50 dark:hover:bg-blue-950/40"
                   >
                     + Add to {poolAddGrade}th
                   </button>

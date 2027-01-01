@@ -41,7 +41,7 @@ export function LessonAssignmentsTable({
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-black/60 dark:text-white/60">
+      <p className="text-sm text-muted">
         No assignments.
       </p>
     );
@@ -85,13 +85,13 @@ export function LessonAssignmentsTable({
   return (
     <>
       {error ? (
-        <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="mb-3 text-sm text-danger">
           {error}
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+      <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-black/10 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.04]">
+          <thead className="border-b border-border bg-black/[0.02] dark:bg-white/[0.04]">
             <tr>
               {showStudentCheck ? (
                 <th className="w-12 px-4 py-3 font-medium">Done</th>
@@ -113,7 +113,7 @@ export function LessonAssignmentsTable({
               return (
                 <tr
                   key={row.id}
-                  className="border-b border-black/5 last:border-0 dark:border-white/5"
+                  className="border-b border-border last:border-0"
                 >
                   {showStudentCheck ? (
                     <td className="px-4 py-3">
@@ -131,7 +131,7 @@ export function LessonAssignmentsTable({
                           }
                         />
                       ) : (
-                        <span className="text-black/40 dark:text-white/40">
+                        <span className="text-muted/60">
                           —
                         </span>
                       )}
@@ -140,7 +140,7 @@ export function LessonAssignmentsTable({
                   <td className="px-4 py-3">
                     <span>{row.title}</span>
                     {durationLabel ? (
-                      <span className="ml-2 text-xs text-black/50 dark:text-white/50">
+                      <span className="ml-2 text-xs text-muted">
                         ({durationLabel})
                       </span>
                     ) : null}
@@ -150,7 +150,7 @@ export function LessonAssignmentsTable({
                       {canManage && row.flow === "OnlineAssessment" ? (
                         <Link
                           href={`/courses/${courseId}/${lessonId}/assessment/${row.id}`}
-                          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="font-medium text-accent hover:underline"
                         >
                           Questions
                         </Link>
@@ -158,7 +158,7 @@ export function LessonAssignmentsTable({
                       {row.action ? (
                         <Link
                           href={row.action.href}
-                          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="font-medium text-accent hover:underline"
                         >
                           {row.action.label}
                         </Link>
@@ -168,7 +168,7 @@ export function LessonAssignmentsTable({
                           <button
                             type="button"
                             onClick={() => setEditing(row)}
-                            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            className="font-medium text-accent hover:underline"
                           >
                             Edit
                           </button>
@@ -183,7 +183,7 @@ export function LessonAssignmentsTable({
                         </>
                       ) : null}
                       {!row.action && !canManage ? (
-                        <span className="text-black/40 dark:text-white/40">
+                        <span className="text-muted/60">
                           —
                         </span>
                       ) : null}

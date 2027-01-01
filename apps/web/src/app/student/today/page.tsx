@@ -9,18 +9,16 @@ export default async function StudentTodayPage() {
 
   return (
     <StudentShell active="today">
-      <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-      <p className="mt-0.5 text-sm text-muted">
-        {data.todayISO} — Your daily lessons, reading, and routine checklist
-      </p>
-      <div className="mt-6">
-        <StudentTodayChecklist
-          todayISO={data.todayISO}
-          tasks={data.tasks}
-          lessons={data.lessons}
-          readingMinutesToday={data.readingMinutesToday}
-        />
-      </div>
+      <StudentTodayChecklist
+        studentName={data.studentName}
+        todayISO={data.todayISO}
+        streakDays={data.streakDays}
+        focusMinutesToday={data.focusMinutesToday}
+        readingMinutesToday={data.readingMinutesToday}
+        tasks={data.tasks}
+        lessons={data.lessons}
+        helpRequests={data.helpRequests}
+      />
     </StudentShell>
   );
 }

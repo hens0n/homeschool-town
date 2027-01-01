@@ -51,17 +51,13 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
   const [commentsByQuestion, setCommentsByQuestion] = useState<
     Record<string, string>
   >(() =>
-    Object.fromEntries(
-      assessment.questions.map((q) => [q.id, q.comment]),
-    ),
+    Object.fromEntries(assessment.questions.map((q) => [q.id, q.comment])),
   );
 
   const [pointsByQuestion, setPointsByQuestion] = useState<
     Record<string, number>
   >(() =>
-    Object.fromEntries(
-      assessment.questions.map((q) => [q.id, q.pointsEarned]),
-    ),
+    Object.fromEntries(assessment.questions.map((q) => [q.id, q.pointsEarned])),
   );
 
   const [isCorrectByQuestion] = useState<Record<string, boolean>>(() =>
@@ -98,7 +94,7 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
     });
   }
 
-  function handleSubmitGrade() {
+  function handleSubmitGrade(redirectMode: "completed" | "next" = "completed") {
     setSubmitError(null);
     const lines = filterable.map((question) => ({
       questionId: question.id,
@@ -111,6 +107,7 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
       void submitGradeAction({
         takingId: assessment.takingId,
         lines,
+        redirectMode,
       }).catch((error: unknown) => {
         const digest =
           typeof error === "object" &&
@@ -140,87 +137,139 @@ export function GradeAssessmentForm({ assessment }: GradeAssessmentFormProps) {
       : null;
   const hasQuestions = assessment.questions.length > 0;
   const showGrantRetake = assessment.canGrantRetake && hasQuestions && hasAnswers;
+  const remainingCount = assessment.remainingReadyCount ?? 0;
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Grade Assessment
-          </h1>
-          {hasAnswers && livePercent != null && liveLetter ? (
-            <span
-              data-testid="live-score-preview"
-              className="rounded-full bg-black/5 px-3 py-0.5 text-sm font-medium dark:bg-white/10"
+      <div className="ui-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                Grade Assessment
+              </h1>
+              {hasAnswers && livePercent != null && liveLetter ? (
+                <span
+                  data-testid="live-score-preview"
+                  className="rounded-full bg-success-soft px-3 py-0.5 text-sm font-semibold tabular-nums text-success"
+                >
+                  {totalEarned} / {totalPossible} · {livePercent}% {liveLetter}
+                </span>
+              ) : null}
+              {remainingCount > 0 ? (
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
+                  Queue: 1 of {remainingCount + 1} ready
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-sm text-muted">
+              {assessment.title} · {assessment.studentName}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="ui-btn-secondary"
             >
-              {totalEarned} / {totalPossible} · {livePercent}% {liveLetter}
+              Print
+            </button>
+            {hasAnswers ? (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleSubmitGrade("completed")}
+                className={
+                  remainingCount > 0 ? "ui-btn-secondary" : "ui-btn-primary"
+                }
+              >
+                {isPending ? "Submitting…" : "Submit Grade"}
+              </button>
+            ) : null}
+            {hasAnswers && remainingCount > 0 ? (
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleSubmitGrade("next")}
+                className="ui-btn-primary"
+              >
+                {isPending
+                  ? "Submitting…"
+                  : `Submit & Grade Next (${remainingCount}) →`}
+              </button>
+            ) : null}
+            {showGrantRetake ? (
+              <button
+                type="button"
+                disabled={isRetakePending}
+                onClick={handleGrantRetake}
+                className="ui-btn-secondary"
+              >
+                {isRetakePending ? "Granting…" : "Grant Retake"}
+              </button>
+            ) : null}
+            <Link href="/assignments" className="ui-btn-secondary">
+              Cancel
+            </Link>
+          </div>
+        </div>
+
+        {hasAnswers && filterable.length > 0 ? (
+          <nav
+            aria-label="Jump to question"
+            className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-border pt-3.5 print:hidden"
+          >
+            <span className="mr-1 text-xs font-medium text-muted">
+              Questions:
             </span>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Print
-          </button>
-          {hasAnswers ? (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleSubmitGrade}
-              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-60"
-            >
-              {isPending ? "Submitting…" : "Submit Grade"}
-            </button>
-          ) : null}
-          {showGrantRetake ? (
-            <button
-              type="button"
-              disabled={isRetakePending}
-              onClick={handleGrantRetake}
-              className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 disabled:opacity-60 dark:border-white/20 dark:hover:bg-white/10"
-            >
-              {isRetakePending ? "Granting…" : "Grant Retake"}
-            </button>
-          ) : null}
-          <Link
-            href="/assignments"
-            className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
-          >
-            Cancel
-          </Link>
-        </div>
+            {filterable.map((q, idx) => {
+              const earned = pointsByQuestion[q.id] ?? q.pointsEarned;
+              const full = q.pointsPossible > 0 && earned >= q.pointsPossible;
+              const partial = earned > 0 && earned < q.pointsPossible;
+              const pillClass = full
+                ? "bg-success-soft text-success border-transparent"
+                : partial
+                  ? "bg-warning-soft text-warning border-warning/40"
+                  : "bg-danger-soft text-danger border-transparent";
+              return (
+                <a
+                  key={q.id}
+                  href={`#question-${idx + 1}`}
+                  title={`Question ${idx + 1}: ${earned}/${q.pointsPossible} pts`}
+                  className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-2 text-xs font-semibold tabular-nums transition-opacity hover:opacity-80 ${pillClass}`}
+                >
+                  {idx + 1}
+                </a>
+              );
+            })}
+          </nav>
+        ) : null}
       </div>
 
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-        {assessment.title} · {assessment.studentName}
-      </p>
       {retakeMessage ? (
-        <p className="mt-2 text-sm text-green-700 dark:text-green-400" role="status">
+        <p className="mt-3 text-sm font-medium text-success" role="status">
           {retakeMessage}
         </p>
       ) : null}
       {submitError ? (
-        <p className="mt-2 text-sm text-red-700 dark:text-red-400" role="alert">
+        <p className="mt-3 text-sm font-medium text-danger" role="alert">
           {submitError}
         </p>
       ) : null}
 
-      <div id="printTarget" className="mt-8">
+      <div id="printTarget" className="mt-6">
         {hasAnswers ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-lg font-semibold tracking-tight">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">
                 Questions &amp; Answers
               </h2>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
                 <input
                   type="checkbox"
                   checked={incorrectOnly}
                   onChange={(event) => setIncorrectOnly(event.target.checked)}
-                  className="size-4 rounded border-black/20 dark:border-white/30"
+                  className="size-4 rounded border-border-strong"
                 />
                 Incorrect Answers Only ({incorrectCount})
               </label>

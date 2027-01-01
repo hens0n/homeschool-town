@@ -87,7 +87,7 @@ export function AddStudentButton() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -104,7 +104,7 @@ export function AddStudentButton() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -121,12 +121,12 @@ export function AddStudentButton() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {error}
                 </p>
               ) : null}

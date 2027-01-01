@@ -98,7 +98,7 @@ export function AssignCourseButton() {
             <h2 className="text-lg font-semibold tracking-tight">
               Create Course
             </h2>
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-muted">
               Start with a reusable course template. You can add lessons and
               enroll students right after.
             </p>
@@ -120,7 +120,7 @@ export function AssignCourseButton() {
                     setTitle(e.target.value);
                     if (error) setError(null);
                   }}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -141,7 +141,7 @@ export function AssignCourseButton() {
                       id="create-course-color"
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
-                      className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     >
                       {COURSE_COLORS.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -165,7 +165,7 @@ export function AssignCourseButton() {
                     onChange={(e) =>
                       setGradeScale(e.target.value as CourseGradeScale)
                     }
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {COURSE_GRADE_SCALES.map((scale) => (
                       <option key={scale.value} value={scale.value}>
@@ -179,7 +179,7 @@ export function AssignCourseButton() {
               {error ? (
                 <p
                   role="alert"
-                  className="text-sm text-red-600 dark:text-red-400"
+                  className="text-sm text-danger"
                 >
                   {error}
                 </p>

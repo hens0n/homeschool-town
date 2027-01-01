@@ -16,7 +16,7 @@ export default async function SupportFaqsPage() {
     <Shell active="support">
       <Link
         href="/support"
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Back to Support
       </Link>

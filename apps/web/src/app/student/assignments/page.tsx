@@ -60,7 +60,7 @@ export default async function StudentAssignmentsPage({ searchParams }: Props) {
         <div
           role="tablist"
           aria-label="All Assignments tabs"
-          className="mt-4 flex gap-1 border-b border-black/10 dark:border-white/10"
+          className="mt-4 flex gap-1 border-b border-border"
         >
           {TABS.map((item) => {
             const isActive = item.key === tab;
@@ -77,7 +77,7 @@ export default async function StudentAssignmentsPage({ searchParams }: Props) {
                 className={
                   isActive
                     ? "-mb-px border-b-2 border-foreground px-4 py-2 text-sm font-medium"
-                    : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
+                    : "px-4 py-2 text-sm text-muted hover:text-foreground "
                 }
               >
                 {item.label}

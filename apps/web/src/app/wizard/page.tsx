@@ -25,7 +25,7 @@ export default async function WizardPage() {
       <h1 className="text-2xl font-semibold tracking-tight">
         Household Setup Wizard
       </h1>
-      <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-1 text-sm text-muted">
         Configure your household name, school year, and default preferences.
       </p>
       <SetupWizard

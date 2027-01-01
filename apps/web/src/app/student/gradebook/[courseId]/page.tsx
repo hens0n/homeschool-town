@@ -44,7 +44,7 @@ export default async function StudentGradebookDetailPage({
     return (
       <StudentShell active="gradebook">
         <h1 className="text-2xl font-semibold tracking-tight">Gradebook</h1>
-        <p className="mt-6 rounded-lg border border-black/10 p-5 text-sm text-black/70 dark:border-white/15 dark:text-white/70">
+        <p className="mt-6 rounded-lg border border-border p-5 text-sm text-muted">
           Grades are currently hidden by your parent.
         </p>
       </StudentShell>
@@ -75,7 +75,7 @@ export default async function StudentGradebookDetailPage({
       <p className="text-sm">
         <Link
           href="/student/gradebook"
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           {studentGradebookBackLabel()}
         </Link>
@@ -83,14 +83,14 @@ export default async function StudentGradebookDetailPage({
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">
         {course.title}
       </h1>
-      <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-1 text-sm text-muted">
         {formatCourseGrade(course.currentGradePercent, course.gradeScale)}
       </p>
       <ManageAssignmentsButton />
       <div
         role="tablist"
         aria-label="Gradebook tabs"
-        className="mt-6 flex gap-1 border-b border-black/10 dark:border-white/10"
+        className="mt-6 flex gap-1 border-b border-border"
       >
         {TABS.map((item) => {
           const isActive = item.key === tab;
@@ -103,7 +103,7 @@ export default async function StudentGradebookDetailPage({
               className={
                 isActive
                   ? "-mb-px border-b-2 border-foreground px-4 py-2 text-sm font-medium"
-                  : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
+                  : "px-4 py-2 text-sm text-muted hover:text-foreground "
               }
             >
               {item.label}

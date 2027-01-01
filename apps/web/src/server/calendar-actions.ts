@@ -6,6 +6,7 @@ import { readSession, requireParent } from "@/auth/session";
 import {
   createCalendarEventForUser,
   deleteCalendarEventForUser,
+  dragRescheduleLessonForParent,
   moveLessonDateForParent,
   moveLessonNextDayForParent,
   rescheduleLessonsForParent,
@@ -131,6 +132,24 @@ export async function rescheduleLessonDateAction(input: {
     parsed.lessonId,
     parsed.dueDate,
   );
+  revalidateCalendarSurfaces();
+  return result;
+}
+
+export async function dragRescheduleLessonAction(input: {
+  lessonId: string;
+  targetDate: string;
+  cascadeCourse: boolean;
+}): Promise<{ dueDate: string; updatedCount: number }> {
+  const session = await requireParent();
+  const parsed = z
+    .object({
+      lessonId: z.string().uuid(),
+      targetDate: isoDateSchema,
+      cascadeCourse: z.boolean(),
+    })
+    .parse(input);
+  const result = await dragRescheduleLessonForParent(session.userId, parsed);
   revalidateCalendarSurfaces();
   return result;
 }

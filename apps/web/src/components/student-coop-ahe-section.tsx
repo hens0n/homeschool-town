@@ -37,7 +37,7 @@ export function StudentCoopAheSection({
     <div className="mt-8 grid gap-6 md:grid-cols-2">
       <section
         aria-labelledby="coop-link-heading"
-        className="rounded-lg border border-black/10 p-5 text-sm dark:border-white/15"
+        className="rounded-lg border border-border p-5 text-sm"
       >
         <h2
           id="coop-link-heading"
@@ -49,7 +49,7 @@ export function StudentCoopAheSection({
           <div className="mt-3 space-y-3">
             <p>
               Linked to <strong>{coopName ?? coopCode}</strong> (code{" "}
-              <code className="rounded bg-black/5 px-1.5 py-0.5 text-xs dark:bg-white/10">
+              <code className="rounded bg-surface-muted px-1.5 py-0.5 text-xs">
                 {coopCode}
               </code>
               ).
@@ -69,7 +69,7 @@ export function StudentCoopAheSection({
                   }
                 });
               }}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20"
+              className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
             >
               Disconnect
             </button>
@@ -97,7 +97,7 @@ export function StudentCoopAheSection({
             <div className="flex-1 min-w-40">
               <label
                 htmlFor="coop-code-input"
-                className="block text-xs font-medium text-black/60 dark:text-white/60"
+                className="block text-xs font-medium text-muted"
               >
                 School / Co-op Code
               </label>
@@ -107,7 +107,7 @@ export function StudentCoopAheSection({
                 placeholder="e.g. COOP-2026"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
             </div>
             <button
@@ -123,7 +123,7 @@ export function StudentCoopAheSection({
 
       <section
         aria-labelledby="ahe-heading"
-        className="rounded-lg border border-black/10 p-5 text-sm dark:border-white/15"
+        className="rounded-lg border border-border p-5 text-sm"
       >
         <h2
           id="ahe-heading"
@@ -131,7 +131,7 @@ export function StudentCoopAheSection({
         >
           Accreditation Program
         </h2>
-        <p className="mt-1 text-black/60 dark:text-white/60">
+        <p className="mt-1 text-muted">
           Track accreditation enrollment and request official grade reviews.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -172,14 +172,14 @@ export function StudentCoopAheSection({
                   }
                 });
               }}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20"
+              className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
             >
               Request Grade Review
             </button>
           ) : null}
         </div>
         {aheReviewRequestedAt ? (
-          <p className="mt-2 text-xs text-black/50 dark:text-white/50">
+          <p className="mt-2 text-xs text-muted">
             Last review requested {aheReviewRequestedAt.slice(0, 10)}
           </p>
         ) : null}

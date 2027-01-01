@@ -15,7 +15,7 @@ export default async function StudentGradebookPage() {
         <h1 className="text-2xl font-semibold tracking-tight">
           {studentGradebookOverviewHeading()}
         </h1>
-        <p className="mt-6 rounded-lg border border-black/10 p-5 text-sm text-black/70 dark:border-white/15 dark:text-white/70">
+        <p className="mt-6 rounded-lg border border-border p-5 text-sm text-muted">
           Grades are currently hidden by your parent.
         </p>
       </StudentShell>

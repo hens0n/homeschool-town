@@ -115,13 +115,13 @@ export function CalendarLessonChip({
           <div
             role="menu"
             aria-label={`Lesson actions for ${chip.title}`}
-            className="absolute right-0 top-full z-40 mt-1 w-44 rounded-md border border-black/15 bg-background py-1 text-left text-xs text-foreground shadow-lg dark:border-white/20"
+            className="absolute right-0 top-full z-40 mt-1 w-44 rounded-lg border border-border-strong bg-surface py-1 text-left text-xs text-foreground shadow-[var(--shadow-popover)]"
           >
             <Link
               role="menuitem"
               href={chip.href}
               onClick={() => setMenuOpen(false)}
-              className="block px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+              className="block px-3 py-1.5 hover:bg-surface-muted"
             >
               Go to Lesson
             </Link>
@@ -130,7 +130,7 @@ export function CalendarLessonChip({
               role="menuitem"
               disabled={isPending}
               onClick={handleToggleSkip}
-              className="block w-full px-3 py-1.5 text-left hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
+              className="block w-full px-3 py-1.5 text-left hover:bg-surface-muted disabled:opacity-50"
             >
               {chip.skipped ? "Unskip" : "Skip"}
             </button>
@@ -139,7 +139,7 @@ export function CalendarLessonChip({
               role="menuitem"
               disabled={isPending}
               onClick={handleMoveNextDay}
-              className="block w-full px-3 py-1.5 text-left hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
+              className="block w-full px-3 py-1.5 text-left hover:bg-surface-muted disabled:opacity-50"
             >
               Move to Next Day
             </button>
@@ -148,7 +148,7 @@ export function CalendarLessonChip({
               role="menuitem"
               disabled={isPending}
               onClick={openReschedule}
-              className="block w-full px-3 py-1.5 text-left hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/10"
+              className="block w-full px-3 py-1.5 text-left hover:bg-surface-muted disabled:opacity-50"
             >
               Reschedule
             </button>
@@ -161,13 +161,13 @@ export function CalendarLessonChip({
           role="dialog"
           aria-label="Reschedule Lesson"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 text-foreground"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 text-foreground backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-sm rounded-xl border border-border-strong bg-surface p-6 shadow-[var(--shadow-popover)]">
             <h2 className="text-base font-semibold tracking-tight">
               Reschedule Lesson
             </h2>
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-muted">
               {chip.courseTitle}: {chip.title}
             </p>
             <form onSubmit={handleRescheduleSubmit} className="mt-4 space-y-4">
@@ -184,28 +184,26 @@ export function CalendarLessonChip({
                   required
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="ui-input mt-1"
                 />
               </div>
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
-                  {error}
-                </p>
+                <p className="text-sm text-danger">{error}</p>
               ) : null}
 
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRescheduleOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="ui-btn-secondary"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background disabled:opacity-50"
+                  className="ui-btn-primary"
                 >
                   Save
                 </button>

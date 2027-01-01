@@ -44,16 +44,16 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-4 dark:border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{book.title}</h1>
-          <p className="text-xs text-black/60 dark:text-white/60">
+          <p className="text-xs text-muted">
             {book.subject} · {book.edition} · {book.authors}
           </p>
         </div>
         <Link
           href="/etextbooks"
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
         >
           Close reader
         </Link>
@@ -64,7 +64,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
           type="button"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium disabled:opacity-40 dark:border-white/20"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium disabled:opacity-40"
         >
           Previous Page
         </button>
@@ -80,7 +80,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
                 Math.max(1, Math.min(TOTAL_PAGES, Number(e.target.value) || 1)),
               )
             }
-            className="w-16 rounded border border-black/15 bg-transparent px-2 py-1 text-center dark:border-white/20"
+            className="w-16 rounded border border-border-strong bg-transparent px-2 py-1 text-center"
           />
           <span>of {TOTAL_PAGES}</span>
         </label>
@@ -88,7 +88,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
           type="button"
           onClick={() => setPage((p) => Math.min(TOTAL_PAGES, p + 1))}
           disabled={page >= TOTAL_PAGES}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium disabled:opacity-40 dark:border-white/20"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium disabled:opacity-40"
         >
           Next Page
         </button>
@@ -99,7 +99,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
             aria-label="Zoom"
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            className="rounded border border-black/15 bg-transparent px-2 py-1 dark:border-white/20"
+            className="rounded border border-border-strong bg-transparent px-2 py-1"
           >
             <option value={90}>90%</option>
             <option value={100}>100%</option>
@@ -111,7 +111,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
         <button
           type="button"
           onClick={toggleBookmark}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
         >
           {isBookmarked ? "Remove Bookmark" : "Bookmark Page"}
         </button>
@@ -128,10 +128,10 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
 
       <article
         aria-label="eTextbook Page"
-        className="min-h-72 rounded-lg border border-black/10 p-6 dark:border-white/15"
+        className="min-h-72 rounded-lg border border-border p-6"
         style={{ fontSize: `${zoom}%` }}
       >
-        <p className="text-xs font-medium uppercase tracking-wide text-black/50 dark:text-white/50">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">
           Page {page}
         </p>
         <h2 className="mt-2 text-lg font-semibold">
@@ -142,7 +142,7 @@ export function BookReaderShell({ book }: { book: EnrichedLibraryBook }) {
         </p>
       </article>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-black/60 dark:text-white/60">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
         <div className="flex flex-wrap gap-4">
           <span>Read Time: {Math.floor(readSeconds / 60)}m</span>
           <span>

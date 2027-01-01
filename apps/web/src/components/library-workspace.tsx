@@ -77,7 +77,7 @@ export function LibraryWorkspace({
         <div
           role="tablist"
           aria-label="Library categories"
-          className="flex flex-wrap gap-1 border-b border-black/10 dark:border-white/10"
+          className="flex flex-wrap gap-1 border-b border-border"
         >
           {PARENT_TABS.map((item) => {
             const active = tab === item.key;
@@ -91,7 +91,7 @@ export function LibraryWorkspace({
                 className={
                   active
                     ? "-mb-px border-b-2 border-foreground px-4 py-2 text-sm font-medium"
-                    : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
+                    : "px-4 py-2 text-sm text-muted hover:text-foreground "
                 }
               >
                 {item.label}
@@ -103,7 +103,7 @@ export function LibraryWorkspace({
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block flex-1 min-w-52 text-sm">
-          <span className="mb-1 block text-xs text-black/60 dark:text-white/60">
+          <span className="mb-1 block text-xs text-muted">
             Search
           </span>
           <input
@@ -111,17 +111,17 @@ export function LibraryWorkspace({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search library"
-            className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-xs text-black/60 dark:text-white/60">
+          <span className="mb-1 block text-xs text-muted">
             Subject
           </span>
           <select
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           >
             <option value="">All Subjects</option>
             {subjects.map((item) => (
@@ -134,7 +134,7 @@ export function LibraryWorkspace({
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-black/60 dark:text-white/60">
+        <p className="text-sm text-muted">
           No books match the current filter.
         </p>
       ) : (
@@ -143,19 +143,19 @@ export function LibraryWorkspace({
             <article
               key={book.id}
               aria-label={book.title}
-              className="flex flex-col justify-between rounded-lg border border-black/10 p-4 dark:border-white/15"
+              className="flex flex-col justify-between rounded-lg border border-border p-4"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-base font-semibold">{book.title}</h2>
-                  <span className="shrink-0 rounded bg-black/5 px-2 py-0.5 text-xs text-black/60 dark:bg-white/10 dark:text-white/60">
+                  <span className="shrink-0 rounded bg-surface-muted px-2 py-0.5 text-xs text-muted">
                     {book.subject}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-black/50 dark:text-white/50">
+                <p className="mt-1 text-xs text-muted">
                   {book.edition} · {book.authors}
                 </p>
-                <p className="mt-2 text-sm text-black/75 dark:text-white/75">
+                <p className="mt-2 text-sm text-foreground/80">
                   {book.summary}
                 </p>
               </div>
@@ -163,7 +163,7 @@ export function LibraryWorkspace({
                 <button
                   type="button"
                   onClick={() => setSelectedBookId(book.id)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
                 >
                   Details
                 </button>
@@ -186,18 +186,18 @@ export function LibraryWorkspace({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               {selectedBook.title}
             </h2>
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-muted">
               {selectedBook.subject} · {selectedBook.edition} ·{" "}
               {selectedBook.authors}
             </p>
             <p className="mt-3 text-sm text-black/80 dark:text-white/80">
               {selectedBook.summary}
             </p>
-            <p className="mt-3 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-3 text-xs text-muted">
               Read Time: {Math.floor(selectedBook.readSeconds / 60)}m ·
               Bookmarks: {selectedBook.bookmarks.length} · Last Page:{" "}
               {selectedBook.lastPage}
@@ -206,14 +206,14 @@ export function LibraryWorkspace({
             {role === "parent" &&
             selectedBook.category !== "teacher" &&
             students.length > 0 ? (
-              <div className="mt-4 space-y-2 border-t border-black/10 pt-3 text-sm dark:border-white/10">
+              <div className="mt-4 space-y-2 border-t border-border pt-3 text-sm">
                 <p className="text-xs font-medium">Assign to Student</p>
                 <div className="flex gap-2">
                   <select
                     aria-label="Assign student"
                     value={assignStudentId}
                     onChange={(e) => setAssignStudentId(e.target.value)}
-                    className="flex-1 rounded-md border border-black/15 bg-transparent px-2.5 py-1.5 text-xs dark:border-white/20"
+                    className="flex-1 rounded-md border border-border-strong bg-transparent px-2.5 py-1.5 text-xs"
                   >
                     {students.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -259,7 +259,7 @@ export function LibraryWorkspace({
             <div className="mt-5 flex justify-end gap-2">
               <Link
                 href={`/etextbooks/reader/${selectedBook.id}`}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Open Textbook
               </Link>

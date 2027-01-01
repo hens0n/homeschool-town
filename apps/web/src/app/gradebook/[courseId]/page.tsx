@@ -135,7 +135,7 @@ export default async function GradebookDetailPage({
       <p className="text-sm">
         <Link
           href="/gradebook"
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Back to Gradebook
         </Link>
@@ -144,11 +144,11 @@ export default async function GradebookDetailPage({
         {gradebookOverviewHeading(course.studentName)}
       </h1>
       <h2 className="mt-1 text-lg font-medium">{course.title}</h2>
-      <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-1 text-sm text-muted">
         Course Grade:{" "}
         {formatCurrentGrade(displayedGradePercent, gradeSettings.gradeScale)}
       </p>
-      <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+      <p className="mt-1 text-xs text-muted">
         {formatGradeWeightsSummary(gradeSettings)} · {gradeSettings.credits}{" "}
         {gradeSettings.credits === 1 ? "credit" : "credits"} ·{" "}
         {gradeSettings.gradeScale} scale ·{" "}
@@ -157,7 +157,7 @@ export default async function GradebookDetailPage({
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
         <a
           href={`/gradebook/${courseId}/export`}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Export
         </a>
@@ -175,7 +175,7 @@ export default async function GradebookDetailPage({
       <div
         role="tablist"
         aria-label="Gradebook tabs"
-        className="mt-6 flex gap-1 border-b border-black/10 dark:border-white/10"
+        className="mt-6 flex gap-1 border-b border-border"
       >
         {TABS.map((item) => {
           const isActive = item.key === tab;
@@ -190,7 +190,7 @@ export default async function GradebookDetailPage({
               className={
                 isActive
                   ? "-mb-px border-b-2 border-foreground px-4 py-2 text-sm font-medium"
-                  : "px-4 py-2 text-sm text-black/60 hover:text-foreground dark:text-white/60"
+                  : "px-4 py-2 text-sm text-muted hover:text-foreground "
               }
             >
               {item.label} ({tabCounts[item.key]})

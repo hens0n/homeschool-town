@@ -10,11 +10,13 @@ import {
   lessons,
 } from "@/db/schema";
 import {
+  buildHelpRequestAlerts,
   buildParentAlerts,
   buildRenewalAlerts,
   countLateLessons,
   type ParentAlert,
 } from "@/domain/alerts";
+import { listOpenHelpRequestsForParent } from "@/server/help-requests";
 import { takingMatchesTab } from "@/domain/assignments";
 import { formatISODate } from "@/domain/calendar";
 import {
@@ -41,7 +43,7 @@ async function loadAlertsForParent(
   ]);
   if (!parent || parent.role !== "parent") return [];
 
-  const [courseEntries, dismissedRows, budgetRows, licenseCourses] =
+  const [courseEntries, dismissedRows, budgetRows, licenseCourses, openHelpRequests] =
     await Promise.all([
       resolveHouseholdCourseStudents(parent.householdId),
       db
@@ -65,6 +67,7 @@ async function loadAlertsForParent(
         })
         .from(courses)
         .where(eq(courses.householdId, parent.householdId)),
+      listOpenHelpRequestsForParent(parentUserId),
     ]);
 
   const upcomingRenewals = findUpcomingRenewals(
@@ -95,10 +98,13 @@ async function loadAlertsForParent(
     60,
   );
   const renewalAlerts = buildRenewalAlerts(upcomingRenewals);
+  const helpAlerts = buildHelpRequestAlerts(openHelpRequests);
   const dismissedKeys = new Set(dismissedRows.map((r) => r.alertKey));
 
   if (students.length === 0) {
-    return renewalAlerts.filter((a) => !dismissedKeys.has(a.id));
+    return [...helpAlerts, ...renewalAlerts].filter(
+      (a) => !dismissedKeys.has(a.id),
+    );
   }
 
   const courseIds = [...new Set(courseEntries.map((e) => e.courseId))];
@@ -231,11 +237,13 @@ async function loadAlertsForParent(
     };
   });
 
-  return [...buildParentAlerts(counts), ...renewalAlerts].filter((a) => {
-    if (dismissedKeys.has(a.id)) return false;
-    if (a.kind === "LATE" && !parentSettings.lateLessonsAlert) return false;
-    return true;
-  });
+  return [...helpAlerts, ...buildParentAlerts(counts), ...renewalAlerts].filter(
+    (a) => {
+      if (dismissedKeys.has(a.id)) return false;
+      if (a.kind === "LATE" && !parentSettings.lateLessonsAlert) return false;
+      return true;
+    },
+  );
 }
 
 const cachedAlertsForParent = cache(loadAlertsForParent);

@@ -120,12 +120,12 @@ export function CoursePlannerWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-black/10 p-4 dark:border-white/15">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label
               htmlFor="planner-start-date"
-              className="block text-xs font-medium text-black/60 dark:text-white/60"
+              className="block text-xs font-medium text-muted"
             >
               Start Date
             </label>
@@ -134,19 +134,19 @@ export function CoursePlannerWorkspace({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
             />
           </div>
           <button
             type="button"
             onClick={handleAutoSchedule}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
           >
             {isDefaultSchedule
               ? "Auto-Schedule Weekdays"
               : `Auto-Schedule (${scheduleSummary})`}
           </button>
-          <span className="text-xs text-black/55 dark:text-white/55">
+          <span className="text-xs text-muted">
             Schedule: {scheduleSummary}
           </span>
         </div>
@@ -155,7 +155,7 @@ export function CoursePlannerWorkspace({
           <button
             type="button"
             onClick={handleReset}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
           >
             Reset
           </button>
@@ -163,7 +163,7 @@ export function CoursePlannerWorkspace({
             type="button"
             disabled={!hasChanges || isPending}
             onClick={handleCancelChanges}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
           >
             Cancel Changes
           </button>
@@ -179,29 +179,29 @@ export function CoursePlannerWorkspace({
       </div>
 
       {statusMessage ? (
-        <p className="text-sm text-green-700 dark:text-green-400">
+        <p className="text-sm text-success">
           {statusMessage}
         </p>
       ) : null}
 
       {error ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="text-sm text-danger">{error}</p>
       ) : null}
 
       {lessons.length === 0 ? (
-        <p className="text-sm text-black/60 dark:text-white/60">
+        <p className="text-sm text-muted">
           No lessons in this course yet.
         </p>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-black/55 dark:text-white/55">
+          <p className="text-xs text-muted">
             Unchecking <strong>Include</strong> skips a lesson from this
             schedule without deleting it.
           </p>
           <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-left text-xs text-black/60 dark:border-white/15 dark:text-white/60">
+              <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-2 pr-3 font-medium">Include</th>
                 <th className="py-2 pr-4 font-medium">Lesson</th>
                 <th className="py-2 pr-4 font-medium">Due Date</th>
@@ -218,8 +218,8 @@ export function CoursePlannerWorkspace({
                     key={lesson.id}
                     className={
                       included
-                        ? "border-b border-black/5 dark:border-white/10"
-                        : "border-b border-black/5 opacity-60 dark:border-white/10"
+                        ? "border-b border-border"
+                        : "border-b border-border opacity-60 "
                     }
                   >
                     <td className="py-2 pr-3">
@@ -233,12 +233,12 @@ export function CoursePlannerWorkspace({
                     <td className="py-2 pr-4">
                       <Link
                         href={`/courses/${courseId}/${lesson.id}`}
-                        className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="font-medium text-accent hover:underline"
                       >
                         {lesson.title}
                       </Link>
                       {lesson.dueLabel ? (
-                        <span className="ml-2 text-xs text-black/50 dark:text-white/50">
+                        <span className="ml-2 text-xs text-muted">
                           {lesson.dueLabel}
                         </span>
                       ) : null}
@@ -249,7 +249,7 @@ export function CoursePlannerWorkspace({
                         aria-label={`Due date for ${lesson.title}`}
                         value={dueDate}
                         onChange={(e) => updateDate(lesson.id, e.target.value)}
-                        className="rounded-md border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                        className="rounded-md border border-border-strong bg-background px-2 py-1 text-xs"
                       />
                     </td>
                     <td className="py-2">

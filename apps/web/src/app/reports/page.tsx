@@ -137,7 +137,7 @@ export default async function ReportsPage({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-          <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+          <p className="mt-1 text-sm text-muted">
             {rangeLabel}
           </p>
         </div>
@@ -150,8 +150,8 @@ export default async function ReportsPage({
                 aria-current={rangeMode === item.key ? "true" : undefined}
                 className={
                   rangeMode === item.key
-                    ? "rounded-md bg-black/5 px-3 py-1.5 text-sm font-medium dark:bg-white/10"
-                    : "rounded-md px-3 py-1.5 text-sm text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                    ? "rounded-md bg-surface-muted px-3 py-1.5 text-sm font-medium "
+                    : "rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-muted  "
                 }
               >
                 {item.label}
@@ -166,7 +166,7 @@ export default async function ReportsPage({
                     ? buildHref({ month: range.prevDate })
                     : buildHref({ date: range.prevDate })
                 }
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Prev
               </Link>
@@ -176,7 +176,7 @@ export default async function ReportsPage({
                     ? buildHref({ month: range.nextDate })
                     : buildHref({ date: range.nextDate })
                 }
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Next
               </Link>
@@ -184,7 +184,7 @@ export default async function ReportsPage({
           ) : null}
           <a
             href={exportHref}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
           >
             Export CSV
           </a>
@@ -196,7 +196,7 @@ export default async function ReportsPage({
         <form
           method="get"
           action="/reports"
-          className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-black/10 p-3 text-sm dark:border-white/15"
+          className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-border p-3 text-sm"
         >
           <input type="hidden" name="range" value="custom" />
           <input type="hidden" name="tab" value={tab} />
@@ -213,7 +213,7 @@ export default async function ReportsPage({
               name="from"
               type="date"
               defaultValue={range.from}
-              className="mt-1 rounded-md border border-black/15 bg-transparent px-2.5 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 rounded-md border border-border-strong bg-transparent px-2.5 py-1.5 text-sm"
             />
           </div>
           <div>
@@ -225,7 +225,7 @@ export default async function ReportsPage({
               name="to"
               type="date"
               defaultValue={range.to}
-              className="mt-1 rounded-md border border-black/15 bg-transparent px-2.5 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 rounded-md border border-border-strong bg-transparent px-2.5 py-1.5 text-sm"
             />
           </div>
           <button
@@ -239,7 +239,7 @@ export default async function ReportsPage({
 
       <section
         aria-label="Summary metrics"
-        className="mt-6 rounded-lg border border-black/10 p-4 dark:border-white/15"
+        className="mt-6 rounded-lg border border-border p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1" role="group" aria-label="Metric type">
@@ -250,8 +250,8 @@ export default async function ReportsPage({
                 aria-current={metric === item.key ? "true" : undefined}
                 className={
                   metric === item.key
-                    ? "rounded-md bg-black/5 px-3 py-1.5 text-sm font-medium dark:bg-white/10"
-                    : "rounded-md px-3 py-1.5 text-sm text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                    ? "rounded-md bg-surface-muted px-3 py-1.5 text-sm font-medium "
+                    : "rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surface-muted  "
                 }
               >
                 {item.label}
@@ -262,11 +262,11 @@ export default async function ReportsPage({
         </div>
 
         {summary.courses.length > 0 ? (
-          <ul className="mt-3 flex flex-wrap gap-3 text-xs text-black/70 dark:text-white/70">
+          <ul className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
             {summary.courses.map((course) => (
               <li
                 key={course.courseId}
-                className="rounded-md bg-black/5 px-2.5 py-1 dark:bg-white/10"
+                className="rounded-md bg-surface-muted px-2.5 py-1"
               >
                 <span className="font-medium">{course.courseTitle}:</span>{" "}
                 {course.valueLabel}
@@ -279,7 +279,7 @@ export default async function ReportsPage({
       <div
         role="tablist"
         aria-label="Report sections"
-        className="mt-8 flex gap-2 border-b border-black/10 pb-2 text-sm dark:border-white/10"
+        className="mt-8 flex gap-2 border-b border-border pb-2 text-sm"
       >
         {TAB_LINKS.map((item) => (
           <Link
@@ -289,8 +289,8 @@ export default async function ReportsPage({
             href={buildHref({ tab: item.key })}
             className={
               tab === item.key
-                ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-                : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                ? "rounded-md bg-surface-muted px-3 py-1.5 font-medium "
+                : "rounded-md px-3 py-1.5 text-muted hover:bg-surface-muted  "
             }
           >
             {item.label}
@@ -301,13 +301,13 @@ export default async function ReportsPage({
       <div id="printTarget" className="mt-6">
         {tab === "lessons" ? (
           report.lessons.length === 0 ? (
-            <p className="text-sm text-black/60 dark:text-white/60">
+            <p className="text-sm text-muted">
               No lessons in this period.
             </p>
           ) : (
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-black/60 dark:border-white/10 dark:text-white/60">
+                <tr className="border-b border-border text-muted">
                   <th className="py-2 pr-4 font-medium">Lesson</th>
                   <th className="py-2 pr-4 font-medium">Course</th>
                   <th className="py-2 pr-4 font-medium">Student</th>
@@ -319,12 +319,12 @@ export default async function ReportsPage({
                 {report.lessons.map((lesson) => (
                   <tr
                     key={lesson.id}
-                    className="border-b border-black/5 dark:border-white/10"
+                    className="border-b border-border"
                   >
                     <td className="py-2.5 pr-4">
                       <Link
                         href={`/courses/${lesson.courseId}/${lesson.id}`}
-                        className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="font-medium text-accent hover:underline"
                       >
                         {lesson.title}
                       </Link>
@@ -332,7 +332,7 @@ export default async function ReportsPage({
                     <td className="py-2.5 pr-4">
                       <Link
                         href={`/courses/${lesson.courseId}`}
-                        className="text-blue-600 hover:underline dark:text-blue-400"
+                        className="text-accent hover:underline"
                       >
                         {lesson.courseTitle}
                       </Link>
@@ -349,13 +349,13 @@ export default async function ReportsPage({
           )
         ) : tab === "assignments" ? (
           report.assignments.length === 0 ? (
-            <p className="text-sm text-black/60 dark:text-white/60">
+            <p className="text-sm text-muted">
               No assignments in this period.
             </p>
           ) : (
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-black/60 dark:border-white/10 dark:text-white/60">
+                <tr className="border-b border-border text-muted">
                   <th className="py-2 pr-4 font-medium">Assignment</th>
                   <th className="py-2 pr-4 font-medium">Course</th>
                   <th className="py-2 pr-4 font-medium">Student</th>
@@ -368,13 +368,13 @@ export default async function ReportsPage({
                 {report.assignments.map((row) => (
                   <tr
                     key={row.takingId}
-                    className="border-b border-black/5 dark:border-white/10"
+                    className="border-b border-border"
                   >
                     <td className="py-2.5 pr-4 font-medium">{row.title}</td>
                     <td className="py-2.5 pr-4">
                       <Link
                         href={`/courses/${row.courseId}`}
-                        className="text-blue-600 hover:underline dark:text-blue-400"
+                        className="text-accent hover:underline"
                       >
                         {row.courseTitle}
                       </Link>
@@ -394,7 +394,7 @@ export default async function ReportsPage({
           <div>
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-black/10 text-black/60 dark:border-white/10 dark:text-white/60">
+                <tr className="border-b border-border text-muted">
                   <th className="py-2 pr-4 font-medium">Assignment</th>
                   <th className="py-2 pr-4 font-medium">Date Completed</th>
                   <th className="py-2 pr-4 font-medium">Watch Count</th>
@@ -407,7 +407,7 @@ export default async function ReportsPage({
                   <tr>
                     <td
                       colSpan={5}
-                      className="py-6 text-center text-sm text-black/60 dark:text-white/60"
+                      className="py-6 text-center text-sm text-muted"
                     >
                       No video activity in this period.
                     </td>
@@ -416,12 +416,12 @@ export default async function ReportsPage({
                   report.videos.map((v) => (
                     <tr
                       key={v.lessonId}
-                      className="border-b border-black/5 dark:border-white/10"
+                      className="border-b border-border"
                     >
                       <td className="py-2.5 pr-4 font-medium">
                         <Link
                           href={`/courses/${v.courseId}/${v.lessonId}?tab=video`}
-                          className="text-blue-600 hover:underline dark:text-blue-400"
+                          className="text-accent hover:underline"
                         >
                           {v.videoTitle}
                         </Link>

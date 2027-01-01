@@ -88,13 +88,13 @@ export function GradebookTakingSearch({
     <div className="mt-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-black/60 dark:text-white/60">
+          <span className="mb-1 block text-muted">
             Search
           </span>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="w-full max-w-sm rounded-md border border-black/15 px-3 py-1.5 dark:border-white/20 dark:bg-transparent"
+            className="w-full max-w-sm rounded-md border border-border-strong px-3 py-1.5 dark:bg-transparent"
           />
         </label>
         {canInlineEdit ? (
@@ -109,7 +109,7 @@ export function GradebookTakingSearch({
         ) : null}
       </div>
       {error ? (
-        <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-2 text-sm text-danger">{error}</p>
       ) : null}
       <div className="mt-4">
         <GradebookTakingsTable

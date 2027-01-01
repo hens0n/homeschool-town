@@ -54,16 +54,16 @@ export function DeleteLessonButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-sm rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-sm rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Delete Lesson
             </h2>
-            <p className="mt-2 text-sm text-black/70 dark:text-white/70">
+            <p className="mt-2 text-sm text-muted">
               Delete &ldquo;{lessonTitle}&rdquo; and its assignments? This
               cannot be undone.
             </p>
             {error ? (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p className="mt-2 text-sm text-danger">
                 {error}
               </p>
             ) : null}
@@ -71,7 +71,7 @@ export function DeleteLessonButton({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Cancel
               </button>

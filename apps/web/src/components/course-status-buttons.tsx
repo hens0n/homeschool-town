@@ -58,7 +58,7 @@ export function CourseStatusButtons({
           type="button"
           disabled={isPending}
           onClick={() => setStatus("completed")}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
         >
           Mark Complete
         </button>
@@ -78,7 +78,7 @@ export function CourseStatusButtons({
           type="button"
           disabled={isPending}
           onClick={() => setStatus("active")}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
         >
           Reactivate Course
         </button>
@@ -86,7 +86,7 @@ export function CourseStatusButtons({
       {message ? (
         <span
           role="status"
-          className="text-xs text-black/60 dark:text-white/60"
+          className="text-xs text-muted"
         >
           {message}
         </span>

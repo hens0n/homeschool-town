@@ -6,6 +6,7 @@ import { DeleteLessonButton } from "@/components/delete-lesson-button";
 import { EditLessonButton } from "@/components/edit-lesson-button";
 import { LessonAssignmentsTable } from "@/components/lesson-assignments-table";
 import { LessonBulkActions } from "@/components/lesson-bulk-actions";
+import { LessonHelpButton } from "@/components/lesson-help-button";
 import { LessonVideoPlayer } from "@/components/lesson-video-player";
 import { NotesWorkspace } from "@/components/notes-workspace";
 import { StudentShell } from "@/components/student-shell";
@@ -97,7 +98,7 @@ function LessonView({
       <div className="flex flex-wrap items-center justify-between gap-4 text-sm">
         <Link
           href={backHref}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Back to {courseTitle}
         </Link>
@@ -105,7 +106,7 @@ function LessonView({
           {nav.previousHref ? (
             <Link
               href={nav.previousHref}
-              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="font-medium text-accent hover:underline"
             >
               Previous
             </Link>
@@ -113,7 +114,7 @@ function LessonView({
           {nav.nextHref ? (
             <Link
               href={nav.nextHref}
-              className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+              className="font-medium text-accent hover:underline"
             >
               Next
             </Link>
@@ -121,7 +122,9 @@ function LessonView({
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {title}
+        </h1>
         {shell === "parent" ? (
           <div className="flex flex-wrap gap-2">
             <AddAssignmentButton
@@ -152,21 +155,23 @@ function LessonView({
               lessonTitle={title}
             />
           </div>
-        ) : null}
+        ) : (
+          <LessonHelpButton
+            courseId={courseId}
+            lessonId={lessonId}
+            lessonTitle={title}
+          />
+        )}
       </div>
-      {dueLine ? (
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">
-          {dueLine}
-        </p>
-      ) : null}
-      <p className="mt-2 text-sm">
+      {dueLine ? <p className="mt-2 text-sm text-muted">{dueLine}</p> : null}
+      <p className="mt-2 text-sm text-foreground">
         {lessonProgressLabel(current?.progressPercent ?? null)}
       </p>
 
       <div
         role="tablist"
         aria-label="Lesson sections"
-        className="mt-6 flex gap-2 border-b border-black/10 pb-2 text-sm dark:border-white/10"
+        className="mt-6 flex gap-2 border-b border-border pb-2 text-sm"
       >
         <Link
           role="tab"
@@ -174,8 +179,8 @@ function LessonView({
           href={lessonBase}
           className={
             activeTab === "overview"
-              ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-              : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              ? "rounded-lg bg-accent-soft px-3 py-1.5 font-medium text-accent"
+              : "rounded-lg px-3 py-1.5 text-muted hover:bg-surface-muted hover:text-foreground"
           }
         >
           Overview
@@ -186,8 +191,8 @@ function LessonView({
           href={`${lessonBase}?tab=video`}
           className={
             activeTab === "video"
-              ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-              : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              ? "rounded-lg bg-accent-soft px-3 py-1.5 font-medium text-accent"
+              : "rounded-lg px-3 py-1.5 text-muted hover:bg-surface-muted hover:text-foreground"
           }
         >
           Video
@@ -198,8 +203,8 @@ function LessonView({
           href={`${lessonBase}?tab=notes`}
           className={
             activeTab === "notes"
-              ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-              : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              ? "rounded-lg bg-accent-soft px-3 py-1.5 font-medium text-accent"
+              : "rounded-lg px-3 py-1.5 text-muted hover:bg-surface-muted hover:text-foreground"
           }
         >
           Notes
@@ -240,7 +245,7 @@ function LessonView({
           {overview ? (
             <p className="mt-2 whitespace-pre-wrap text-sm">{overview}</p>
           ) : (
-            <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+            <p className="mt-2 text-sm text-muted">
               No overview yet.
             </p>
           )}

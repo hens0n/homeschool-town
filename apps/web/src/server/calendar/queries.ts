@@ -9,7 +9,10 @@ import {
   lessonSchedules,
   lessons,
 } from "@/db/schema";
-import { lessonIsSkipped } from "@/domain/calendar";
+import {
+  DEFAULT_LESSON_ESTIMATED_MINUTES,
+  lessonIsSkipped,
+} from "@/domain/calendar";
 import {
   householdIdForParent,
   loadUserContext,
@@ -50,6 +53,47 @@ async function skippedByLessonId(
   return map;
 }
 
+async function estimatedMinutesByLessonId(
+  lessonIds: string[],
+  videoDurationByLessonId: Map<string, number | null>,
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (lessonIds.length === 0) return map;
+
+  const assignmentRows = await db
+    .select({
+      lessonId: assignments.lessonId,
+      expectedDurationSeconds: assignments.expectedDurationSeconds,
+    })
+    .from(assignments)
+    .where(inArray(assignments.lessonId, lessonIds));
+
+  const assignmentSecsByLesson = new Map<string, number>();
+  for (const row of assignmentRows) {
+    if (!row.lessonId) continue;
+    const secs = row.expectedDurationSeconds ?? 0;
+    if (secs > 0) {
+      assignmentSecsByLesson.set(
+        row.lessonId,
+        (assignmentSecsByLesson.get(row.lessonId) ?? 0) + secs,
+      );
+    }
+  }
+
+  for (const id of lessonIds) {
+    const videoSecs = videoDurationByLessonId.get(id) ?? 0;
+    const assignSecs = assignmentSecsByLesson.get(id) ?? 0;
+    const totalSecs = videoSecs + assignSecs;
+    map.set(
+      id,
+      totalSecs > 0
+        ? Math.max(5, Math.round(totalSecs / 60))
+        : DEFAULT_LESSON_ESTIMATED_MINUTES,
+    );
+  }
+  return map;
+}
+
 export async function listCalendarLessons(
   parentUserId: string,
   from: string,
@@ -65,6 +109,7 @@ export async function listCalendarLessons(
       title: lessons.title,
       dueDate: lessonSchedules.dueDate,
       dueLabel: lessons.dueLabel,
+      videoDurationSeconds: lessons.videoDurationSeconds,
       courseId: courses.id,
       courseTitle: courses.title,
       courseColor: courses.color,
@@ -112,6 +157,7 @@ export async function listCalendarLessons(
       title: lessons.title,
       dueDate: lessons.dueDate,
       dueLabel: lessons.dueLabel,
+      videoDurationSeconds: lessons.videoDurationSeconds,
       courseId: courses.id,
       courseTitle: courses.title,
       courseColor: courses.color,
@@ -149,7 +195,19 @@ export async function listCalendarLessons(
       ...unmigratedLegacy.map((r) => r.id),
     ]),
   ];
-  const skippedMap = await skippedByLessonId(allLessonIds);
+  const videoDurationMap = new Map<string, number | null>();
+  for (const r of datedScheduled) {
+    videoDurationMap.set(r.id, r.videoDurationSeconds);
+  }
+  for (const r of unmigratedLegacy) {
+    if (!videoDurationMap.has(r.id)) {
+      videoDurationMap.set(r.id, r.videoDurationSeconds);
+    }
+  }
+  const [skippedMap, estimatedMap] = await Promise.all([
+    skippedByLessonId(allLessonIds),
+    estimatedMinutesByLessonId(allLessonIds, videoDurationMap),
+  ]);
 
   return [
     ...datedScheduled.map((row) => ({
@@ -163,6 +221,8 @@ export async function listCalendarLessons(
       dueLabel: row.dueLabel,
       href: `/courses/${row.courseId}/${row.id}`,
       skipped: row.scheduleSkipped || (skippedMap.get(row.id) ?? false),
+      estimatedMinutes:
+        estimatedMap.get(row.id) ?? DEFAULT_LESSON_ESTIMATED_MINUTES,
     })),
     ...unmigratedLegacy.map((row) => ({
       id: row.id,
@@ -175,6 +235,8 @@ export async function listCalendarLessons(
       dueLabel: row.dueLabel,
       href: `/courses/${row.courseId}/${row.id}`,
       skipped: skippedMap.get(row.id) ?? false,
+      estimatedMinutes:
+        estimatedMap.get(row.id) ?? DEFAULT_LESSON_ESTIMATED_MINUTES,
     })),
   ].sort(
     (a, b) =>
@@ -199,6 +261,7 @@ export async function listCalendarLessonsForStudent(
       title: lessons.title,
       dueDate: lessonSchedules.dueDate,
       dueLabel: lessons.dueLabel,
+      videoDurationSeconds: lessons.videoDurationSeconds,
       courseId: courses.id,
       courseTitle: courses.title,
       courseColor: courses.color,
@@ -224,7 +287,14 @@ export async function listCalendarLessonsForStudent(
   const dated = scheduledRows.filter(
     (row): row is typeof row & { dueDate: string } => row.dueDate != null,
   );
-  const skippedMap = await skippedByLessonId(dated.map((row) => row.id));
+  const ids = dated.map((row) => row.id);
+  const videoDurationMap = new Map<string, number | null>(
+    dated.map((row) => [row.id, row.videoDurationSeconds]),
+  );
+  const [skippedMap, estimatedMap] = await Promise.all([
+    skippedByLessonId(ids),
+    estimatedMinutesByLessonId(ids, videoDurationMap),
+  ]);
 
   return dated
     .map((row) => ({
@@ -238,6 +308,8 @@ export async function listCalendarLessonsForStudent(
       dueLabel: row.dueLabel,
       href: `/courses/${row.courseId}/${row.id}`,
       skipped: row.scheduleSkipped || (skippedMap.get(row.id) ?? false),
+      estimatedMinutes:
+        estimatedMap.get(row.id) ?? DEFAULT_LESSON_ESTIMATED_MINUTES,
     }))
     .sort(
       (a, b) =>

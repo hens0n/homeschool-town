@@ -17,6 +17,7 @@ export {
   updateCalendarEventForUser,
 } from "@/server/calendar/events";
 export {
+  dragRescheduleLessonForParent,
   moveLessonDateForParent,
   moveLessonNextDayForParent,
   rescheduleLessonsForParent,

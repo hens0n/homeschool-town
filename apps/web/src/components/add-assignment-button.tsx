@@ -71,7 +71,7 @@ export function AddAssignmentButton({
       <button
         type="button"
         onClick={openDialog}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+        className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
       >
         Add Assignment
       </button>
@@ -83,7 +83,7 @@ export function AddAssignmentButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-lg rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-lg rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Add Assignment
             </h2>
@@ -102,7 +102,7 @@ export function AddAssignmentButton({
                   placeholder="e.g., Chapter 1 Quiz"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -119,14 +119,14 @@ export function AddAssignmentButton({
                   onChange={(e) =>
                     setFlow(e.target.value as AssignmentFlowOption)
                   }
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 >
                   <option value="EcontentTask">Task</option>
                   <option value="OnlineAssessment">Online Assessment</option>
                   <option value="Other">Other</option>
                 </select>
                 {flow === "OnlineAssessment" ? (
-                  <p className="mt-1 text-xs text-black/55 dark:text-white/55">
+                  <p className="mt-1 text-xs text-muted">
                     After saving, you&apos;ll be taken to the question builder to
                     add prompts, choices, and answer keys.
                   </p>
@@ -145,7 +145,7 @@ export function AddAssignmentButton({
                     id="add-assignment-category"
                     value={weightCategory}
                     onChange={(e) => setWeightCategory(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     <option value="">Auto (match from title)</option>
                     {weightCategories.map((cat) => (
@@ -158,7 +158,7 @@ export function AddAssignmentButton({
               ) : null}
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {error}
                 </p>
               ) : null}
@@ -167,7 +167,7 @@ export function AddAssignmentButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                 >
                   Cancel
                 </button>

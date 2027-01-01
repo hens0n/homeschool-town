@@ -95,14 +95,14 @@ export function CourseEnrollmentsSection({
   return (
     <section
       aria-label="Student Enrollments"
-      className="mt-6 rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="mt-6 rounded-lg border border-border p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight">
             Student Enrollments
           </h2>
-          <p className="text-xs text-black/60 dark:text-white/60">
+          <p className="text-xs text-muted">
             Assign this course to a student for a school year, then schedule
             lesson dates for that student.
           </p>
@@ -117,13 +117,13 @@ export function CourseEnrollmentsSection({
       </div>
 
       {enrollments.length === 0 ? (
-        <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-3 text-sm text-muted">
           Not assigned to any students yet. Add your lessons, then click{" "}
           <strong>Assign to Student</strong> to enroll a student for a school
           year and schedule dates.
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-black/10 text-sm dark:divide-white/10">
+        <ul className="mt-4 divide-y divide-border text-sm">
           {enrollments.map((enrollment) => (
             <li
               key={enrollment.id}
@@ -131,7 +131,7 @@ export function CourseEnrollmentsSection({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{enrollment.studentName}</span>
-                <span className="text-black/60 dark:text-white/60">
+                <span className="text-muted">
                   · {enrollment.schoolYearName}
                 </span>
                 {enrollment.status !== "active" ? (
@@ -143,7 +143,7 @@ export function CourseEnrollmentsSection({
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={`/courses/planner/${courseId}?enrollmentId=${enrollment.id}`}
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className="font-medium text-accent hover:underline"
                 >
                   Schedule Dates
                 </Link>
@@ -152,7 +152,7 @@ export function CourseEnrollmentsSection({
                     type="button"
                     disabled={isPending}
                     onClick={() => handleStatus(enrollment.id, "completed")}
-                    className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+                    className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
                   >
                     Mark Complete
                   </button>
@@ -161,7 +161,7 @@ export function CourseEnrollmentsSection({
                     type="button"
                     disabled={isPending}
                     onClick={() => handleStatus(enrollment.id, "active")}
-                    className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+                    className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
                   >
                     Reactivate
                   </button>
@@ -187,13 +187,13 @@ export function CourseEnrollmentsSection({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Assign Course to Student
             </h2>
             {!canAssign ? (
               <div className="mt-4 space-y-4 text-sm">
-                <p className="text-black/70 dark:text-white/70">
+                <p className="text-muted">
                   {students.length === 0
                     ? "Add a student in Profile before assigning a course."
                     : "Create a school year in Profile before assigning a course."}
@@ -202,7 +202,7 @@ export function CourseEnrollmentsSection({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium dark:border-white/20"
+                    className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium"
                   >
                     Close
                   </button>
@@ -228,7 +228,7 @@ export function CourseEnrollmentsSection({
                     required
                     value={studentUserId}
                     onChange={(e) => setStudentUserId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {students.map((student) => (
                       <option key={student.id} value={student.id}>
@@ -250,7 +250,7 @@ export function CourseEnrollmentsSection({
                     required
                     value={schoolYearId}
                     onChange={(e) => setSchoolYearId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {schoolYears.map((sy) => (
                       <option key={sy.id} value={sy.id}>
@@ -262,7 +262,7 @@ export function CourseEnrollmentsSection({
                 </div>
 
                 {error ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">
+                  <p className="text-sm text-danger">
                     {error}
                   </p>
                 ) : null}
@@ -271,7 +271,7 @@ export function CourseEnrollmentsSection({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                    className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                   >
                     Cancel
                   </button>

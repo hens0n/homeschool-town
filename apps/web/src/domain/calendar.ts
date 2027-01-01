@@ -166,3 +166,63 @@ export function lessonIsSkipped(
     statuses.length > 0 && statuses.every((row) => row.status === "Skipped")
   );
 }
+
+export type DayWorkloadLevel = "empty" | "light" | "balanced" | "heavy";
+
+export type DayWorkloadSummary = {
+  totalMinutes: number;
+  label: string;
+  level: DayWorkloadLevel;
+  percent: number;
+};
+
+export const DEFAULT_LESSON_ESTIMATED_MINUTES = 35;
+
+export function formatDurationMinutes(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes));
+  const hrs = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hrs === 0) return `${mins}m`;
+  if (mins === 0) return `${hrs}h`;
+  return `${hrs}h ${mins}m`;
+}
+
+export function computeDayWorkload(
+  chips: ReadonlyArray<{ estimatedMinutes?: number | null; skipped?: boolean }>,
+  dailyTargetMinutes: number = 210,
+): DayWorkloadSummary {
+  const totalMinutes = chips.reduce((sum, chip) => {
+    if (chip.skipped) return sum;
+    const mins =
+      typeof chip.estimatedMinutes === "number" && chip.estimatedMinutes > 0
+        ? chip.estimatedMinutes
+        : DEFAULT_LESSON_ESTIMATED_MINUTES;
+    return sum + mins;
+  }, 0);
+
+  if (totalMinutes === 0) {
+    return { totalMinutes: 0, label: "0m", level: "empty", percent: 0 };
+  }
+
+  const safeTarget = Math.max(60, dailyTargetMinutes);
+  const percent = Math.min(100, Math.round((totalMinutes / safeTarget) * 100));
+  const level: DayWorkloadLevel =
+    totalMinutes > safeTarget * 1.15
+      ? "heavy"
+      : totalMinutes >= safeTarget * 0.5
+        ? "balanced"
+        : "light";
+
+  return {
+    totalMinutes,
+    label: formatDurationMinutes(totalMinutes),
+    level,
+    percent,
+  };
+}
+
+export function diffISODays(fromISO: string, toISO: string): number {
+  const from = parseISODate(fromISO);
+  const to = parseISODate(toISO);
+  return Math.round((to.getTime() - from.getTime()) / 86_400_000);
+}

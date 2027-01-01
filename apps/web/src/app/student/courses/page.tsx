@@ -47,7 +47,7 @@ export default async function StudentCoursesPage({ searchParams }: Props) {
             {lateOnly ? (
               <Link
                 href="/student/courses"
-                className="rounded-md border border-black/15 px-3 py-1.5 font-medium hover:bg-black/5 dark:border-white/20"
+                className="rounded-md border border-border-strong px-3 py-1.5 font-medium hover:bg-surface-muted"
               >
                 Show All Courses
               </Link>

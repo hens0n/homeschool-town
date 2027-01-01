@@ -134,7 +134,7 @@ export function GradeSettingsButton({
       <button
         type="button"
         onClick={openDialog}
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Grade Settings
       </button>
@@ -146,7 +146,7 @@ export function GradeSettingsButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Grade Settings
             </h2>
@@ -165,7 +165,7 @@ export function GradeSettingsButton({
                     onChange={(e) =>
                       setGradeScale(e.target.value as "10-point" | "7-point")
                     }
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {COURSE_GRADE_SCALES.map((scale) => (
                       <option key={scale.value} value={scale.value}>
@@ -190,7 +190,7 @@ export function GradeSettingsButton({
                     required
                     value={credits}
                     onChange={(e) => setCredits(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   />
                 </div>
               </div>
@@ -208,7 +208,7 @@ export function GradeSettingsButton({
                   onChange={(e) =>
                     setGradeDisplay(e.target.value as GradeDisplayMode)
                   }
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 >
                   {GRADE_DISPLAY_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -231,14 +231,14 @@ export function GradeSettingsButton({
 
               {useGradeWeights ? (
                 <div className="space-y-2.5">
-                  <div className="grid grid-cols-[1fr_7.5rem_auto] items-center gap-2 text-xs font-medium text-black/70 dark:text-white/70">
+                  <div className="grid grid-cols-[1fr_7.5rem_auto] items-center gap-2 text-xs font-medium text-muted">
                     <span>Weight Category</span>
                     <span>Weight Value</span>
                     <span
                       className={
                         Math.round(totalWeight) === 100
                           ? "text-emerald-700 dark:text-emerald-400"
-                          : "text-red-600 dark:text-red-400"
+                          : "text-danger"
                       }
                     >
                       {Math.round(totalWeight)}%
@@ -259,7 +259,7 @@ export function GradeSettingsButton({
                         onChange={(e) =>
                           updateCategory(cat.id, "name", e.target.value)
                         }
-                        className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                        className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                       />
                       <div className="flex items-center gap-1.5">
                         <input
@@ -272,9 +272,9 @@ export function GradeSettingsButton({
                           onChange={(e) =>
                             updateCategory(cat.id, "weight", e.target.value)
                           }
-                          className="w-full rounded-md border border-black/15 bg-background px-2.5 py-1.5 text-sm dark:border-white/20"
+                          className="w-full rounded-md border border-border-strong bg-background px-2.5 py-1.5 text-sm"
                         />
-                        <span className="text-sm text-black/60 dark:text-white/60">
+                        <span className="text-sm text-muted">
                           %
                         </span>
                       </div>
@@ -283,7 +283,7 @@ export function GradeSettingsButton({
                         onClick={() => removeCategory(cat.id)}
                         disabled={categories.length <= 1}
                         aria-label={`Remove ${cat.name.trim() || `Category ${index + 1}`}`}
-                        className="rounded px-1.5 py-1 text-xs text-black/50 hover:bg-black/5 hover:text-foreground disabled:opacity-30 dark:text-white/50 dark:hover:bg-white/10"
+                        className="rounded px-1.5 py-1 text-xs text-muted hover:bg-surface-muted hover:text-foreground disabled:opacity-30"
                       >
                         ✕
                       </button>
@@ -293,7 +293,7 @@ export function GradeSettingsButton({
                   <button
                     type="button"
                     onClick={addCategory}
-                    className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    className="text-xs font-medium text-accent hover:underline"
                   >
                     + Add Category
                   </button>
@@ -301,7 +301,7 @@ export function GradeSettingsButton({
               ) : null}
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {error}
                 </p>
               ) : null}
@@ -310,7 +310,7 @@ export function GradeSettingsButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                 >
                   Cancel
                 </button>

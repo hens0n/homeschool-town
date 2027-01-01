@@ -154,21 +154,21 @@ export function NotesWorkspace({
           placeholder="Search Notes"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-64 rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+          className="w-64 rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
         />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {showPrint ? (
             <>
               <a
                 href={exportHref}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Export Notes
               </a>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Print
               </button>
@@ -188,7 +188,7 @@ export function NotesWorkspace({
         <aside className="space-y-6">
           {!fixedCourseId ? (
             <section aria-label="Course filter">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-black/50 dark:text-white/50">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Courses
               </h2>
               <ul className="mt-2 space-y-1 text-sm">
@@ -199,8 +199,8 @@ export function NotesWorkspace({
                     aria-pressed={selectedCourseId === null}
                     className={
                       selectedCourseId === null
-                        ? "w-full rounded-md bg-black/5 px-2.5 py-1.5 text-left font-medium dark:bg-white/10"
-                        : "w-full rounded-md px-2.5 py-1.5 text-left text-black/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                        ? "w-full rounded-md bg-surface-muted px-2.5 py-1.5 text-left font-medium "
+                        : "w-full rounded-md px-2.5 py-1.5 text-left text-muted hover:bg-surface-muted  "
                     }
                   >
                     All Notes
@@ -214,8 +214,8 @@ export function NotesWorkspace({
                       aria-pressed={selectedCourseId === course.id}
                       className={
                         selectedCourseId === course.id
-                          ? "w-full rounded-md bg-black/5 px-2.5 py-1.5 text-left font-medium dark:bg-white/10"
-                          : "w-full rounded-md px-2.5 py-1.5 text-left text-black/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
+                          ? "w-full rounded-md bg-surface-muted px-2.5 py-1.5 text-left font-medium "
+                          : "w-full rounded-md px-2.5 py-1.5 text-left text-muted hover:bg-surface-muted  "
                       }
                     >
                       {course.title}
@@ -228,7 +228,7 @@ export function NotesWorkspace({
 
           <section aria-label="Tags">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-black/50 dark:text-white/50">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Tags
               </h2>
               <button
@@ -237,7 +237,7 @@ export function NotesWorkspace({
                   setShowTagInput((prev) => !prev);
                   setTagError(null);
                 }}
-                className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                className="text-xs font-medium text-accent hover:underline"
               >
                 Add
               </button>
@@ -251,7 +251,7 @@ export function NotesWorkspace({
                   placeholder="Tag name"
                   value={newTagName}
                   onChange={(e) => setNewTagName(e.target.value)}
-                  className="min-w-0 flex-1 rounded-md border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                  className="min-w-0 flex-1 rounded-md border border-border-strong bg-background px-2 py-1 text-xs"
                 />
                 <button
                   type="submit"
@@ -263,13 +263,13 @@ export function NotesWorkspace({
               </form>
             ) : null}
             {tagError ? (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+              <p className="mt-1 text-xs text-danger">
                 {tagError}
               </p>
             ) : null}
 
             {tags.length === 0 ? (
-              <p className="mt-2 text-xs text-black/50 dark:text-white/50">
+              <p className="mt-2 text-xs text-muted">
                 No tags yet
               </p>
             ) : (
@@ -287,7 +287,7 @@ export function NotesWorkspace({
                       className={
                         active
                           ? "rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background"
-                          : "rounded-full border border-black/15 px-2.5 py-0.5 text-xs text-black/70 hover:bg-black/5 dark:border-white/20 dark:text-white/70 dark:hover:bg-white/10"
+                          : "rounded-full border border-border-strong px-2.5 py-0.5 text-xs text-muted hover:bg-surface-muted   "
                       }
                     >
                       {tag.name}
@@ -310,7 +310,7 @@ export function NotesWorkspace({
             </div>
           ) : null}
           {visibleNotes.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-black/15 px-6 py-10 text-center text-sm text-black/60 dark:border-white/15 dark:text-white/60">
+            <p className="rounded-lg border border-dashed border-border-strong px-6 py-10 text-center text-sm text-muted">
               {emptyNotesMessage()}
             </p>
           ) : (
@@ -318,7 +318,7 @@ export function NotesWorkspace({
               {visibleNotes.map((note) => (
                 <li
                   key={note.id}
-                  className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+                  className="rounded-lg border border-border p-4"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -331,7 +331,7 @@ export function NotesWorkspace({
                         ) : null}
                       </div>
                       {note.courseTitle || note.lessonTitle ? (
-                        <p className="mt-0.5 text-xs text-black/60 dark:text-white/60">
+                        <p className="mt-0.5 text-xs text-muted">
                           {[note.courseTitle, note.lessonTitle]
                             .filter(Boolean)
                             .join(" · ")}
@@ -352,7 +352,7 @@ export function NotesWorkspace({
                               router.refresh();
                             });
                           }}
-                          className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+                          className="text-xs font-medium text-accent hover:underline disabled:opacity-50"
                         >
                           Mark Alert Read
                         </button>
@@ -377,7 +377,7 @@ export function NotesWorkspace({
                       {note.tags.map((tag) => (
                         <span
                           key={tag.id}
-                          className="rounded-full bg-black/5 px-2 py-0.5 text-xs text-black/70 dark:bg-white/10 dark:text-white/70"
+                          className="rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
                         >
                           {tag.name}
                         </span>
@@ -398,7 +398,7 @@ export function NotesWorkspace({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-lg rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-lg rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Add New Note
             </h2>
@@ -416,7 +416,7 @@ export function NotesWorkspace({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -432,7 +432,7 @@ export function NotesWorkspace({
                   rows={4}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -451,7 +451,7 @@ export function NotesWorkspace({
                       setFormCourseId(e.target.value);
                       setFormLessonId("");
                     }}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     <option value="">No course</option>
                     {courses.map((course) => (
@@ -475,7 +475,7 @@ export function NotesWorkspace({
                     id="note-lesson"
                     value={formLessonId}
                     onChange={(e) => setFormLessonId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     <option value="">No lesson</option>
                     {activeFormCourse.lessons.map((lesson) => (
@@ -518,7 +518,7 @@ export function NotesWorkspace({
               </label>
 
               {formError ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {formError}
                 </p>
               ) : null}
@@ -527,7 +527,7 @@ export function NotesWorkspace({
                 <button
                   type="button"
                   onClick={() => setDialogOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                 >
                   Cancel
                 </button>

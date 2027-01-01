@@ -79,7 +79,7 @@ export function SetupWizard({
             className={
               step === item.num
                 ? "rounded-full bg-foreground px-3 py-1 text-background"
-                : "rounded-full border border-black/15 px-3 py-1 text-black/60 dark:border-white/20 dark:text-white/60"
+                : "rounded-full border border-border-strong px-3 py-1 text-muted  "
             }
           >
             {item.label}
@@ -89,7 +89,7 @@ export function SetupWizard({
 
       <form
         onSubmit={handleFinish}
-        className="rounded-lg border border-black/10 p-6 dark:border-white/15"
+        className="rounded-lg border border-border p-6"
       >
         {step === 1 ? (
           <div className="space-y-4">
@@ -107,7 +107,7 @@ export function SetupWizard({
                 required
                 value={householdName}
                 onChange={(e) => setHouseholdName(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
             </div>
             <div>
@@ -123,7 +123,7 @@ export function SetupWizard({
                 value={schoolYearLabel}
                 onChange={(e) => setSchoolYearLabel(e.target.value)}
                 placeholder="e.g. 2026–2027"
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
             </div>
           </div>
@@ -133,11 +133,11 @@ export function SetupWizard({
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">Review Household Students</h2>
             {students.length === 0 ? (
-              <p className="text-sm text-black/60 dark:text-white/60">
+              <p className="text-sm text-muted">
                 No students added yet. You can add students from{" "}
                 <Link
                   href="/profile"
-                  className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className="font-medium text-accent hover:underline"
                 >
                   Profile
                 </Link>
@@ -170,7 +170,7 @@ export function SetupWizard({
                   onChange={(e) =>
                     setFontSize(e.target.value as UserSettingsDto["fontSize"])
                   }
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 >
                   <option value="small">Small</option>
                   <option value="medium">Medium</option>
@@ -192,7 +192,7 @@ export function SetupWizard({
                       e.target.value as UserSettingsDto["colorTheme"],
                     )
                   }
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 >
                   {THEME_OPTIONS.map((theme) => (
                     <option key={theme.id} value={theme.id}>
@@ -217,7 +217,7 @@ export function SetupWizard({
         ) : null}
 
         {error ? (
-          <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="mt-4 text-sm text-danger">
             {error}
           </p>
         ) : null}
@@ -227,14 +227,14 @@ export function SetupWizard({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20"
+              className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
             >
               Previous
             </button>
           ) : (
             <Link
               href="/dashboard"
-              className="text-sm text-black/60 hover:underline dark:text-white/60"
+              className="text-sm text-muted hover:underline"
             >
               Skip for now
             </Link>

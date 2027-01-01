@@ -63,3 +63,27 @@ export function distributePointsAcrossQuestions(
     };
   });
 }
+
+export const QUICK_FEEDBACK_CHIPS = [
+  "Great work!",
+  "Show your steps",
+  "Check units",
+  "Nice explanation",
+  "Review lesson notes",
+] as const;
+
+export function quickScorePresets(
+  pointsPossible: number,
+): Array<{ label: string; value: number }> {
+  const max = Math.max(0, pointsPossible);
+  if (max === 0) return [{ label: "0", value: 0 }];
+  const half = Math.round((max / 2) * 2) / 2;
+  const presets: Array<{ label: string; value: number }> = [
+    { label: "0", value: 0 },
+  ];
+  if (half > 0 && half < max) {
+    presets.push({ label: `${half}`, value: half });
+  }
+  presets.push({ label: `${max} Full`, value: max });
+  return presets;
+}

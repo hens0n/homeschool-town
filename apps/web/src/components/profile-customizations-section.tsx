@@ -161,7 +161,7 @@ export function ProfileCustomizationsSection({
                     </span>
                   </span>
                   <span
-                    className="flex h-11 flex-col justify-between rounded-lg border border-black/10 p-2"
+                    className="flex h-11 flex-col justify-between rounded-lg border border-border p-2"
                     style={{ backgroundColor: theme.swatches.background }}
                   >
                     <span className="flex items-center gap-1.5">

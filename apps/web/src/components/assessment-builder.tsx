@@ -168,7 +168,7 @@ export function AssessmentBuilder({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-black/10 bg-black/[0.02] p-4 text-sm dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-black/[0.02] p-4 text-sm dark:bg-white/[0.04]">
         <div className="flex flex-wrap items-center gap-3">
           <span
             className={
@@ -179,14 +179,14 @@ export function AssessmentBuilder({
           >
             {isReady ? "Ready for Students" : "Draft — No Questions"}
           </span>
-          <span className="text-black/70 dark:text-white/70">
+          <span className="text-muted">
             {assessment.questions.length}{" "}
             {assessment.questions.length === 1 ? "question" : "questions"} ·{" "}
             {totalPoints} {totalPoints === 1 ? "point" : "points"}
           </span>
         </div>
         {!isReady ? (
-          <p className="text-xs text-black/60 dark:text-white/60">
+          <p className="text-xs text-muted">
             Add at least one question before this assessment appears to
             students.
           </p>
@@ -196,13 +196,13 @@ export function AssessmentBuilder({
       {statusMessage ? (
         <p
           role="status"
-          className="text-sm text-green-700 dark:text-green-400"
+          className="text-sm text-success"
         >
           {statusMessage}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -210,7 +210,7 @@ export function AssessmentBuilder({
       <section aria-label="Assessment questions">
         <h2 className="text-lg font-semibold tracking-tight">Questions</h2>
         {assessment.questions.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-black/15 p-6 text-center text-sm text-black/60 dark:border-white/20 dark:text-white/60">
+          <div className="mt-3 rounded-lg border border-dashed border-border-strong p-6 text-center text-sm text-muted">
             No questions yet. Use the form below to add your first question.
           </div>
         ) : (
@@ -218,7 +218,7 @@ export function AssessmentBuilder({
             {assessment.questions.map((q, index) => (
               <li
                 key={q.id}
-                className="rounded-lg border border-black/10 p-4 text-sm dark:border-white/15"
+                className="rounded-lg border border-border p-4 text-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-2">
@@ -226,17 +226,17 @@ export function AssessmentBuilder({
                       <span className="font-semibold">
                         Question {index + 1}
                       </span>
-                      <span className="rounded bg-black/5 px-2 py-0.5 text-xs text-black/70 dark:bg-white/10 dark:text-white/70">
+                      <span className="rounded bg-surface-muted px-2 py-0.5 text-xs text-muted">
                         {q.choices ? "Multiple Choice" : "Short Answer"}
                       </span>
-                      <span className="text-xs text-black/60 dark:text-white/60">
+                      <span className="text-xs text-muted">
                         {q.pointsPossible}{" "}
                         {q.pointsPossible === 1 ? "pt" : "pts"}
                       </span>
                     </div>
                     <p className="whitespace-pre-wrap">{q.prompt}</p>
                     {q.choices ? (
-                      <ul className="space-y-1 pl-4 text-xs text-black/75 dark:text-white/75">
+                      <ul className="space-y-1 pl-4 text-xs text-foreground/80">
                         {q.choices.map((choice) => {
                           const isCorrect = choice === q.correctAnswer;
                           return (
@@ -255,7 +255,7 @@ export function AssessmentBuilder({
                         })}
                       </ul>
                     ) : (
-                      <p className="text-xs text-black/60 dark:text-white/60">
+                      <p className="text-xs text-muted">
                         Correct answer:{" "}
                         <span className="font-medium text-emerald-700 dark:text-emerald-400">
                           {q.correctAnswer}
@@ -270,7 +270,7 @@ export function AssessmentBuilder({
                       disabled={isPending || index === 0}
                       onClick={() => handleMove(q.id, "up")}
                       aria-label={`Move question ${index + 1} up`}
-                      className="rounded border border-black/15 px-2 py-1 text-xs hover:bg-black/5 disabled:opacity-40 dark:border-white/20 dark:hover:bg-white/10"
+                      className="rounded border border-border-strong px-2 py-1 text-xs hover:bg-surface-muted disabled:opacity-40"
                     >
                       Up
                     </button>
@@ -281,7 +281,7 @@ export function AssessmentBuilder({
                       }
                       onClick={() => handleMove(q.id, "down")}
                       aria-label={`Move question ${index + 1} down`}
-                      className="rounded border border-black/15 px-2 py-1 text-xs hover:bg-black/5 disabled:opacity-40 dark:border-white/20 dark:hover:bg-white/10"
+                      className="rounded border border-border-strong px-2 py-1 text-xs hover:bg-surface-muted disabled:opacity-40"
                     >
                       Down
                     </button>
@@ -289,7 +289,7 @@ export function AssessmentBuilder({
                       type="button"
                       disabled={isPending}
                       onClick={() => startEdit(q)}
-                      className="rounded border border-black/15 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-black/5 disabled:opacity-40 dark:border-white/20 dark:text-blue-400 dark:hover:bg-white/10"
+                      className="rounded border border-border-strong px-2.5 py-1 text-xs font-medium text-accent hover:bg-surface-muted disabled:opacity-40"
                     >
                       Edit
                     </button>
@@ -316,7 +316,7 @@ export function AssessmentBuilder({
 
       <section
         aria-label={editingId ? "Edit question" : "Add question"}
-        className="rounded-lg border border-black/10 p-5 dark:border-white/15"
+        className="rounded-lg border border-border p-5"
       >
         <h2 className="text-lg font-semibold tracking-tight">
           {editingId ? "Edit Question" : "Add Question"}
@@ -338,7 +338,7 @@ export function AssessmentBuilder({
                   setQuestionType(nextType);
                   setCorrectAnswer("");
                 }}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               >
                 <option value="short_answer">Short Answer</option>
                 <option value="multiple_choice">Multiple Choice</option>
@@ -359,7 +359,7 @@ export function AssessmentBuilder({
                 step={0.5}
                 value={points}
                 onChange={(e) => setPoints(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
             </div>
           </div>
@@ -377,7 +377,7 @@ export function AssessmentBuilder({
               value={prompt}
               placeholder="e.g., Which organelle is known as the powerhouse of the cell?"
               onChange={(e) => setPrompt(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-2 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-2 text-sm"
             />
           </div>
 
@@ -406,13 +406,13 @@ export function AssessmentBuilder({
                       value={choice}
                       placeholder={`Choice ${idx + 1}`}
                       onChange={(e) => handleChoiceChange(idx, e.target.value)}
-                      className="flex-1 rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="flex-1 rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     />
                     {choices.length > 2 ? (
                       <button
                         type="button"
                         onClick={() => handleRemoveChoice(idx)}
-                        className="rounded border border-black/15 px-2.5 py-1 text-xs hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                        className="rounded border border-border-strong px-2.5 py-1 text-xs hover:bg-surface-muted"
                       >
                         Remove
                       </button>
@@ -424,7 +424,7 @@ export function AssessmentBuilder({
                 <button
                   type="button"
                   onClick={() => setChoices((prev) => [...prev, ""])}
-                  className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs font-medium text-accent hover:underline"
                 >
                   + Add Choice
                 </button>
@@ -444,9 +444,9 @@ export function AssessmentBuilder({
                 value={correctAnswer}
                 placeholder="e.g., Mitochondria"
                 onChange={(e) => setCorrectAnswer(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
-              <p className="mt-1 text-xs text-black/55 dark:text-white/55">
+              <p className="mt-1 text-xs text-muted">
                 Auto-grading ignores leading/trailing spaces and letter case.
               </p>
             </div>
@@ -457,7 +457,7 @@ export function AssessmentBuilder({
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Cancel Edit
               </button>

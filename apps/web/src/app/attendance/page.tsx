@@ -45,6 +45,7 @@ export default async function AttendancePage({ searchParams }: Props) {
           records={data.records}
           summary={data.summary}
           suggestedMinutesByStudent={data.suggestedMinutesByStudent}
+          loggedTodayByStudent={data.loggedTodayByStudent}
           exportHref={exportHref}
         />
       </div>

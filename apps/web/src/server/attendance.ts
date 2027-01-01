@@ -4,10 +4,14 @@ import {
   assignmentTakings,
   assignments,
   attendanceRecords,
+  households,
   lessonVideoProgress,
   lessons,
+  readingLogs,
+  studySessions,
 } from "@/db/schema";
 import {
+  DEFAULT_ANNUAL_INSTRUCTIONAL_HOURS_TARGET,
   DEFAULT_ANNUAL_SCHOOL_DAYS_TARGET,
   isAttendanceStatus,
   summarizeAttendance,
@@ -33,6 +37,10 @@ export type AttendanceWorkspaceData = {
   records: AttendanceRecordDto[];
   summary: AttendanceSummary;
   suggestedMinutesByStudent: Record<string, number>;
+  loggedTodayByStudent: Record<
+    string,
+    { status: AttendanceStatus; instructionalMinutes: number }
+  >;
 };
 
 export async function getAttendanceWorkspaceData(
@@ -42,18 +50,40 @@ export async function getAttendanceWorkspaceData(
     from?: string;
     to?: string;
     targetDays?: number;
+    targetHours?: number;
   } = {},
 ): Promise<AttendanceWorkspaceData> {
   const householdId = await householdIdForParent(parentUserId);
   if (!householdId) {
     return {
       records: [],
-      summary: summarizeAttendance([], options.targetDays),
+      summary: summarizeAttendance([], options.targetDays, options.targetHours),
       suggestedMinutesByStudent: {},
+      loggedTodayByStudent: {},
     };
   }
 
-  const students = await listHouseholdStudents(parentUserId);
+  const [householdRows, students] = await Promise.all([
+    db
+      .select({
+        attendanceTargetDays: households.attendanceTargetDays,
+        attendanceTargetHours: households.attendanceTargetHours,
+      })
+      .from(households)
+      .where(eq(households.id, householdId))
+      .limit(1),
+    listHouseholdStudents(parentUserId),
+  ]);
+
+  const effectiveTargetDays =
+    options.targetDays ??
+    householdRows[0]?.attendanceTargetDays ??
+    DEFAULT_ANNUAL_SCHOOL_DAYS_TARGET;
+  const effectiveTargetHours =
+    options.targetHours ??
+    householdRows[0]?.attendanceTargetHours ??
+    DEFAULT_ANNUAL_INSTRUCTIONAL_HOURS_TARGET;
+
   const studentNameById = new Map(students.map((s) => [s.id, s.name]));
   const studentIds = options.studentId
     ? [options.studentId]
@@ -71,43 +101,72 @@ export async function getAttendanceWorkspaceData(
   }
 
   const todayISO = formatISODate(new Date());
-  const [rows, completedTakings, videoRows] = await Promise.all([
-    db
-      .select()
-      .from(attendanceRecords)
-      .where(and(...conditions))
-      .orderBy(desc(attendanceRecords.recordDate)),
-    studentIds.length > 0
-      ? db
-          .select({
-            studentUserId: assignmentTakings.studentUserId,
-            expectedDurationSeconds: assignments.expectedDurationSeconds,
-            videoDurationSeconds: lessons.videoDurationSeconds,
-          })
-          .from(assignmentTakings)
-          .innerJoin(
-            assignments,
-            eq(assignmentTakings.assignmentId, assignments.id),
-          )
-          .leftJoin(lessons, eq(assignments.lessonId, lessons.id))
-          .where(
-            and(
-              inArray(assignmentTakings.studentUserId, studentIds),
-              eq(assignmentTakings.completedDate, todayISO),
-            ),
-          )
-      : Promise.resolve([]),
-    studentIds.length > 0
-      ? db
-          .select({
-            studentUserId: lessonVideoProgress.studentUserId,
-            watchSeconds: lessonVideoProgress.watchSeconds,
-            updatedAt: lessonVideoProgress.updatedAt,
-          })
-          .from(lessonVideoProgress)
-          .where(inArray(lessonVideoProgress.studentUserId, studentIds))
-      : Promise.resolve([]),
-  ]);
+  const [rows, completedTakings, videoRows, todayStudyRows, todayReadingRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(attendanceRecords)
+        .where(and(...conditions))
+        .orderBy(desc(attendanceRecords.recordDate)),
+      studentIds.length > 0
+        ? db
+            .select({
+              studentUserId: assignmentTakings.studentUserId,
+              expectedDurationSeconds: assignments.expectedDurationSeconds,
+              videoDurationSeconds: lessons.videoDurationSeconds,
+            })
+            .from(assignmentTakings)
+            .innerJoin(
+              assignments,
+              eq(assignmentTakings.assignmentId, assignments.id),
+            )
+            .leftJoin(lessons, eq(assignments.lessonId, lessons.id))
+            .where(
+              and(
+                inArray(assignmentTakings.studentUserId, studentIds),
+                eq(assignmentTakings.completedDate, todayISO),
+              ),
+            )
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? db
+            .select({
+              studentUserId: lessonVideoProgress.studentUserId,
+              watchSeconds: lessonVideoProgress.watchSeconds,
+              updatedAt: lessonVideoProgress.updatedAt,
+            })
+            .from(lessonVideoProgress)
+            .where(inArray(lessonVideoProgress.studentUserId, studentIds))
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? db
+            .select({
+              studentUserId: studySessions.studentUserId,
+              durationMinutes: studySessions.durationMinutes,
+            })
+            .from(studySessions)
+            .where(
+              and(
+                inArray(studySessions.studentUserId, studentIds),
+                eq(studySessions.sessionDate, todayISO),
+              ),
+            )
+        : Promise.resolve([]),
+      studentIds.length > 0
+        ? db
+            .select({
+              studentUserId: readingLogs.studentUserId,
+              minutesRead: readingLogs.minutesRead,
+            })
+            .from(readingLogs)
+            .where(
+              and(
+                inArray(readingLogs.studentUserId, studentIds),
+                eq(readingLogs.dateFinished, todayISO),
+              ),
+            )
+        : Promise.resolve([]),
+    ]);
 
   const records: AttendanceRecordDto[] = rows.map((row) => ({
     id: row.id,
@@ -118,6 +177,19 @@ export async function getAttendanceWorkspaceData(
     instructionalMinutes: row.instructionalMinutes,
     notes: row.notes,
   }));
+
+  const loggedTodayByStudent: Record<
+    string,
+    { status: AttendanceStatus; instructionalMinutes: number }
+  > = {};
+  for (const r of records) {
+    if (r.recordDate === todayISO) {
+      loggedTodayByStudent[r.studentUserId] = {
+        status: r.status,
+        instructionalMinutes: r.instructionalMinutes,
+      };
+    }
+  }
 
   const suggestedSeconds = new Map<string, number>();
   for (const t of completedTakings) {
@@ -135,6 +207,18 @@ export async function getAttendanceWorkspaceData(
       );
     }
   }
+  for (const s of todayStudyRows) {
+    suggestedSeconds.set(
+      s.studentUserId,
+      (suggestedSeconds.get(s.studentUserId) ?? 0) + s.durationMinutes * 60,
+    );
+  }
+  for (const r of todayReadingRows) {
+    suggestedSeconds.set(
+      r.studentUserId,
+      (suggestedSeconds.get(r.studentUserId) ?? 0) + r.minutesRead * 60,
+    );
+  }
 
   const suggestedMinutesByStudent: Record<string, number> = {};
   for (const [sid, secs] of suggestedSeconds.entries()) {
@@ -145,9 +229,11 @@ export async function getAttendanceWorkspaceData(
     records,
     summary: summarizeAttendance(
       records,
-      options.targetDays ?? DEFAULT_ANNUAL_SCHOOL_DAYS_TARGET,
+      effectiveTargetDays,
+      effectiveTargetHours,
     ),
     suggestedMinutesByStudent,
+    loggedTodayByStudent,
   };
 }
 

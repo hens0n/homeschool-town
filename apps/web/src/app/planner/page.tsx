@@ -28,7 +28,7 @@ export default async function HighSchoolPlannerPage({ searchParams }: Props) {
           <h1 className="text-2xl font-semibold tracking-tight">
             High School Planner
           </h1>
-          <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+          <p className="mt-1 text-sm text-muted">
             Plan 4-year graduation credits, customize subject requirements from Alabama’s standard, manage your course pool, and track milestones per student.
           </p>
         </div>

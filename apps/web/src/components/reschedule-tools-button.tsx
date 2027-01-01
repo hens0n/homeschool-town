@@ -139,7 +139,7 @@ export function RescheduleToolsButton({
                 <button
                   type="button"
                   onClick={() => selectTool("hub")}
-                  className="text-xs font-medium text-black/60 hover:text-foreground dark:text-white/60"
+                  className="text-xs font-medium text-muted hover:text-foreground"
                 >
                   Back to Tools
                 </button>

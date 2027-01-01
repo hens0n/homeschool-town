@@ -32,14 +32,14 @@ export function TranscriptActivitiesSections({
   }
 
   return (
-    <div className="mt-6 space-y-6 border-t border-black/10 pt-5 dark:border-white/15">
+    <div className="mt-6 space-y-6 border-t border-border pt-5">
       {hasService ? (
         <section className="break-inside-avoid">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/10 pb-1.5 dark:border-white/15">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-black/70 dark:text-white/70">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-1.5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
               Community Service
             </h2>
-            <div className="flex flex-wrap gap-4 text-xs text-black/60 dark:text-white/60">
+            <div className="flex flex-wrap gap-4 text-xs text-muted">
               <span className="tabular-nums">
                 Total:{" "}
                 <strong className="text-foreground">
@@ -56,7 +56,7 @@ export function TranscriptActivitiesSections({
           </div>
           <table className="mt-2 w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-left text-xs text-black/60 dark:border-white/15 dark:text-white/60">
+              <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-4 font-medium">Activity &amp; Organization</th>
                 <th className="py-1.5 pr-4 font-medium">Role</th>
                 <th className="py-1.5 pr-4 font-medium">Grades</th>
@@ -68,12 +68,12 @@ export function TranscriptActivitiesSections({
               {activitiesSummary.communityService.map((row) => (
                 <tr
                   key={row.key}
-                  className="border-b border-black/5 dark:border-white/10"
+                  className="border-b border-border"
                 >
                   <td className="py-1.5 pr-4">
                     <div className="font-medium">{row.activity}</div>
                     {row.organization ? (
-                      <div className="text-xs text-black/60 dark:text-white/60">
+                      <div className="text-xs text-muted">
                         {row.organization}
                       </div>
                     ) : null}
@@ -103,17 +103,17 @@ export function TranscriptActivitiesSections({
 
       {hasExtras ? (
         <section className="break-inside-avoid">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-black/10 pb-1.5 dark:border-white/15">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-black/70 dark:text-white/70">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-1.5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
               Extracurricular Activities
             </h2>
-            <span className="text-xs text-black/60 dark:text-white/60 tabular-nums">
+            <span className="text-xs text-muted tabular-nums">
               Total: {activitiesSummary.totalExtracurricularHours.toFixed(1)}h
             </span>
           </div>
           <table className="mt-2 w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-left text-xs text-black/60 dark:border-white/15 dark:text-white/60">
+              <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-4 font-medium">Activity &amp; Organization</th>
                 <th className="py-1.5 pr-4 font-medium">Category</th>
                 <th className="py-1.5 pr-4 font-medium">Role / Leadership</th>
@@ -125,17 +125,17 @@ export function TranscriptActivitiesSections({
               {activitiesSummary.extracurriculars.map((row) => (
                 <tr
                   key={row.key}
-                  className="border-b border-black/5 dark:border-white/10"
+                  className="border-b border-border"
                 >
                   <td className="py-1.5 pr-4">
                     <div className="font-medium">{row.activity}</div>
                     {row.organization ? (
-                      <div className="text-xs text-black/60 dark:text-white/60">
+                      <div className="text-xs text-muted">
                         {row.organization}
                       </div>
                     ) : null}
                   </td>
-                  <td className="py-1.5 pr-4 text-xs text-black/60 dark:text-white/60">
+                  <td className="py-1.5 pr-4 text-xs text-muted">
                     {extracurricularCategoryLabel(row.category)}
                   </td>
                   <td className="py-1.5 pr-4 text-xs">
@@ -156,14 +156,14 @@ export function TranscriptActivitiesSections({
 
       {hasHonors ? (
         <section className="break-inside-avoid">
-          <div className="border-b border-black/10 pb-1.5 dark:border-white/15">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-black/70 dark:text-white/70">
+          <div className="border-b border-border pb-1.5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
               Honors, Awards &amp; Recognition
             </h2>
           </div>
           <table className="mt-2 w-full border-collapse text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-left text-xs text-black/60 dark:border-white/15 dark:text-white/60">
+              <tr className="border-b border-border text-left text-xs text-muted">
                 <th className="py-1.5 pr-4 font-medium">Award / Honor</th>
                 <th className="py-1.5 pr-4 font-medium">Organization</th>
                 <th className="py-1.5 pr-4 font-medium">Level</th>
@@ -174,17 +174,17 @@ export function TranscriptActivitiesSections({
               {honors.map((h) => (
                 <tr
                   key={h.id}
-                  className="border-b border-black/5 dark:border-white/10"
+                  className="border-b border-border"
                 >
                   <td className="py-1.5 pr-4">
                     <div className="font-medium">{h.title}</div>
                     {h.notes ? (
-                      <div className="text-xs text-black/60 dark:text-white/60">
+                      <div className="text-xs text-muted">
                         {h.notes}
                       </div>
                     ) : null}
                   </td>
-                  <td className="py-1.5 pr-4 text-xs text-black/60 dark:text-white/60">
+                  <td className="py-1.5 pr-4 text-xs text-muted">
                     {h.organization ?? "—"}
                   </td>
                   <td className="py-1.5 pr-4 text-xs">

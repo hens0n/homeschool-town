@@ -216,7 +216,7 @@ export function CourseSettingsButton({
       <button
         type="button"
         onClick={openDialog}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+        className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
       >
         Settings
       </button>
@@ -228,8 +228,8 @@ export function CourseSettingsButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-lg border border-black/15 bg-background shadow-lg dark:border-white/20">
-            <div className="shrink-0 border-b border-black/10 px-6 py-4 dark:border-white/10">
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-lg border border-border-strong bg-background shadow-lg">
+            <div className="shrink-0 border-b border-border px-6 py-4">
               <h2 className="text-lg font-semibold tracking-tight">
                 Course Settings
               </h2>
@@ -249,7 +249,7 @@ export function CourseSettingsButton({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -265,7 +265,7 @@ export function CourseSettingsButton({
                     id="course-settings-student"
                     value={studentUserId}
                     onChange={(e) => setStudentUserId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     <option value="">Unassigned</option>
                     {students.map((student) => (
@@ -289,7 +289,7 @@ export function CourseSettingsButton({
                     onChange={(e) =>
                       setGradeScale(e.target.value as CourseGradeScale)
                     }
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {COURSE_GRADE_SCALES.map((scale) => (
                       <option key={scale.value} value={scale.value}>
@@ -312,7 +312,7 @@ export function CourseSettingsButton({
                     id="course-settings-daily-order"
                     value={dailyOrder}
                     onChange={(e) => setDailyOrder(Number(e.target.value))}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     {DAILY_ORDER_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -320,7 +320,7 @@ export function CourseSettingsButton({
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-xs text-black/55 dark:text-white/55">
+                  <p className="mt-1 text-xs text-muted">
                     Display order on daily schedule &amp; dashboards.
                   </p>
                 </div>
@@ -341,7 +341,7 @@ export function CourseSettingsButton({
                       id="course-settings-color"
                       value={color}
                       onChange={(e) => setColor(e.target.value)}
-                      className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     >
                       {COURSE_COLORS.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -353,7 +353,7 @@ export function CourseSettingsButton({
                 </div>
               </div>
 
-              <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+              <div className="rounded-md border border-border p-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <input
                     type="checkbox"
@@ -364,7 +364,7 @@ export function CourseSettingsButton({
                   />
                   <span>Change Schedule After Starting</span>
                 </label>
-                <p className="mt-0.5 pl-6 text-xs text-black/55 dark:text-white/55">
+                <p className="mt-0.5 pl-6 text-xs text-muted">
                   Allow schedule changes to shift remaining lessons after work
                   has begun.
                 </p>
@@ -382,7 +382,7 @@ export function CourseSettingsButton({
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     />
                   </div>
 
@@ -397,7 +397,7 @@ export function CourseSettingsButton({
                       id="course-settings-schedule-type"
                       value={scheduleType}
                       onChange={(e) => setScheduleType(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     >
                       {SCHEDULE_TYPES.map((st) => (
                         <option key={st.value} value={st.value}>
@@ -426,7 +426,7 @@ export function CourseSettingsButton({
                           className={
                             active
                               ? "rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background"
-                              : "rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium text-black/70 hover:bg-black/5 dark:border-white/20 dark:text-white/70 dark:hover:bg-white/10"
+                              : "rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-muted hover:bg-surface-muted   "
                           }
                         >
                           {day}
@@ -448,7 +448,7 @@ export function CourseSettingsButton({
                       id="course-settings-lessons-per-day"
                       value={lessonsPerDay}
                       onChange={(e) => setLessonsPerDay(Number(e.target.value))}
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     >
                       {LESSONS_PER_DAY_OPTIONS.map((count) => (
                         <option key={count} value={count}>
@@ -471,7 +471,7 @@ export function CourseSettingsButton({
                       onChange={(e) =>
                         handleReportPeriodTypeChange(e.target.value)
                       }
-                      className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                      className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                     >
                       {REPORT_PERIOD_TYPES.map((rp) => (
                         <option key={rp.value} value={rp.value}>
@@ -483,7 +483,7 @@ export function CourseSettingsButton({
                 </div>
               </div>
 
-              <div className="rounded-md border border-black/10 p-3 dark:border-white/10">
+              <div className="rounded-md border border-border p-3">
                 <p className="text-sm font-medium">
                   Estimated Course Schedule:
                 </p>
@@ -511,7 +511,7 @@ export function CourseSettingsButton({
                         <div key={id}>
                           <label
                             htmlFor={id}
-                            className="block text-xs font-medium text-black/75 dark:text-white/75"
+                            className="block text-xs font-medium text-foreground/80"
                           >
                             {label}
                           </label>
@@ -523,7 +523,7 @@ export function CourseSettingsButton({
                             onChange={(e) =>
                               handlePeriodEndDateChange(idx, e.target.value)
                             }
-                            className="mt-1 w-full rounded-md border border-black/15 bg-background px-2.5 py-1 text-sm disabled:opacity-60 dark:border-white/20"
+                            className="mt-1 w-full rounded-md border border-border-strong bg-background px-2.5 py-1 text-sm disabled:opacity-60"
                           />
                         </div>
                       );
@@ -531,7 +531,7 @@ export function CourseSettingsButton({
                   </div>
                 ) : null}
 
-                <div className="mt-3 space-y-1 text-sm text-black/75 dark:text-white/75">
+                <div className="mt-3 space-y-1 text-sm text-foreground/80">
                   <p>
                     <span className="font-medium">Projected End Date:</span>{" "}
                     {formatLongCourseDate(projectedEndDate)}
@@ -551,22 +551,22 @@ export function CourseSettingsButton({
                   type="date"
                   value={productExpiresAt}
                   onChange={(e) => setProductExpiresAt(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {error}
                 </p>
               ) : null}
               </div>
 
-              <div className="flex shrink-0 justify-end gap-2 border-t border-black/10 px-6 py-3 dark:border-white/10">
+              <div className="flex shrink-0 justify-end gap-2 border-t border-border px-6 py-3">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                 >
                   Cancel
                 </button>

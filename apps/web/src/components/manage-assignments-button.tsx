@@ -22,7 +22,7 @@ export function ManageAssignmentsButton() {
           key={label}
           type="button"
           onClick={() => handleClick(label)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           {label}
         </button>

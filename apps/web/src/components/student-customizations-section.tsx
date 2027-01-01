@@ -79,7 +79,7 @@ export function StudentCustomizationsSection({
       </h2>
       <form
         onSubmit={handleSave}
-        className="mt-3 max-w-lg space-y-3 rounded-lg border border-black/10 p-4 text-sm dark:border-white/15"
+        className="mt-3 max-w-lg space-y-3 rounded-lg border border-border p-4 text-sm"
       >
         <label className="flex items-center gap-2">
           <input
@@ -138,10 +138,10 @@ export function StudentCustomizationsSection({
           <span>Show Timer</span>
         </label>
 
-        <div className="border-t border-black/10 pt-3 dark:border-white/10">
+        <div className="border-t border-border pt-3">
           <label
             htmlFor="student-assessment-password"
-            className="block text-xs font-medium text-black/60 dark:text-white/60"
+            className="block text-xs font-medium text-muted"
           >
             Student Assessment Password (used when per-student mode is active)
           </label>
@@ -161,7 +161,7 @@ export function StudentCustomizationsSection({
                   ? "Enter new password (leave blank to keep current)"
                   : "Optional student password"
               }
-              className="flex-1 rounded-md border border-black/15 bg-transparent px-3 py-2 dark:border-white/20"
+              className="flex-1 rounded-md border border-border-strong bg-transparent px-3 py-2"
             />
             {hasAssessmentPassword ? (
               <button
@@ -170,18 +170,18 @@ export function StudentCustomizationsSection({
                   setAssessmentPassword("");
                   setClearAssessmentPassword(true);
                 }}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
               >
                 Clear
               </button>
             ) : null}
           </div>
           {hasAssessmentPassword && !clearAssessmentPassword ? (
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-muted">
               A student assessment password is currently set.
             </p>
           ) : clearAssessmentPassword ? (
-            <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+            <p className="mt-1 text-xs text-muted">
               Password will be cleared when you save.
             </p>
           ) : null}
@@ -198,7 +198,7 @@ export function StudentCustomizationsSection({
           {status ? (
             <span
               role="status"
-              className="text-xs text-black/70 dark:text-white/70"
+              className="text-xs text-muted"
             >
               {status}
             </span>

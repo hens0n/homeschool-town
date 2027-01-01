@@ -95,7 +95,7 @@ export function CalendarEventPill({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 text-foreground"
         >
-          <div className="w-full max-w-md rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-md rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">Edit Event</h2>
             <form onSubmit={handleSave} className="mt-4 space-y-4">
               <div>
@@ -111,7 +111,7 @@ export function CalendarEventPill({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -128,7 +128,7 @@ export function CalendarEventPill({
                   required
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -144,7 +144,7 @@ export function CalendarEventPill({
                     id={`edit-event-student-${event.id}`}
                     value={studentUserId}
                     onChange={(e) => setStudentUserId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   >
                     <option value="">All Students</option>
                     {students.map((student) => (
@@ -157,7 +157,7 @@ export function CalendarEventPill({
               ) : null}
 
               {error ? (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-danger">
                   {error}
                 </p>
               ) : null}
@@ -175,7 +175,7 @@ export function CalendarEventPill({
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                    className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                   >
                     Cancel
                   </button>

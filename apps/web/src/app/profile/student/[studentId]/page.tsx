@@ -35,7 +35,7 @@ export default async function StudentProfileDetailPage({ params }: Props) {
     <AppShell active="profile">
       <Link
         href="/profile"
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Back to Parent Profile
       </Link>
@@ -66,19 +66,19 @@ export default async function StudentProfileDetailPage({ params }: Props) {
         </h2>
         <dl className="mt-3 space-y-3 text-sm">
           <div>
-            <dt className="font-medium text-black/50 dark:text-white/50">
+            <dt className="font-medium text-muted">
               Name
             </dt>
             <dd className="mt-1">{student.name}</dd>
           </div>
           <div>
-            <dt className="font-medium text-black/50 dark:text-white/50">
+            <dt className="font-medium text-muted">
               Email
             </dt>
             <dd className="mt-1">{student.email}</dd>
           </div>
           <div>
-            <dt className="font-medium text-black/50 dark:text-white/50">
+            <dt className="font-medium text-muted">
               Role
             </dt>
             <dd className="mt-1">Student</dd>
@@ -92,25 +92,25 @@ export default async function StudentProfileDetailPage({ params }: Props) {
       >
         <Link
           href={appendStudentParam("/assignments", student.id)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Assignments
         </Link>
         <Link
           href={appendStudentParam("/calendar", student.id)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Calendar
         </Link>
         <Link
           href={appendStudentParam("/gradebook", student.id)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Gradebook
         </Link>
         <Link
           href={appendStudentParam("/reports", student.id)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Reports
         </Link>
@@ -137,11 +137,11 @@ export default async function StudentProfileDetailPage({ params }: Props) {
           Assigned Courses
         </h2>
         {courses.length === 0 ? (
-          <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+          <p className="mt-3 text-sm text-muted">
             No assigned courses.
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/15">
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border text-sm">
             {courses.map((course) => (
               <li
                 key={course.id}
@@ -150,18 +150,18 @@ export default async function StudentProfileDetailPage({ params }: Props) {
                 <div>
                   <Link
                     href={course.href}
-                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    className="font-medium text-accent hover:underline"
                   >
                     {course.title}
                   </Link>
-                  <p className="mt-0.5 text-xs text-black/60 dark:text-white/60">
+                  <p className="mt-0.5 text-xs text-muted">
                     {course.weekLabel ? `${course.weekLabel} · ` : ""}
                     {course.gradeLabel}
                   </p>
                 </div>
                 <Link
                   href={`/gradebook/${course.id}`}
-                  className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                  className="text-xs font-medium text-accent hover:underline"
                 >
                   Gradebook
                 </Link>

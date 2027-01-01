@@ -74,7 +74,7 @@ export function AddLessonButton({
         className={
           variant === "primary"
             ? "rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
-            : "rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            : "rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted  "
         }
       >
         {label}
@@ -87,7 +87,7 @@ export function AddLessonButton({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-lg rounded-lg border border-black/15 bg-background p-6 shadow-lg dark:border-white/20">
+          <div className="w-full max-w-lg rounded-lg border border-border-strong bg-background p-6 shadow-lg">
             <h2 className="text-lg font-semibold tracking-tight">
               Add Lesson
             </h2>
@@ -109,7 +109,7 @@ export function AddLessonButton({
                     setTitle(e.target.value);
                     if (error) setError(null);
                   }}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -126,7 +126,7 @@ export function AddLessonButton({
                   placeholder="Optional readings, goals, or instructions"
                   value={overview}
                   onChange={(e) => setOverview(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                  className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                 />
               </div>
 
@@ -142,7 +142,7 @@ export function AddLessonButton({
               {error ? (
                 <p
                   role="alert"
-                  className="text-sm text-red-600 dark:text-red-400"
+                  className="text-sm text-danger"
                 >
                   {error}
                 </p>
@@ -152,7 +152,7 @@ export function AddLessonButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
                 >
                   Cancel
                 </button>
@@ -160,7 +160,7 @@ export function AddLessonButton({
                   type="button"
                   disabled={isPending}
                   onClick={() => submitLesson(true)}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
                 >
                   Save &amp; Add Another
                 </button>

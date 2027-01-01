@@ -14,7 +14,7 @@ export default async function AlertsPage() {
         Alerts &amp; Updates
       </h1>
       {alerts.length === 0 ? (
-        <p className="mt-4 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-4 text-sm text-muted">
           {emptyAlertsMessage()}
         </p>
       ) : (

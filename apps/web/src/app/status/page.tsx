@@ -31,13 +31,13 @@ export default async function StatusPage() {
           <h1 className="text-2xl font-semibold tracking-tight">
             System Status
           </h1>
-          <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+          <p className="mt-1 text-sm text-muted">
             Homeschool Town service availability
           </p>
         </div>
         <Link
           href="/auth"
-          className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="text-sm font-medium text-accent hover:underline"
         >
           Back to Sign In
         </Link>
@@ -56,7 +56,7 @@ export default async function StatusPage() {
           : "Partial Service Disruption Detected"}
       </div>
 
-      <ul className="mt-6 divide-y divide-black/10 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/15">
+      <ul className="mt-6 divide-y divide-border rounded-lg border border-border text-sm">
         {services.map((service) => (
           <li
             key={service.name}
@@ -80,7 +80,7 @@ export default async function StatusPage() {
         <h2 className="text-base font-semibold tracking-tight">
           Recent Incident History
         </h2>
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-2 text-sm text-muted">
           No active incidents. Last checked {checkedAt.slice(0, 19).replace("T", " ")} UTC.
         </p>
       </section>

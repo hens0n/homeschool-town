@@ -88,7 +88,7 @@ export default async function CourseDetailPage({
     <AppShell active="courses">
       <Link
         href="/courses"
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Back to Courses
       </Link>
@@ -107,12 +107,12 @@ export default async function CourseDetailPage({
           </span>
         ) : null}
       </div>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-2 text-sm text-muted">
         {enrollments.length > 0
           ? `Assigned: ${enrollments.map((e) => `${e.studentName} (${e.schoolYearName})`).join(", ")}`
           : `Student: ${course.studentName ?? "Unassigned"}`}
       </p>
-      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-black/60 dark:text-white/60">
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         <span>Grade Scale: {gradeScaleLabel}</span>
         <span>Daily Order: {formatDailyOrder(course.dailyOrder)}</span>
         <span>Color: {colorMeta.label}</span>
@@ -133,21 +133,21 @@ export default async function CourseDetailPage({
         ) : null}
       </p>
       {week ? (
-        <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-1 text-sm text-muted">
           {courseWeekLabel(week.current, week.total)}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
         <Link
           href={`/courses/planner/${course.id}`}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Course Schedule
         </Link>
         {course.studentUserId ? (
           <Link
             href={parentCourseGradebookHref(course.id)}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             {parentCourseGradebookLabel()}
           </Link>
@@ -155,7 +155,7 @@ export default async function CourseDetailPage({
         {resumeHref ? (
           <Link
             href={resumeHref}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Resume
           </Link>
@@ -201,7 +201,7 @@ export default async function CourseDetailPage({
       <div
         role="tablist"
         aria-label="Course sections"
-        className="mt-8 flex flex-wrap gap-2 border-b border-black/10 pb-2 text-sm dark:border-white/10"
+        className="mt-8 flex flex-wrap gap-2 border-b border-border pb-2 text-sm"
       >
         {(
           [
@@ -235,8 +235,8 @@ export default async function CourseDetailPage({
             href={item.href}
             className={
               activeTab === item.key
-                ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-                : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                ? "rounded-md bg-surface-muted px-3 py-1.5 font-medium "
+                : "rounded-md px-3 py-1.5 text-muted hover:bg-surface-muted  "
             }
           >
             {item.label}
@@ -263,7 +263,7 @@ export default async function CourseDetailPage({
           <h2 className="text-lg font-semibold tracking-tight">
             {course.teacherName ?? "Instructor"}
           </h2>
-          <p className="text-black/75 dark:text-white/75">
+          <p className="text-foreground/80">
             {course.teacherBio ??
               "No instructor biography is listed for this course yet."}
           </p>
@@ -276,7 +276,7 @@ export default async function CourseDetailPage({
           <h2 className="text-lg font-semibold tracking-tight">
             Course Overview
           </h2>
-          <p className="text-black/75 dark:text-white/75">
+          <p className="text-foreground/80">
             {course.courseInfo ??
               "No course overview has been added for this course yet."}
           </p>
@@ -287,13 +287,13 @@ export default async function CourseDetailPage({
             Course Resources
           </h2>
           {course.resources.length === 0 ? (
-            <p className="mt-3 text-sm text-black/60 dark:text-white/60">
+            <p className="mt-3 text-sm text-muted">
               No course resources available.
             </p>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-black/10 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.04]">
+                <thead className="border-b border-border bg-black/[0.02] dark:bg-white/[0.04]">
                   <tr>
                     <th className="px-4 py-3 font-medium">Resource Name</th>
                     <th className="px-4 py-3 font-medium">Section</th>
@@ -305,7 +305,7 @@ export default async function CourseDetailPage({
                   {course.resources.map((res) => (
                     <tr
                       key={res.title}
-                      className="border-b border-black/5 last:border-0 dark:border-white/5"
+                      className="border-b border-border last:border-0"
                     >
                       <td className="px-4 py-3 font-medium">{res.title}</td>
                       <td className="px-4 py-3">{res.relatesTo}</td>
@@ -313,7 +313,7 @@ export default async function CourseDetailPage({
                       <td className="px-4 py-3">
                         <a
                           href={res.url}
-                          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="font-medium text-accent hover:underline"
                         >
                           Open
                         </a>
@@ -330,8 +330,8 @@ export default async function CourseDetailPage({
           <h2 className="mt-6 text-lg font-semibold tracking-tight">Lessons</h2>
           <div className="mt-4">
             {lessons.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-black/15 p-6 text-center dark:border-white/20">
-                <p className="text-sm text-black/60 dark:text-white/60">
+              <div className="rounded-lg border border-dashed border-border-strong p-6 text-center">
+                <p className="text-sm text-muted">
                   No lessons yet. Click <strong>Add Lesson</strong> above to
                   create your first lesson.
                 </p>

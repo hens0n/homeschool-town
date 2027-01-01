@@ -41,26 +41,32 @@ export function NeedsAttentionWidget({
           {alerts.slice(0, 5).map((alert) => {
             const isReview = alert.kind === "REVIEW";
             const isRenewal = alert.kind === "RENEWAL";
-            const rowBg = isRenewal
-              ? "bg-warning-soft/75 border-warning/25"
-              : isReview
-                ? "bg-accent-soft/55 border-border"
-                : "bg-danger-soft/55 border-border";
-            const dotClass = isRenewal
-              ? "bg-warning"
-              : isReview
-                ? "bg-accent"
-                : "bg-danger";
-            const badgeClass = isRenewal
-              ? "bg-warning-soft text-warning"
-              : isReview
-                ? "bg-accent-soft text-accent"
-                : "bg-danger-soft text-danger";
-            const actionLabel = isRenewal
-              ? "Budget"
-              : isReview
-                ? "Review"
-                : "View Student";
+            const isHelp = alert.kind === "HELP";
+            const rowBg =
+              isRenewal || isHelp
+                ? "bg-warning-soft/75 border-warning/25"
+                : isReview
+                  ? "bg-accent-soft/55 border-border"
+                  : "bg-danger-soft/55 border-border";
+            const dotClass =
+              isRenewal || isHelp
+                ? "bg-warning"
+                : isReview
+                  ? "bg-accent"
+                  : "bg-danger";
+            const badgeClass =
+              isRenewal || isHelp
+                ? "bg-warning-soft text-warning"
+                : isReview
+                  ? "bg-accent-soft text-accent"
+                  : "bg-danger-soft text-danger";
+            const actionLabel = isHelp
+              ? "Help"
+              : isRenewal
+                ? "Budget"
+                : isReview
+                  ? "Review"
+                  : "View Student";
 
             return (
               <li

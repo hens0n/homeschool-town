@@ -52,7 +52,7 @@ export function CatchUpForm({
           required
           value={targetDate}
           onChange={(e) => onTargetDateChange(e.target.value)}
-          className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+          className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
         />
       </div>
 
@@ -121,7 +121,7 @@ export function ShiftEarlyForm({
           required
           value={targetDate}
           onChange={(e) => onTargetDateChange(e.target.value)}
-          className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+          className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
         />
       </div>
 
@@ -195,7 +195,7 @@ export function NonSchoolDayForm({
             required
             value={fromDate}
             onChange={(e) => onFromDateChange(e.target.value)}
-            className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </div>
         <div>
@@ -208,13 +208,13 @@ export function NonSchoolDayForm({
             required
             value={toDate}
             onChange={(e) => onToDateChange(e.target.value)}
-            className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </div>
       </div>
 
       {!fromDate || !toDate ? (
-        <p className="text-xs text-black/60 dark:text-white/60">
+        <p className="text-xs text-muted">
           Please select a start date and the new school date before choosing
           courses.
         </p>
@@ -293,7 +293,7 @@ export function ShiftCourseForm({
           id="shift-course-select"
           value={courseId}
           onChange={(e) => onCourseIdChange(e.target.value)}
-          className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+          className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
         >
           <option value="">Select a course</option>
           {studentCourses.map((course) => (
@@ -318,7 +318,7 @@ export function ShiftCourseForm({
             required
             value={startDate}
             onChange={(e) => onStartDateChange(e.target.value)}
-            className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </div>
         <div>
@@ -334,7 +334,7 @@ export function ShiftCourseForm({
             required
             value={destinationDate}
             onChange={(e) => onDestinationDateChange(e.target.value)}
-            className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </div>
       </div>

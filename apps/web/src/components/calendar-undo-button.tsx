@@ -36,13 +36,13 @@ export function CalendarUndoButton({
           disabled={isPending}
           onClick={handleUndo}
           title={`Undo ${lastOperationLabel}`}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
         >
           {isPending ? "Undoing…" : "Undo Reschedule"}
         </button>
       ) : null}
       {status ? (
-        <span role="status" className="text-xs text-black/60 dark:text-white/60">
+        <span role="status" className="text-xs text-muted">
           {status}
         </span>
       ) : null}

@@ -6,6 +6,7 @@ import {
   type DashboardStatCard,
 } from "@/components/dashboard/dashboard-stat-strip";
 import { GradeTrendWidget } from "@/components/dashboard/grade-trend-widget";
+import { HelpRequestsWidget } from "@/components/dashboard/help-requests-widget";
 import { NeedsAttentionWidget } from "@/components/dashboard/needs-attention-widget";
 import { ReadingListWidget } from "@/components/dashboard/reading-list-widget";
 import { RecentNotesWidget } from "@/components/dashboard/recent-notes-widget";
@@ -26,6 +27,7 @@ import {
 } from "@/domain/dashboard-analytics";
 import { appendStudentParam, parseStudentFilter } from "@/domain/student-filter";
 import { listAlertsForParent } from "@/server/alerts";
+import { listOpenHelpRequestsForParent } from "@/server/help-requests";
 import {
   listReadingListForParent,
   listRecentNotesForDashboard,
@@ -52,6 +54,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     upcomingEvents,
     readingList,
     recentNotes,
+    openHelpRequests,
   ] = await Promise.all([
     loadParentDashboardOverview(session.userId, studentId, todayISO),
     loadParentDashboardAnalytics(session.userId, studentId, todayISO),
@@ -59,6 +62,7 @@ export default async function DashboardPage({ searchParams }: Props) {
     listUpcomingEventsForParent(session.userId, studentId, todayISO),
     listReadingListForParent(session.userId, studentId),
     listRecentNotesForDashboard(session.userId, 4),
+    listOpenHelpRequestsForParent(session.userId, studentId),
   ]);
   const { ready, completed, future, late, courses, upcoming, snapshots } =
     overview;
@@ -189,6 +193,8 @@ export default async function DashboardPage({ searchParams }: Props) {
       </div>
 
       <DashboardStatStrip cards={statCards} />
+
+      <HelpRequestsWidget requests={openHelpRequests} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.55fr_1fr]">
         <WeeklyHoursChart summary={analytics.weeklyHours} logsHref={logsHref} />

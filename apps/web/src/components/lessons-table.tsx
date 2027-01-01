@@ -21,14 +21,14 @@ export function LessonsTable({
 }: LessonsTableProps) {
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-black/60 dark:text-white/60">No lessons.</p>
+      <p className="text-sm text-muted">No lessons.</p>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+    <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-black/10 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.04]">
+        <thead className="border-b border-border bg-black/[0.02] dark:bg-white/[0.04]">
           <tr>
             <th className="px-4 py-3 font-medium">Lesson</th>
             <th className="px-4 py-3 font-medium">Progress</th>
@@ -45,7 +45,7 @@ export function LessonsTable({
             return (
               <tr
                 key={row.id}
-                className="border-b border-black/5 last:border-0 dark:border-white/5"
+                className="border-b border-border last:border-0"
               >
                 <td className="px-4 py-3">
                   {locked ? (
@@ -73,7 +73,7 @@ export function LessonsTable({
                   ) : (
                     <Link
                       href={`/courses/${courseId}/${row.id}`}
-                      className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="font-medium text-accent hover:underline"
                     >
                       View Lesson
                     </Link>

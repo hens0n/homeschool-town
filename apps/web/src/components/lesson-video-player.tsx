@@ -51,11 +51,11 @@ export function LessonVideoPlayer({
   return (
     <section
       aria-label="Video Player"
-      className="mt-6 space-y-4 rounded-lg border border-black/10 p-5 text-sm dark:border-white/15"
+      className="mt-6 space-y-4 rounded-lg border border-border p-5 text-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{video.videoTitle}</h2>
-        <span className="text-xs text-black/60 dark:text-white/60">
+        <span className="text-xs text-muted">
           {formatClock(position)} / {formatClock(video.durationSeconds)}
         </span>
       </div>
@@ -92,14 +92,14 @@ export function LessonVideoPlayer({
           <button
             type="button"
             onClick={() => stepBy(-10)}
-            className="rounded-md border border-black/15 px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-2.5 py-1.5 text-xs font-medium hover:bg-surface-muted"
           >
             -10s
           </button>
           <button
             type="button"
             onClick={() => stepBy(10)}
-            className="rounded-md border border-black/15 px-2.5 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-2.5 py-1.5 text-xs font-medium hover:bg-surface-muted"
           >
             +10s
           </button>
@@ -109,7 +109,7 @@ export function LessonVideoPlayer({
               aria-label="Playback Rate"
               value={playbackRate}
               onChange={(e) => setPlaybackRate(e.target.value)}
-              className="rounded border border-black/15 bg-transparent px-2 py-1 dark:border-white/20"
+              className="rounded border border-border-strong bg-transparent px-2 py-1"
             >
               <option value="1">1x</option>
               <option value="1.25">1.25x</option>
@@ -120,8 +120,8 @@ export function LessonVideoPlayer({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4 dark:border-white/10">
-        <div className="flex flex-wrap gap-4 text-xs text-black/70 dark:text-white/70">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="flex flex-wrap gap-4 text-xs text-muted">
           <span>Watch Count: {video.watchCount}</span>
           <span>Watch Time: {formatClock(video.watchSeconds)}</span>
           <span>Highest Completion: {video.highestCompletionPct}%</span>
@@ -136,7 +136,7 @@ export function LessonVideoPlayer({
                 Math.max(60, Math.round(position)),
               )
             }
-            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+            className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
           >
             Save Progress
           </button>
@@ -154,7 +154,7 @@ export function LessonVideoPlayer({
       </div>
 
       {status ? (
-        <p role="status" className="text-xs text-black/70 dark:text-white/70">
+        <p role="status" className="text-xs text-muted">
           {status}
         </p>
       ) : null}

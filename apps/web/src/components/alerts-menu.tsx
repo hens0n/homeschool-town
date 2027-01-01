@@ -21,6 +21,7 @@ function alertBadgeClass(kind: AlertKind): string {
       return "inline-flex rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success";
     case "UPCOMING":
     case "RENEWAL":
+    case "HELP":
       return "inline-flex rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning";
     default:
       return "inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent";

@@ -61,7 +61,7 @@ export default async function StudentCourseDetailPage({
     <StudentShell active="courses">
       <Link
         href="/student/courses"
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Back to Courses
       </Link>
@@ -69,7 +69,7 @@ export default async function StudentCourseDetailPage({
         {course.title}
       </h1>
       {week ? (
-        <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-2 text-sm text-muted">
           {courseWeekLabel(week.current, week.total)}
         </p>
       ) : null}
@@ -77,7 +77,7 @@ export default async function StudentCourseDetailPage({
         {studentSettings.allowSeeGrades ? (
           <Link
             href={studentCourseGradebookHref(course.id)}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             {studentCourseGradebookLabel()}
           </Link>
@@ -85,7 +85,7 @@ export default async function StudentCourseDetailPage({
         {resumeHref ? (
           <Link
             href={resumeHref}
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Resume
           </Link>
@@ -94,7 +94,7 @@ export default async function StudentCourseDetailPage({
       <div
         role="tablist"
         aria-label="Course sections"
-        className="mt-8 flex gap-2 border-b border-black/10 pb-2 text-sm dark:border-white/10"
+        className="mt-8 flex gap-2 border-b border-border pb-2 text-sm"
       >
         <Link
           role="tab"
@@ -102,8 +102,8 @@ export default async function StudentCourseDetailPage({
           href={`/student/courses/${course.id}`}
           className={
             activeTab === "lessons"
-              ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-              : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              ? "rounded-md bg-surface-muted px-3 py-1.5 font-medium "
+              : "rounded-md px-3 py-1.5 text-muted hover:bg-surface-muted  "
           }
         >
           Lessons
@@ -114,8 +114,8 @@ export default async function StudentCourseDetailPage({
           href={`/student/courses/${course.id}?tab=notes`}
           className={
             activeTab === "notes"
-              ? "rounded-md bg-black/5 px-3 py-1.5 font-medium dark:bg-white/10"
-              : "rounded-md px-3 py-1.5 text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+              ? "rounded-md bg-surface-muted px-3 py-1.5 font-medium "
+              : "rounded-md px-3 py-1.5 text-muted hover:bg-surface-muted  "
           }
         >
           Notes

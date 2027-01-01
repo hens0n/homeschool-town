@@ -33,6 +33,8 @@ export const households = pgTable("households", {
   schoolYearLabel: text("school_year_label"),
   entitlementsSyncedAt: timestamp("entitlements_synced_at"),
   wizardCompletedAt: timestamp("wizard_completed_at"),
+  attendanceTargetDays: integer("attendance_target_days").notNull().default(180),
+  attendanceTargetHours: integer("attendance_target_hours").notNull().default(900),
 });
 
 export const users = pgTable("users", {
@@ -905,5 +907,69 @@ export const externalReviewers = pgTable(
   },
   (table) => [
     index("external_reviewers_household_idx").on(table.householdId),
+  ],
+);
+
+export const lessonHelpRequests = pgTable(
+  "lesson_help_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: uuid("course_id").references(() => courses.id, {
+      onDelete: "cascade",
+    }),
+    lessonId: uuid("lesson_id").references(() => lessons.id, {
+      onDelete: "cascade",
+    }),
+    message: text("message").notNull(),
+    status: text("status").notNull().default("open"),
+    parentReply: text("parent_reply"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (table) => [
+    index("lesson_help_requests_household_status_idx").on(
+      table.householdId,
+      table.status,
+    ),
+    index("lesson_help_requests_student_status_idx").on(
+      table.studentUserId,
+      table.status,
+    ),
+  ],
+);
+
+export const studySessions = pgTable(
+  "study_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    courseId: uuid("course_id").references(() => courses.id, {
+      onDelete: "set null",
+    }),
+    lessonId: uuid("lesson_id").references(() => lessons.id, {
+      onDelete: "set null",
+    }),
+    label: text("label").notNull(),
+    mode: text("mode").notNull().default("focus"),
+    durationMinutes: integer("duration_minutes").notNull(),
+    sessionDate: date("session_date").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("study_sessions_student_date_idx").on(
+      table.studentUserId,
+      table.sessionDate,
+    ),
   ],
 );

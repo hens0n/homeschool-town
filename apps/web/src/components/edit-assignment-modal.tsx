@@ -138,8 +138,8 @@ export function EditAssignmentModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-black/15 bg-background shadow-lg dark:border-white/20">
-        <div className="border-b border-black/10 bg-black/[0.02] px-6 py-4 dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-border-strong bg-background shadow-lg">
+        <div className="border-b border-border bg-black/[0.02] px-6 py-4 dark:bg-white/[0.04]">
           <h2 className="text-lg font-semibold tracking-tight">
             Edit Assignment
           </h2>
@@ -159,7 +159,7 @@ export function EditAssignmentModal({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
             />
           </div>
 
@@ -176,7 +176,7 @@ export function EditAssignmentModal({
               value={gradebookTitle}
               onChange={(e) => setGradebookTitle(e.target.value)}
               placeholder="Optional title shown in Gradebook"
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
             />
           </div>
 
@@ -196,7 +196,7 @@ export function EditAssignmentModal({
                 required
                 value={sortOrder}
                 onChange={(e) => setSortOrder(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               />
             </div>
 
@@ -215,11 +215,11 @@ export function EditAssignmentModal({
                     aria-label="Expected Time Minutes"
                     value={minutes}
                     onChange={(e) => setMinutes(e.target.value)}
-                    className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   />
                   <label
                     htmlFor="edit-assignment-minutes"
-                    className="mt-1 block text-xs italic text-black/60 dark:text-white/60"
+                    className="mt-1 block text-xs italic text-muted"
                   >
                     minutes
                   </label>
@@ -234,11 +234,11 @@ export function EditAssignmentModal({
                     aria-label="Expected Time Seconds"
                     value={seconds}
                     onChange={(e) => setSeconds(e.target.value)}
-                    className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                    className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
                   />
                   <label
                     htmlFor="edit-assignment-seconds"
-                    className="mt-1 block text-xs italic text-black/60 dark:text-white/60"
+                    className="mt-1 block text-xs italic text-muted"
                   >
                     seconds
                   </label>
@@ -258,7 +258,7 @@ export function EditAssignmentModal({
               id="edit-assignment-type"
               value={flow}
               onChange={(e) => setFlow(e.target.value as AssignmentFlowOption)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
             >
               <option value="EcontentTask">Task</option>
               <option value="OnlineAssessment">Online Assessment</option>
@@ -278,7 +278,7 @@ export function EditAssignmentModal({
                 id="edit-assignment-category"
                 value={weightCategory}
                 onChange={(e) => setWeightCategory(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+                className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
               >
                 <option value="">Auto (match from title)</option>
                 {weightCategories.map((cat) => (
@@ -301,7 +301,7 @@ export function EditAssignmentModal({
               id="edit-assignment-lesson"
               value={targetLessonId}
               onChange={(e) => setTargetLessonId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
             >
               {lessonOptions.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -316,7 +316,7 @@ export function EditAssignmentModal({
               type="button"
               aria-expanded={showReportPeriods}
               onClick={() => setShowReportPeriods((prev) => !prev)}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
             >
               {showReportPeriods
                 ? "Hide Report Periods"
@@ -326,10 +326,10 @@ export function EditAssignmentModal({
             {showReportPeriods ? (
               <div
                 aria-label="Course Report Periods"
-                className="mt-2 rounded-md border border-black/10 bg-black/[0.02] p-3 text-xs dark:border-white/15 dark:bg-white/[0.04]"
+                className="mt-2 rounded-md border border-border bg-black/[0.02] p-3 text-xs dark:bg-white/[0.04]"
               >
                 {reportPeriods.length === 0 ? (
-                  <p className="text-black/60 dark:text-white/60">
+                  <p className="text-muted">
                     No report periods configured.
                   </p>
                 ) : (
@@ -340,7 +340,7 @@ export function EditAssignmentModal({
                         className="flex flex-wrap items-center justify-between gap-2"
                       >
                         <span className="font-medium">{period.name}</span>
-                        <span className="text-black/60 dark:text-white/60">
+                        <span className="text-muted">
                           {period.startDate} – {period.endDate}
                         </span>
                       </li>
@@ -368,10 +368,10 @@ export function EditAssignmentModal({
                 setCompletedDate(next);
                 if (!next.trim()) setUpdateAllCompleted(false);
               }}
-              className="mt-1 w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             />
             {!completed ? (
-              <p className="mt-1 text-xs text-black/60 dark:text-white/60">
+              <p className="mt-1 text-xs text-muted">
                 Complete assignment to set date
               </p>
             ) : null}
@@ -391,7 +391,7 @@ export function EditAssignmentModal({
               className={
                 canBulkUpdateDates
                   ? "text-sm"
-                  : "text-sm text-black/50 dark:text-white/50"
+                  : "text-sm text-muted"
               }
             >
               Update dates for all completed assignments in this lesson
@@ -399,7 +399,7 @@ export function EditAssignmentModal({
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           ) : null}
@@ -408,7 +408,7 @@ export function EditAssignmentModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
             >
               Cancel
             </button>

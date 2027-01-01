@@ -9,6 +9,7 @@ export type CalendarLessonChip = {
   dueLabel: string | null;
   href: string;
   skipped: boolean;
+  estimatedMinutes: number;
 };
 
 export type CalendarEventChip = {

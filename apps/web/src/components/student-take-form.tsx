@@ -193,9 +193,9 @@ export function StudentTakeForm({
 
   if (assessment.locked) {
     return (
-      <div className="mt-6 max-w-md rounded-lg border border-black/10 p-5 dark:border-white/15">
+      <div className="mt-6 max-w-md rounded-lg border border-border p-5">
         <h2 className="text-base font-semibold">Assessment Password Required</h2>
-        <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+        <p className="mt-1 text-sm text-muted">
           Enter the assessment password from your parent to begin this test.
         </p>
         <form
@@ -229,12 +229,12 @@ export function StudentTakeForm({
               type="password"
               value={passwordInput}
               onChange={(event) => setPasswordInput(event.target.value)}
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+              className="mt-1 w-full rounded-md border border-border-strong bg-transparent px-3 py-2 text-sm"
               required
             />
           </div>
           {passwordError ? (
-            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+            <p className="text-sm text-danger" role="alert">
               {passwordError}
             </p>
           ) : null}
@@ -359,7 +359,7 @@ export function StudentTakeForm({
                   {question.choices.map((choice) => (
                     <label
                       key={choice}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border border-black/10 px-3 py-2 text-sm hover:bg-black/[0.02] dark:border-white/15 dark:hover:bg-white/[0.04]"
+                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
                     >
                       <input
                         type="radio"
@@ -392,7 +392,7 @@ export function StudentTakeForm({
                 onChange={(event) =>
                   updateAnswer(question.id, event.target.value)
                 }
-                className="w-full rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm dark:border-white/20"
+                className="w-full rounded-md border border-border-strong bg-transparent px-3 py-2 text-sm"
                 required
               />
             </div>
@@ -402,7 +402,7 @@ export function StudentTakeForm({
         {step.kind === "review" ? (
           <div>
             <h2 className="text-lg font-medium">Review</h2>
-            <ul className="mt-3 divide-y divide-black/10 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/15">
+            <ul className="mt-3 divide-y divide-border rounded-lg border border-border text-sm">
               {assessment.questions.map((question, index) => {
                 const value = (answers[question.id] ?? "").trim();
                 const isIncomplete = value.length === 0;
@@ -428,7 +428,7 @@ export function StudentTakeForm({
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setStep({ kind: "question", index })}
-                      className="text-xs font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
+                      className="text-xs font-medium text-accent hover:underline disabled:opacity-50"
                     >
                       Go to Question {index + 1}
                     </button>
@@ -440,7 +440,7 @@ export function StudentTakeForm({
         ) : null}
 
         {submitError ? (
-          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+          <p className="text-sm text-danger" role="alert">
             {submitError}
           </p>
         ) : null}
@@ -453,7 +453,7 @@ export function StudentTakeForm({
               onClick={() =>
                 setStep((current) => previousTakeStep(current, total))
               }
-              className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+              className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
             >
               Previous Question
             </button>

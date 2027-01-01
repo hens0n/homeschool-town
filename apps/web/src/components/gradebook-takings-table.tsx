@@ -30,7 +30,7 @@ export function GradebookTakingsTable({
 }) {
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-black/60 dark:text-white/60">
+      <p className="text-sm text-muted">
         {emptyGradebookTabMessage()}
       </p>
     );
@@ -44,9 +44,9 @@ export function GradebookTakingsTable({
     rows.some((row) => canInlineEditGradebookRow(row));
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-black/10 dark:border-white/10">
+    <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-black/10 bg-black/[0.02] dark:border-white/10 dark:bg-white/[0.04]">
+        <thead className="border-b border-border bg-black/[0.02] dark:bg-white/[0.04]">
           <tr>
             <th className="px-4 py-3 font-medium">Assignment</th>
             {weightCategories && weightCategories.length > 0 ? (
@@ -70,13 +70,13 @@ export function GradebookTakingsTable({
           {rows.map((row, index) => (
             <tr
               key={row.id}
-              className="border-b border-black/5 last:border-0 dark:border-white/5"
+              className="border-b border-border last:border-0"
             >
               <td className="px-4 py-3">
                 {row.lessonHref ? (
                   <Link
                     href={row.lessonHref}
-                    className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    className="font-medium text-accent hover:underline"
                   >
                     {row.title}
                   </Link>
@@ -93,7 +93,7 @@ export function GradebookTakingsTable({
                       onChange={(event) =>
                         onCategoryChange(row.assignmentId, event.target.value)
                       }
-                      className="rounded-md border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                      className="rounded-md border border-border-strong bg-background px-2 py-1 text-xs"
                     >
                       {!weightCategories.some(
                         (c) =>
@@ -137,10 +137,10 @@ export function GradebookTakingsTable({
                       onChange={(event) =>
                         onInlineDraftChange?.(row.id, event.target.value)
                       }
-                      className="w-20 rounded-md border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                      className="w-20 rounded-md border border-border-strong bg-background px-2 py-1 text-xs"
                     />
                   ) : (
-                    <span className="text-black/40 dark:text-white/40">—</span>
+                    <span className="text-muted/60">—</span>
                   )}
                 </td>
               ) : null}
@@ -153,7 +153,7 @@ export function GradebookTakingsTable({
                     {row.action ? (
                       <Link
                         href={row.action.href}
-                        className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="font-medium text-accent hover:underline"
                       >
                         {row.action.label}
                       </Link>
@@ -162,7 +162,7 @@ export function GradebookTakingsTable({
                       <form action={skipTakingAction.bind(null, row.id)}>
                         <button
                           type="submit"
-                          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                          className="font-medium text-accent hover:underline"
                         >
                           Skip
                         </button>
@@ -171,7 +171,7 @@ export function GradebookTakingsTable({
                     {row.editLessonHref ? (
                       <Link
                         href={row.editLessonHref}
-                        className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="font-medium text-accent hover:underline"
                       >
                         Edit Lesson
                       </Link>
@@ -179,7 +179,7 @@ export function GradebookTakingsTable({
                     {!row.action &&
                     !canSkipGradebookTaking(row) &&
                     !row.editLessonHref ? (
-                      <span className="text-black/40 dark:text-white/40">—</span>
+                      <span className="text-muted/60">—</span>
                     ) : null}
                   </div>
                 </td>

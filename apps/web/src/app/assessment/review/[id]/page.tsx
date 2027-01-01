@@ -39,7 +39,7 @@ export default async function ReviewAssessmentPage({
         <p className="text-sm">
           <Link
             href="/student/assignments"
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Back to Assignments
           </Link>
@@ -49,7 +49,7 @@ export default async function ReviewAssessmentPage({
             <h1 className="text-2xl font-semibold tracking-tight">
               Review Assessment: {review.title}
             </h1>
-            <p className="mt-1 text-sm text-black/60 dark:text-white/60">
+            <p className="mt-1 text-sm text-muted">
               {review.courseTitle} · {review.graded ? "Graded" : review.status}
             </p>
           </div>
@@ -62,7 +62,7 @@ export default async function ReviewAssessmentPage({
           {review.questions.map((q, index) => (
             <li
               key={q.id}
-              className="rounded-lg border border-black/10 p-4 text-sm dark:border-white/15"
+              className="rounded-lg border border-border p-4 text-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
@@ -74,7 +74,7 @@ export default async function ReviewAssessmentPage({
                       ? "rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
                       : q.isCorrect === false
                         ? "rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/40 dark:text-red-300"
-                        : "rounded-full bg-black/5 px-2.5 py-0.5 text-xs font-medium dark:bg-white/10"
+                        : "rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium "
                   }
                 >
                   {q.pointsEarned} / {q.pointsPossible} pts
@@ -82,13 +82,13 @@ export default async function ReviewAssessmentPage({
               </div>
               <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs font-medium text-black/50 dark:text-white/50">
+                  <dt className="text-xs font-medium text-muted">
                     Your Answer
                   </dt>
                   <dd className="mt-0.5">{q.studentAnswer ?? "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium text-black/50 dark:text-white/50">
+                  <dt className="text-xs font-medium text-muted">
                     Correct Answer
                   </dt>
                   <dd className="mt-0.5">{q.correctAnswer}</dd>
@@ -96,7 +96,7 @@ export default async function ReviewAssessmentPage({
               </dl>
               {q.comment ? (
                 <div className="mt-3 rounded-md bg-black/[0.03] px-3 py-2 dark:bg-white/[0.05]">
-                  <p className="text-xs font-medium text-black/50 dark:text-white/50">
+                  <p className="text-xs font-medium text-muted">
                     Parent Comment
                   </p>
                   <p className="mt-0.5">{q.comment}</p>

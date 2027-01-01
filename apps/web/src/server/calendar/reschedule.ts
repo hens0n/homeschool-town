@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
   assignmentTakings,
@@ -7,7 +7,7 @@ import {
   lessonSchedules,
   lessons,
 } from "@/db/schema";
-import { lessonIsSkipped } from "@/domain/calendar";
+import { diffISODays, lessonIsSkipped } from "@/domain/calendar";
 import {
   computeCatchUpLateLessons,
   computeShiftCompletedEarly,
@@ -468,4 +468,168 @@ export async function rescheduleLessonsForParent(
     metaByLessonId,
   );
   return { updatedCount };
+}
+
+export async function dragRescheduleLessonForParent(
+  parentUserId: string,
+  input: {
+    lessonId: string;
+    targetDate: string;
+    cascadeCourse: boolean;
+  },
+): Promise<{ dueDate: string; updatedCount: number }> {
+  if (!input.cascadeCourse) {
+    const res = await moveLessonDateForParent(
+      parentUserId,
+      input.lessonId,
+      input.targetDate,
+    );
+    return { dueDate: res.dueDate, updatedCount: 1 };
+  }
+
+  const householdId = await householdIdForParent(parentUserId);
+  if (!householdId) throw new Error("Lesson not found");
+
+  const [anchorLesson] = await db
+    .select({
+      id: lessons.id,
+      courseId: lessons.courseId,
+      sortOrder: lessons.sortOrder,
+      dueDate: lessons.dueDate,
+    })
+    .from(lessons)
+    .innerJoin(courses, eq(lessons.courseId, courses.id))
+    .where(
+      and(
+        eq(lessons.id, input.lessonId),
+        eq(courses.householdId, householdId),
+      ),
+    )
+    .limit(1);
+
+  if (!anchorLesson) throw new Error("Lesson not found");
+
+  const anchorSchedules = await db
+    .select({
+      id: lessonSchedules.id,
+      enrollmentId: lessonSchedules.enrollmentId,
+      dueDate: lessonSchedules.dueDate,
+    })
+    .from(lessonSchedules)
+    .where(eq(lessonSchedules.lessonId, anchorLesson.id));
+
+  const currentBaseDate = anchorSchedules[0]?.dueDate ?? anchorLesson.dueDate;
+  if (!currentBaseDate) {
+    const res = await moveLessonDateForParent(
+      parentUserId,
+      input.lessonId,
+      input.targetDate,
+    );
+    return { dueDate: res.dueDate, updatedCount: 1 };
+  }
+
+  const deltaDays = diffISODays(currentBaseDate, input.targetDate);
+  if (deltaDays === 0) {
+    return { dueDate: input.targetDate, updatedCount: 0 };
+  }
+
+  const courseLessons = await db
+    .select({
+      id: lessons.id,
+      sortOrder: lessons.sortOrder,
+      dueDate: lessons.dueDate,
+    })
+    .from(lessons)
+    .where(
+      and(
+        eq(lessons.courseId, anchorLesson.courseId),
+        gte(lessons.sortOrder, anchorLesson.sortOrder),
+      ),
+    )
+    .orderBy(asc(lessons.sortOrder));
+
+  const lessonIds = courseLessons.map((l) => l.id);
+  const schedRows =
+    lessonIds.length > 0
+      ? await db
+          .select({
+            id: lessonSchedules.id,
+            lessonId: lessonSchedules.lessonId,
+            dueDate: lessonSchedules.dueDate,
+          })
+          .from(lessonSchedules)
+          .where(inArray(lessonSchedules.lessonId, lessonIds))
+      : [];
+
+  const schedByLesson = new Map<
+    string,
+    Array<{ id: string; dueDate: string | null }>
+  >();
+  for (const s of schedRows) {
+    const list = schedByLesson.get(s.lessonId) ?? [];
+    list.push({ id: s.id, dueDate: s.dueDate });
+    schedByLesson.set(s.lessonId, list);
+  }
+
+  const snapshot: LessonDateSnapshot[] = [];
+  const scheduleUpdates: Array<{ id: string; dueDate: string }> = [];
+  const lessonUpdates: Array<{ id: string; dueDate: string }> = [];
+
+  for (const lesson of courseLessons) {
+    const schedules = schedByLesson.get(lesson.id) ?? [];
+    if (schedules.length > 0) {
+      for (const s of schedules) {
+        if (!s.dueDate) continue;
+        const shifted = shiftISODate(s.dueDate, deltaDays);
+        snapshot.push({
+          lessonId: lesson.id,
+          scheduleId: s.id,
+          previousDueDate: s.dueDate,
+          previousLessonDueDate:
+            schedules.length <= 1 ? lesson.dueDate : undefined,
+        });
+        scheduleUpdates.push({ id: s.id, dueDate: shifted });
+        if (schedules.length <= 1) {
+          lessonUpdates.push({ id: lesson.id, dueDate: shifted });
+        }
+      }
+    } else if (lesson.dueDate) {
+      const shifted = shiftISODate(lesson.dueDate, deltaDays);
+      snapshot.push({
+        lessonId: lesson.id,
+        previousDueDate: lesson.dueDate,
+      });
+      lessonUpdates.push({ id: lesson.id, dueDate: shifted });
+    }
+  }
+
+  if (snapshot.length === 0) {
+    return { dueDate: input.targetDate, updatedCount: 0 };
+  }
+
+  await recordCalendarOperation(
+    householdId,
+    `Drag & cascade (${deltaDays > 0 ? `+${deltaDays}` : deltaDays}d)`,
+    snapshot,
+  );
+
+  await db.transaction(async (tx) => {
+    for (const u of scheduleUpdates) {
+      await tx
+        .update(lessonSchedules)
+        .set({ dueDate: u.dueDate })
+        .where(eq(lessonSchedules.id, u.id));
+    }
+    for (const u of lessonUpdates) {
+      await tx
+        .update(lessons)
+        .set({ dueDate: u.dueDate })
+        .where(eq(lessons.id, u.id));
+    }
+  });
+
+  return {
+    dueDate: input.targetDate,
+    updatedCount: new Set(snapshot.map((s) => s.lessonId)).size,
+  };
 }

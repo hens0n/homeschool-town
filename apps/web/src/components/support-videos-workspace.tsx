@@ -26,12 +26,12 @@ export function SupportVideosWorkspace({
           placeholder="Search videos"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+          className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
         />
       </label>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-black/60 dark:text-white/60">
+        <p className="text-sm text-muted">
           No matching walkthrough videos found.
         </p>
       ) : (
@@ -39,16 +39,16 @@ export function SupportVideosWorkspace({
           {visible.map((video) => (
             <article
               key={video.id}
-              className="flex flex-col justify-between rounded-lg border border-black/10 p-4 dark:border-white/15"
+              className="flex flex-col justify-between rounded-lg border border-border p-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-semibold">{video.title}</h2>
-                  <span className="rounded bg-black/5 px-2 py-0.5 text-xs text-black/60 dark:bg-white/10 dark:text-white/60">
+                  <span className="rounded bg-surface-muted px-2 py-0.5 text-xs text-muted">
                     {video.duration}
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-black/70 dark:text-white/70">
+                <p className="mt-2 text-sm text-muted">
                   {video.summary}
                 </p>
               </div>
@@ -59,7 +59,7 @@ export function SupportVideosWorkspace({
                     setActiveVideo(video);
                     setPlaying(true);
                   }}
-                  className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
                 >
                   Watch Video
                 </button>
@@ -75,11 +75,11 @@ export function SupportVideosWorkspace({
             role="dialog"
             aria-modal="true"
             aria-label={activeVideo.title}
-            className="w-full max-w-xl rounded-lg bg-background p-6 shadow-lg dark:border dark:border-white/15"
+            className="w-full max-w-xl rounded-lg bg-background p-6 shadow-lg dark:border"
           >
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-lg font-semibold">{activeVideo.title}</h2>
-              <span className="text-xs text-black/60 dark:text-white/60">
+              <span className="text-xs text-muted">
                 {activeVideo.duration}
               </span>
             </div>
@@ -109,7 +109,7 @@ export function SupportVideosWorkspace({
                   setActiveVideo(null);
                   setPlaying(false);
                 }}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
               >
                 Close
               </button>

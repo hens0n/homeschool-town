@@ -22,13 +22,13 @@ export function ParentAssignmentsChrome() {
           key={label}
           type="button"
           onClick={() => handleClick(label)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           {label}
         </button>
       ))}
       {message ? (
-        <span className="text-black/60 dark:text-white/60" role="status">
+        <span className="text-muted" role="status">
           {message}
         </span>
       ) : null}

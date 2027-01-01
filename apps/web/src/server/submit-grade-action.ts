@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { requireParent } from "@/auth/session";
 import { db } from "@/db/client";
@@ -19,7 +19,7 @@ import { revalidateGradingSurfaces } from "@/server/revalidate";
 async function assertParentOwnsTaking(
   parentUserId: string,
   takingId: string,
-): Promise<{ assignmentId: string; courseId: string }> {
+): Promise<{ assignmentId: string; courseId: string; householdId: string }> {
   const parent = await gradingParentContext(parentUserId);
   if (!parent) {
     throw new Error("Unauthorized");
@@ -46,13 +46,17 @@ async function assertParentOwnsTaking(
     throw new Error("Taking not found");
   }
 
-  return { assignmentId: taking.assignmentId, courseId: taking.courseId };
+  return {
+    assignmentId: taking.assignmentId,
+    courseId: taking.courseId,
+    householdId: parent.householdId,
+  };
 }
 
 export async function submitGradeAction(input: unknown): Promise<void> {
   const session = await requireParent();
   const submission = parseGradeSubmission(input);
-  const { assignmentId, courseId } = await assertParentOwnsTaking(
+  const { assignmentId, courseId, householdId } = await assertParentOwnsTaking(
     session.userId,
     submission.takingId,
   );
@@ -114,5 +118,28 @@ export async function submitGradeAction(input: unknown): Promise<void> {
   });
 
   revalidateGradingSurfaces(courseId);
+
+  if (submission.redirectMode === "next") {
+    const [nextTaking] = await db
+      .select({ id: assignmentTakings.id })
+      .from(assignmentTakings)
+      .innerJoin(assignments, eq(assignmentTakings.assignmentId, assignments.id))
+      .innerJoin(courses, eq(assignments.courseId, courses.id))
+      .where(
+        and(
+          eq(courses.householdId, householdId),
+          eq(assignmentTakings.readyForReview, true),
+          eq(assignmentTakings.graded, false),
+          ne(assignmentTakings.id, submission.takingId),
+        ),
+      )
+      .orderBy(asc(assignments.title))
+      .limit(1);
+
+    if (nextTaking) {
+      redirect(`/assessment/grade/${nextTaking.id}`);
+    }
+  }
+
   redirect("/assignments?tab=completed");
 }

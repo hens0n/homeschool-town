@@ -46,14 +46,14 @@ export function ReportPeriodsButton({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+          className="font-medium text-accent hover:underline"
         >
           Show Report Periods
         </button>
         {activePeriodId && courseId ? (
           <Link
             href={buildPeriodHref(null)}
-            className="text-xs font-medium text-black/60 hover:underline dark:text-white/60"
+            className="text-xs font-medium text-muted hover:underline"
           >
             Clear Period Filter
           </Link>
@@ -64,7 +64,7 @@ export function ReportPeriodsButton({
         <div
           role="dialog"
           aria-label="Report Periods"
-          className="mt-3 max-w-lg rounded-lg border border-black/10 p-4 dark:border-white/15"
+          className="mt-3 max-w-lg rounded-lg border border-border p-4"
         >
           <ul className="space-y-2">
             {periods.map((period) => (
@@ -75,7 +75,7 @@ export function ReportPeriodsButton({
                 <span>
                   {period.name}{" "}
                   {!period.isDefault ? (
-                    <span className="text-xs text-black/50 dark:text-white/50">
+                    <span className="text-xs text-muted">
                       ({period.startDate} – {period.endDate})
                     </span>
                   ) : null}
@@ -85,7 +85,7 @@ export function ReportPeriodsButton({
                     <Link
                       href={buildPeriodHref(period.id)}
                       onClick={() => setOpen(false)}
-                      className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="font-medium text-accent hover:underline"
                     >
                       {activePeriodId === period.id ? "Active" : "Filter"}
                     </Link>
@@ -112,7 +112,7 @@ export function ReportPeriodsButton({
 
           {courseId ? (
             <form
-              className="mt-4 space-y-2 border-t border-black/10 pt-3 dark:border-white/10"
+              className="mt-4 space-y-2 border-t border-border pt-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 setError(null);
@@ -132,7 +132,7 @@ export function ReportPeriodsButton({
                 });
               }}
             >
-              <p className="text-xs font-semibold uppercase tracking-wide text-black/60 dark:text-white/60">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Add Custom Period
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -143,7 +143,7 @@ export function ReportPeriodsButton({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="rounded border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                  className="rounded border border-border-strong bg-background px-2 py-1 text-xs"
                 />
                 <input
                   type="date"
@@ -151,7 +151,7 @@ export function ReportPeriodsButton({
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                  className="rounded border border-border-strong bg-background px-2 py-1 text-xs"
                 />
                 <input
                   type="date"
@@ -159,13 +159,13 @@ export function ReportPeriodsButton({
                   required
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded border border-black/15 bg-background px-2 py-1 text-xs dark:border-white/20"
+                  className="rounded border border-border-strong bg-background px-2 py-1 text-xs"
                 />
               </div>
               {error ? (
                 <p
                   role="alert"
-                  className="text-xs text-red-600 dark:text-red-400"
+                  className="text-xs text-danger"
                 >
                   {error}
                 </p>
@@ -183,7 +183,7 @@ export function ReportPeriodsButton({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="mt-3 font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="mt-3 font-medium text-accent hover:underline"
           >
             Close
           </button>

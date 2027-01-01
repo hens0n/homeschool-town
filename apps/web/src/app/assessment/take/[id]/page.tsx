@@ -23,14 +23,14 @@ export default async function TakeAssessmentPage({ params }: Props) {
         {testMode ? (
           <span
             aria-disabled="true"
-            className="cursor-not-allowed font-medium text-black/40 dark:text-white/40"
+            className="cursor-not-allowed font-medium text-muted/60"
           >
             Back to Assignments
           </span>
         ) : (
           <Link
             href="/student/assignments"
-            className="font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="font-medium text-accent hover:underline"
           >
             Back to Assignments
           </Link>

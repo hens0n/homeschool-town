@@ -37,7 +37,7 @@ export function LessonBulkActions({
               router.refresh();
             });
           }}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
         >
           Mark All Complete
         </button>
@@ -51,7 +51,7 @@ export function LessonBulkActions({
             router.refresh();
           });
         }}
-        className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/10"
+        className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
       >
         {allSkipped ? "Unskip Lesson" : "Skip Lesson"}
       </button>

@@ -22,7 +22,7 @@ export function SupportFaqsWorkspace({ faqs }: { faqs: SupportFaq[] }) {
             placeholder="Search FAQs"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-md border border-black/15 bg-background px-3 py-1.5 text-sm dark:border-white/20"
+            className="w-full rounded-md border border-border-strong bg-background px-3 py-1.5 text-sm"
           />
         </label>
         <div className="flex flex-wrap gap-1.5">
@@ -32,7 +32,7 @@ export function SupportFaqsWorkspace({ faqs }: { faqs: SupportFaq[] }) {
             className={
               selectedTag === null
                 ? "rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background"
-                : "rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/20"
+                : "rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted "
             }
           >
             All
@@ -45,7 +45,7 @@ export function SupportFaqsWorkspace({ faqs }: { faqs: SupportFaq[] }) {
               className={
                 selectedTag === tag
                   ? "rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background"
-                  : "rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium hover:bg-black/5 dark:border-white/20"
+                  : "rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium hover:bg-surface-muted "
               }
             >
               {tag}
@@ -55,11 +55,11 @@ export function SupportFaqsWorkspace({ faqs }: { faqs: SupportFaq[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-sm text-black/60 dark:text-white/60">
+        <p className="text-sm text-muted">
           No matching FAQs found.
         </p>
       ) : (
-        <ul className="divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/10 dark:border-white/15">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {visible.map((faq) => {
             const expanded = openId === faq.id;
             return (
@@ -71,18 +71,18 @@ export function SupportFaqsWorkspace({ faqs }: { faqs: SupportFaq[] }) {
                   className="flex w-full items-center justify-between gap-4 text-left"
                 >
                   <span className="font-medium text-sm">{faq.title}</span>
-                  <span className="shrink-0 rounded bg-black/5 px-2 py-0.5 text-xs text-black/60 dark:bg-white/10 dark:text-white/60">
+                  <span className="shrink-0 rounded bg-surface-muted px-2 py-0.5 text-xs text-muted">
                     {faq.tag}
                   </span>
                 </button>
                 {expanded ? (
                   <div className="mt-2 space-y-2">
-                    <p className="text-sm text-black/75 dark:text-white/75">
+                    <p className="text-sm text-foreground/80">
                       {faq.body}
                     </p>
                     <Link
                       href={`/support/faqview?id=${encodeURIComponent(faq.id)}`}
-                      className="inline-block text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="inline-block text-xs font-medium text-accent hover:underline"
                     >
                       Open Article
                     </Link>

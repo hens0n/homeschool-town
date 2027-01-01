@@ -51,14 +51,14 @@ export default async function CoursePlannerPage({
     <AppShell active="courses">
       <Link
         href={`/courses/${course.id}`}
-        className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+        className="text-sm font-medium text-accent hover:underline"
       >
         Back to Course
       </Link>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">
         {course.title} — Course Planner
       </h1>
-      <p className="mt-2 text-sm text-black/60 dark:text-white/60">
+      <p className="mt-2 text-sm text-muted">
         {selectedEnrollment
           ? `Student: ${selectedEnrollment.studentName} · School Year: ${selectedEnrollment.schoolYearName}`
           : `Student: ${course.studentName ?? "Unassigned"}`}
@@ -81,7 +81,7 @@ export default async function CoursePlannerPage({
                 className={
                   active
                     ? "rounded-md bg-foreground px-3 py-1.5 font-medium text-background"
-                    : "rounded-md border border-black/15 px-3 py-1.5 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                    : "rounded-md border border-border-strong px-3 py-1.5 hover:bg-surface-muted  "
                 }
               >
                 {enrollment.studentName} ({enrollment.schoolYearName})
@@ -92,14 +92,14 @@ export default async function CoursePlannerPage({
       ) : null}
 
       {enrollments.length === 0 && !course.studentUserId ? (
-        <div className="mt-6 rounded-lg border border-black/10 p-6 text-sm dark:border-white/15">
-          <p className="text-black/75 dark:text-white/75">
+        <div className="mt-6 rounded-lg border border-border p-6 text-sm">
+          <p className="text-foreground/80">
             Assign this course to a student for a school year before scheduling
             lesson dates.
           </p>
           <Link
             href={`/courses/${course.id}`}
-            className="mt-3 inline-block font-medium text-blue-600 hover:underline dark:text-blue-400"
+            className="mt-3 inline-block font-medium text-accent hover:underline"
           >
             Go back to assign a student
           </Link>

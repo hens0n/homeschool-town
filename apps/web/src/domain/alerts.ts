@@ -1,6 +1,6 @@
 import { appendStudentParam } from "@/domain/student-filter";
 
-export type ParentAlertKind = "REVIEW" | "LATE" | "RENEWAL";
+export type ParentAlertKind = "REVIEW" | "LATE" | "RENEWAL" | "HELP";
 export type StudentAlertKind = "GRADED" | "COMMENT" | "RETAKE" | "UPCOMING";
 export type AlertKind = ParentAlertKind | StudentAlertKind;
 
@@ -232,4 +232,44 @@ export function buildRenewalAlerts(
 
 export function countRenewalsFromAlerts(alerts: ParentAlert[]): number {
   return alerts.filter((alert) => alert.kind === "RENEWAL").length;
+}
+
+export type HelpRequestAlertInput = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  courseId: string | null;
+  lessonId: string | null;
+  lessonTitle: string | null;
+  courseTitle: string | null;
+  message: string;
+};
+
+export function buildHelpRequestAlerts(
+  requests: ReadonlyArray<HelpRequestAlertInput>,
+): ParentAlert[] {
+  return requests.map((req) => {
+    const context = req.lessonTitle
+      ? `${req.courseTitle ? `${req.courseTitle}: ` : ""}${req.lessonTitle}`
+      : req.courseTitle ?? "Lesson";
+    const snippet =
+      req.message.length > 72
+        ? `${req.message.slice(0, 72).trim()}…`
+        : req.message;
+    const href =
+      req.courseId && req.lessonId
+        ? `/courses/${req.courseId}/${req.lessonId}`
+        : appendStudentParam("/dashboard", req.studentId);
+
+    return {
+      id: `help-${req.id}`,
+      kind: "HELP",
+      studentId: req.studentId,
+      studentName: req.studentName,
+      count: 1,
+      panelMessage: `${req.studentName} asked for help on ${context}`,
+      pageMessage: `${req.studentName} needs help on ${context}: “${snippet}”`,
+      viewHref: href,
+    };
+  });
 }

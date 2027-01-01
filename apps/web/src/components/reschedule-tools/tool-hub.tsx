@@ -49,18 +49,18 @@ export function ToolHub({
       {HUB_ITEMS.map((item) => (
         <div
           key={item.key}
-          className="flex items-center justify-between gap-3 rounded-md border border-black/10 p-3 dark:border-white/15"
+          className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
         >
           <div>
             <p className="text-sm font-medium">{item.title}</p>
-            <p className="text-xs text-black/60 dark:text-white/60">
+            <p className="text-xs text-muted">
               {item.description}
             </p>
           </div>
           <button
             type="button"
             onClick={() => onSelectTool(item.key)}
-            className="shrink-0 rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+            className="shrink-0 rounded-md border border-border-strong px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
           >
             {item.actionLabel}
           </button>
@@ -71,7 +71,7 @@ export function ToolHub({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
         >
           Close
         </button>

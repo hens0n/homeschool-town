@@ -46,14 +46,14 @@ export function DeleteStudentButton({
           aria-label="Delete Student"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
         >
-          <div className="w-full max-w-sm rounded-lg border border-black/15 bg-background p-5 shadow-lg dark:border-white/15">
+          <div className="w-full max-w-sm rounded-lg border border-border-strong bg-background p-5 shadow-lg">
             <h2 className="text-lg font-semibold">Delete Student</h2>
-            <p className="mt-2 text-sm text-black/70 dark:text-white/70">
+            <p className="mt-2 text-sm text-muted">
               Are you sure you want to delete <strong>{studentName}</strong> and
               all of their courses and assignments? This cannot be undone.
             </p>
             {error ? (
-              <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p className="mt-2 text-sm text-danger">
                 {error}
               </p>
             ) : null}
@@ -61,7 +61,7 @@ export function DeleteStudentButton({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md border border-black/15 px-3 py-1.5 text-sm dark:border-white/20"
+                className="rounded-md border border-border-strong px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
